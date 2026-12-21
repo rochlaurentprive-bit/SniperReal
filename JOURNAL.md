@@ -1,5 +1,37 @@
 # Journal de production
 
+## 0.17.0 • 21 décembre 2026
+
+### Le galet et la sentinelle
+
+![Un galet en main sur la route du clocher](docs/galet.jpg)
+
+Trois galets sont disponibles dans chaque mission. En vue libre, maintenir le bouton tactile Galet, RB sur manette ou G au clavier. Le fusil s’abaisse, la main se lève et les points dessinent la trajectoire jusqu’au premier obstacle ou au relief. Le joueur peut continuer à marcher et corriger son geste. Relâcher pour lancer. Le passage en pause annule la préparation. Un galet déjà lancé reprend son vol après la pause.
+
+La trajectoire est calculée par pas de 1/30 s. Le relief est affiné par huit subdivisions à l’arrivée. La prévisualisation réutilise les calculs tant que le joueur reste dans la même position, la même posture et le même axe de visée. Après le lâcher, tourner la caméra ne dévie plus le projectile. Trois sons originaux accompagnent le mouvement du bras, la chute au sol et le choc contre un obstacle. Le point de contact sert à la spatialisation et à l’écoute des gardes.
+
+### Deux réactions au même bruit
+
+![La sentinelle à proximité du point de chute, caméra extérieure](docs/sentinelle.jpg)
+
+Le garde disponible qui perçoit le mieux le bruit se tourne, attend brièvement, s’approche et baisse les yeux avant de regarder autour de lui. Un équipier du même poste peut surveiller le secteur sans quitter sa position. Le bruit ne leur transmet pas la position du joueur. Un contact visuel interrompt la diversion et une identification confirmée protège la dernière position connue contre les bruits ordinaires pendant trois secondes. Un garde mobilisé par un galet ne répond pas à un nouveau lancer pendant douze secondes.
+
+En exercice dans la mission 01, le pilote tactile part du point d’apparition, avance, s’accroupit, lance, observe à la lunette et se replie. Sur 18 secondes, il parcourt 15,80 m avec 281 événements tactiles, sans tir ni identification. À l’image 232, deux gardes réagissent. L’un conserve son poste. L’autre s’écarte de 4,51 m de sa position initiale et arrive à moins d’un mètre du bruit. Cette séquence illustre une infiltration et ne termine pas la mission.
+
+Une seconde simulation rejoue les 265 glissements, en commençant le geste du galet sur une zone libre de l’écran. Les 432 positions et angles horizontaux du joueur correspondent au millimètre et au millième de radian enregistrés. La ronde coïncide jusqu’à la chute. L’écart maximal entre les deux positions du garde atteint 9,40 m à l’image 367. Le rapport hors ligne synchronise ces relevés avec 18 captures. Les cinq raccourcis, la lecture et le curseur ont été contrôlés par script.
+
+### Contrôles de la version Android
+
+- 25 simulations de mission réussies depuis les sources puis depuis les ressources du paquet, 120 trajets, 96 cas de recharge et 50 distinctions.
+- 26 083 vérifications de diversion par exécution sur les sources et sur le paquet. Les cinq régions sont couvertes à 10, 24, 30, 60 et 90 Hz. Sur 150 lancers, 135 atteignent le sol et 15 un obstacle. Les points d’arrivée coïncident entre cadences. Les tests vérifient aussi la coupure du geste, le changement de périphérique, la pause en vol et la priorité du contact visuel.
+- 36 dispositions tactiles et 5 670 emplacements de repères, 15 transitions du cinéma au jeu, 15 357 vérifications du fusil, 20 420 contrôles de démarche et 50 circuits de patrouille.
+- Les [20 mesures comparées](docs/rendu-0.17.0.csv) montrent 11 appels de dessin supplémentaires par vue libre tactile, en qualité normale comme en Éco. Sur les vingt vues cumulées, les appels augmentent de 2,4 % et les primitives de 0,3 %. Les cadrages à la lunette et en introduction conservent leurs nombres d’appels et de primitives.
+- APK ARM64 code 17, signatures v2 et v3, même certificat de test que la 0.16.0, alignements ZIP et ELF de 16 Kio vérifiés. Aucun droit Android demandé. Les 245 fichiers du jeu servant aux rendus correspondent à ceux du paquet.
+
+Les films de gameplay et de présentation comptent respectivement 432 et 216 images en 1 280 × 720. Après décodage, 29 images de contrôle correspondent à celles du moteur. La corrélation du bruit d’impact avec le son d’origine donne un écart maximal de 0,48 ms après recalage sur les deux films. Les pistes stéréo et 5.1 sont comprises entre −20,1 et −20,0 LUFS. Le 5.1 est mixé hors ligne. La caméra extérieure du film de neuf secondes est dirigée pour la présentation et les gardes y restent pilotés par le jeu.
+
+Les captures et compteurs proviennent de Godot 4.7.2 sur ordinateur, avec Mesa llvmpipe. Aucun téléphone ni manette physique connecté. Les obstacles de lancer emploient les volumes de collision simplifiés du jeu. Le galet disparaît au premier contact, sans rebond ni dégâts.
+
 ## 0.16.0 • 21 décembre 2026
 
 ### Acier et noyer

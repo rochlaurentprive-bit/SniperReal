@@ -13,10 +13,10 @@ def decode(path, *args):
     ])
 
 
-def check_frames(movie, stills):
+def check_frames(movie, stills, frame_count=240):
     raw = decode(movie, "-filter_threads", "1", "-vf", "scale=320:180:flags=area,format=gray",
                  "-f", "rawvideo")
-    frames = np.frombuffer(raw, dtype=np.uint8).reshape(240, 180, 320)
+    frames = np.frombuffer(raw, dtype=np.uint8).reshape(frame_count, 180, 320)
     errors = []
     for number, path in stills:
         with Image.open(path) as img:

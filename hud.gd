@@ -348,7 +348,8 @@ func play():
 		label(note, 55, 141, 18, GOLD)
 		draw_rect(Rect2(24, 154, 318 * fill, 3), GOLD)
 	awareness()
-	if g.ttl > 0:
+	g.lure.draw(self)
+	if g.ttl > 0 and g.lure.owner == -1:
 		label(g.notify, c.x, h - 127, 23, GOLD, 1)
 	label("%02d" % g.mag, w - 145, h - 49, 42, WHITE, 2)
 	label("/    %02d" % g.reserve, w - 132, h - 51, 25, GOLD)
@@ -364,9 +365,9 @@ func play():
 	elif not g.replay and g.tips and g.elapsed < 9 and not g.scope:
 		label(
 			(
-				"LT  Viser      RT  Tirer      X  Recharger      B  S’accroupir      Y  Zoom      LB  Souffle"
+				"LT  Viser      RT  Tirer      X  Recharger      B  S’accroupir      Y  Zoom      LB  Souffle      RB  Galet"
 				if not Input.get_connected_joypads().is_empty()
-				else "Clic droit  Viser      Clic gauche  Tirer      R  Recharger      C  S’accroupir      F  Zoom      Maj  Souffle"
+				else "Clic droit  Viser      Clic gauche  Tirer      R  Recharger      C  S’accroupir      F  Zoom      Maj  Souffle      G  Galet"
 			),
 			c.x,
 			h - 52,
@@ -466,6 +467,8 @@ func awareness():
 		return
 	var urgent = watch.status == watch.CONTACT
 	var title = "REPÉRÉ" if urgent else ("RECHERCHE" if watch.status == watch.SEARCH else "SOUPÇON")
+	if watch.diverted:
+		title = "DIVERSION"
 	var tint = Color("ff9167") if urgent else GOLD
 	var y = 139 if g.ads >= .74 else 83
 	draw_rect(Rect2(c.x - 86, y - 9, 172, 42), PANEL)
@@ -522,6 +525,13 @@ func mobile():
 		control_disc("zoom", Vector2(edge + side * (w - 251), h - 351), 39. * scale_, "ZOOM", false)
 	else:
 		control_disc("run", aux, 42. * scale_, "COURIR", g.sprint)
+		control_disc(
+			"pebble",
+			Vector2(edge + side * (w - 251), h - 351),
+			36. * scale_,
+			"GALET  ×%d" % g.lure.stock,
+			g.lure.owner != -1
+		)
 
 
 func control_disc(key, p, r, caption, active):
@@ -562,6 +572,11 @@ func control_disc(key, p, r, caption, active):
 				true
 			)
 			line(Vector2(0, -5), Vector2(0, 8), ink, 4.)
+		"pebble":
+			for j in 5:
+				draw_circle(Vector2(-19. + 9. * j, 7. - 15. * sin(j * PI / 4.)), 2., ink)
+			draw_circle(Vector2(18., 9.), 5., ink)
+			line(Vector2(10., 18.), Vector2(25., 18.), ink, 2.)
 		"zoom":
 			label("×%d" % g.zoom, 0, 9, 26, ink, 1)
 		"hold":

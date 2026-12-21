@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.16.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.17.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Le galet et la sentinelle
+
+![Mission 01, estimation du point de chute avant de lancer le galet](docs/galet.jpg)
+
+En mission 01, avancez le long de la route du clocher. Passez en position basse avant de dépasser le camion. En vue libre, **maintenez Galet et faites glisser le doigt** pour choisir un point dans l’herbe à droite de la route. Relâchez pour lancer. Sur manette, maintenez **RB**, ajustez avec le stick droit et relâchez RB. Au clavier, utilisez **G** et la souris. Une pause annule le geste avant le lancer.
+
+Chaque déploiement donne trois galets. Les points blancs montrent la trajectoire. Un cercle doré indique un obstacle sur le parcours. Le galet ne blesse personne et ne compte pas comme un tir. Un bruit peut attirer un garde tandis qu’un autre surveille depuis son poste. Le message **Diversion** s’affiche pendant leur réaction. Un garde qui vous voit peut toujours donner l’alerte.
+
+![Le garde se détourne de sa ronde et inspecte le sol](docs/inspection.jpg)
 
 ## Le geste du tireur
 
@@ -135,6 +145,8 @@ La flèche près du réticule indique la direction de la patrouille la plus mena
 
 Marcher accroupi diminue la portée du bruit et de la détection visuelle. Un garde peut avertir ses voisins. Chacun doit voir le joueur avant de tirer. Les bâtiments et les véhicules peuvent couper la ligne de vue. Les haies décoratives ne masquent pas le joueur aux yeux des patrouilles.
 
+Le bruit d’un galet porte jusqu’à 17 m au sol et 21 m contre un obstacle. Une ligne d’écoute obstruée réduit ces distances à 46 %. Parmi les gardes disponibles, un premier se rapproche de la chute et un second du même poste peut rester en observation. Les deux attendent douze secondes avant de répondre à un autre galet. Un garde qui enquête déjà sur une alerte ne se laisse pas détourner. Après un contact visuel confirmé, les bruits ordinaires ne remplacent pas la position signalée pendant trois secondes.
+
 ## Maniement
 
 ![Éjection après le tir dans les Ardennes](docs/culasse.jpg)
@@ -174,6 +186,7 @@ Associez la manette Bluetooth à Android avant de lancer le jeu. La croix direct
 | Marcher et regarder | Sticks gauche et droit | Deux glissements indépendants | ZQSD ou WASD et souris |
 | Viser et tirer | Maintenir LT puis appuyer sur RT | Visée puis Tir | Clic droit puis gauche |
 | Changer de grossissement | Y | ×6 / ×10 | F |
+| Lancer un galet hors lunette | Maintenir RB et relâcher | Maintenir Galet, glisser et relâcher | Maintenir G et relâcher |
 | Retenir son souffle | Maintenir LB | Souffle | Maj |
 | Recharger | X | Recharger | R |
 | S’accroupir | B | Bas | C |
@@ -241,7 +254,8 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.16.0.apk --previous build/0.15.0.apk
+python3 tools/check_apk.py build/0.17.0.apk --previous build/0.16.0.apk
+godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
 godot --headless --script tools/check_convoy.gd -- exercise 0 touch
@@ -249,6 +263,29 @@ godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
+
+### Reproduire la diversion et ses deux films en 0.17.0
+
+Utiliser Godot 4.7.2 avec un affichage OpenGL, FFmpeg, Python 3.10 ou plus récent, NumPy, SciPy et Pillow. Le premier film enregistre 18 secondes de jeu en exercice, depuis le point de départ. Le second place la caméra près de la sentinelle pendant neuf secondes. Les acteurs suivent leurs décisions dans la simulation. Ce film de présentation n’est pas une caméra jouable. La stéréo est enregistrée dans le moteur et la piste 5.1 est construite hors ligne.
+
+```sh
+out="$PWD/build/0.17.0"
+mkdir -p "$out/jeu" "$out/gardes"
+unzip -qo "$out.apk" 'assets/*' -d "$out"
+(cd "$out/assets" && zip -q -0 -r "$out/pack.zip" .)
+godot --headless --main-pack "$out/pack.zip" --script "$PWD/tools/check_diversion.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/jeu" godot --fixed-fps 24 --write-movie "$out/jeu/play.avi" --main-pack "$out/pack.zip" --script "$PWD/tools/diversion_take.gd" -- exercise 0 touch trace
+python3 tools/cut_window.py "$out/jeu" "$out/Galet.mp4" --diversion
+CAPTURE_DIR="$out/gardes" godot --fixed-fps 24 --write-movie "$out/gardes/play.avi" --main-pack "$out/pack.zip" --script "$PWD/tools/watch_take.gd" -- exercise 0 touch trace
+python3 tools/cut_window.py "$out/gardes" "$out/Sentinelles.mp4" --patrol
+python3 tools/check_decoy_films.py "$out/jeu" "$out/gardes" "$out/Galet.mp4" "$out/Sentinelles.mp4"
+CAPTURE_DIR="$out" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/diversion_map.gd" -- exercise 0 touch
+python3 tools/diversion_report.py "$out" "$out/jeu" "$out/Trajectoires.html"
+```
+
+Ouvrir le rapport hors ligne dans un navigateur. Le trait doré retrace la réaction du garde. Le cercle blanc indique sa position dans une seconde simulation sans lancer. Les deux simulations utilisent les mêmes mouvements du joueur et les mêmes angles de caméra. Ce plan de contrôle reste extérieur à l’application. Pour régénérer les trois sons du galet, lancer `python3 tools/pebbles.py` puis réimporter le projet.
+
+### Comparer deux versions du fusil
 
 Pour reproduire les mesures, utiliser les deux APK locaux de confiance, Godot 4.7.2 avec un affichage OpenGL, Python 3, zip, unzip et FFmpeg. La boucle charge les ressources de chaque APK dans le même moteur de bureau à résolution identique. Elle ne lance pas l’activité Android.
 
@@ -467,4 +504,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.16.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.17.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

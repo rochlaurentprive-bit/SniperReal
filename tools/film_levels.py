@@ -1,5 +1,6 @@
 """Balance archive mixes by constant gain, preserving the dynamics of each shot."""
 import json
+from pathlib import Path
 import re
 import subprocess
 
@@ -19,8 +20,29 @@ def level(path, filters="anull"):
     return float(loudness[1]), float(peak[1])
 
 
-def shot_delay(stereo, trace):
-    """Match the captured stereo attack to the shot frame used by the offline mix."""
+def pebble_offset(path, track, frame, pitch):
+    """Locate the unique gravel attack in either mix, in samples at 48 kHz."""
+    from scipy.signal import correlate
+
+    def mono(sound, index):
+        buf = subprocess.check_output([
+            "ffmpeg", "-v", "error", "-i", sound, "-map", f"0:a:{index}",
+            "-ac", "1", "-ar", "48000", "-f", "f32le", "-"
+        ])
+        return np.frombuffer(buf, dtype="<f4")
+
+    original = mono(Path(__file__).resolve().parents[1] / "sound/gravel.ogg", 0)
+    cue = np.interp(np.arange(3200) * pitch, np.arange(len(original)), original)
+    origin = frame * 2000
+    signal = mono(path, track)[origin - 3600:origin + 6800]
+    corr = correlate(signal, cue, mode="valid")
+    best = int(corr.argmax())
+    norm = np.linalg.norm(cue) * np.linalg.norm(signal[best:best + len(cue)])
+    return best - 3600, float(corr[best] / max(norm, .000001))
+
+
+def cue_delay(stereo, trace):
+    """Return a signed stereo timing correction in milliseconds."""
     if not trace.is_file():
         return 0
     seen = set()
@@ -28,6 +50,11 @@ def shot_delay(stereo, trace):
     for frame, _, _, sources in map(json.loads, trace.read_text().splitlines()):
         starts = {s[1] for s in sources if s[0] not in seen}
         seen.update(s[0] for s in sources)
+        if "gravel" in starts and frame >= 2:
+            pitch = next(s[3] for s in sources if s[1] == "gravel")
+            shift, confidence = pebble_offset(stereo, 0, frame, pitch)
+            if confidence > .25 and abs(shift) <= 2304:
+                return round(-shift / 48)
         if "shot" in starts and any(k.startswith("impact_") for k in starts):
             marks.append(round(frame * 1000 / 24))
     if not marks:
@@ -60,10 +87,20 @@ def mix(stereo, surround, duration, fade):
     # Trim the engine's empty shutdown frames before measuring. Use one
     # constant gain per track, leaving headroom for overshoots after AAC.
     effects = f"atrim=end={duration},afade=t=out:st={duration-fade:.2f}:d={fade}"
-    delay = shot_delay(stereo, stereo.parent / "sound.jsonl")
+    delay = cue_delay(stereo, stereo.parent / "sound.jsonl")
     print(f"Recalage stéréo • {delay} ms")
-    filters = [f"adelay={delay}:all=1," + effects if delay else effects, effects]
+    offset = ""
+    if delay < 0:
+        offset = f"atrim=start={-delay/1000:.3f},asetpts=PTS-STARTPTS,"
+    elif delay > 0:
+        offset = f"adelay={delay}:all=1,"
+    filters = [offset + effects, effects]
     tracks = [level(p, fx) for p, fx in zip((stereo, surround), filters, strict=True)]
+    # Tame isolated near-field peaks before gain matching. Compensate
+    # lookahead so the impact stays aligned with the source footage.
+    if tracks[0][0] - tracks[0][1] - 1.7 < -21.:
+        filters[0] += ",alimiter=limit=.40:attack=5:release=75:level=0:latency=1"
+        tracks[0] = level(stereo, filters[0])
     target = min([-20.] + [integrated - peak - 1.7 for integrated, peak in tracks])
     result = []
     for i, (integrated, peak) in enumerate(tracks):

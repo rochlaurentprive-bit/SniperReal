@@ -80,6 +80,7 @@ func adjust(g, index, step):
 
 
 func reset_input(g):
+	g.lure.cancel()
 	g.walk = Vector2.ZERO
 	g.left_id = -1
 	g.right_id = -1
@@ -154,6 +155,7 @@ func sample(g, dt):
 
 func finger(g, e):
 	if not e.pressed or e.canceled:
+		g.lure.release(g, e.index, e.canceled)
 		pressed.erase(e.index)
 		if e.index == g.left_id:
 			g.left_id = -1
@@ -172,7 +174,11 @@ func finger(g, e):
 	var key = g.hud.at_point(e.position)
 	if key != "":
 		pressed[e.index] = key
-		if key == "scope":
+		if key == "pebble":
+			g.lure.begin(g, e.index)
+			if g.lure.owner == e.index and g.right_id < 0:
+				g.right_id = e.index
+		elif key == "scope":
 			if option(6):
 				if scope_id != -1:
 					return

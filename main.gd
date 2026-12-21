@@ -17,6 +17,7 @@ var reload_total = 0.
 var inserted = 0
 var cam = Camera3D.new()
 var hud
+var lure = preload("res://diversion.gd").new()
 var audio = preload("res://soundscape.gd").new()
 var clips = {}
 var state = "menu"
@@ -91,6 +92,7 @@ var economy = false
 func _ready():
 	Engine.max_fps = 60
 	add_child(cam)
+	lure.setup(self)
 	cam.near = .025
 	cam.far = 480
 	testing = "test" in args
@@ -119,6 +121,9 @@ func _ready():
 	hud.g = self
 	add_child(hud)
 	for n in [
+		"swing",
+		"gravel",
+		"clack",
 		"transport",
 		"kit",
 		"arc",
@@ -190,7 +195,10 @@ func sound(key, vol, at = null):
 		if key == "step":
 			s.max_distance = 38.
 			s.unit_size = 7.
-		if key in ["step", "shot", "thunder"] and not clear_path(cam.position, at):
+		if (
+			key in ["step", "shot", "thunder", "gravel", "clack"]
+			and not clear_path(cam.position, at)
+		):
 			s.bus = audio.MUFFLED
 	s.set_meta("clip", key)
 	add_child(s)
@@ -233,6 +241,7 @@ func change(next):
 		cinema.clear()
 	hud.buttons.clear()
 	state = next
+	lure.stone.visible = next == "play" and lure.age >= 0.
 	if model:
 		for remains in model.field.ruins:
 			remains.pause_audio(next != "play")
@@ -276,6 +285,7 @@ func quality():
 
 
 func setup():
+	lure.reset()
 	if model:
 		model.field.reset()
 	if is_instance_valid(delivery):
@@ -405,6 +415,7 @@ func deploy():
 	record.begin()
 	hold_time = 0.
 	foot = 0.
+	lure.reset()
 	patrol.reset(enemies)
 	kick = 0
 	ttl = 0
@@ -574,7 +585,7 @@ func move_player(dir, amount):
 
 
 func reload_gun():
-	if mag >= 5 or reload_time > 0:
+	if mag >= 5 or reload_time > 0 or lure.busy():
 		return
 	if reserve <= 0:
 		msg("Retournez au départ pour vous ravitailler")
@@ -646,7 +657,7 @@ func aim(delta):
 
 
 func shoot():
-	if state != "play" or cool > 0 or reload_time > 0:
+	if state != "play" or cool > 0 or reload_time > 0 or lure.busy():
 		return
 	if mag <= 0:
 		reload_gun()
@@ -801,6 +812,19 @@ func _input(e):
 		return
 	if e is InputEventJoypadButton and e.pressed:
 		controls.use_pad(self, e)
+	if state == "play" and not controls.editing:
+		if e is InputEventKey and e.keycode == KEY_G and not e.echo:
+			if e.pressed:
+				lure.begin(self, lure.KEYBOARD)
+			else:
+				lure.release(self, lure.KEYBOARD)
+			return
+		if e is InputEventJoypadButton and e.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+			if e.pressed:
+				lure.begin(self, lure.GAMEPAD)
+			elif e.device == pad:
+				lure.release(self, lure.GAMEPAD)
+			return
 	if controls.editing:
 		if (
 			(e is InputEventJoypadButton and e.pressed)
@@ -967,6 +991,7 @@ func tick(dt):
 		pitch + kick * kick * .054 + sin(clock * 2.5) * sway, yaw + sin(clock * 1.4) * sway, 0
 	)
 	present_weapon(dt, actual_speed)
+	lure.tick(self, dt)
 	patrol.step(self, dt, actual_speed)
 	if hp < 100.:
 		record.wounded = true
@@ -974,7 +999,7 @@ func tick(dt):
 		objectives(dt)
 
 
-func finish_recording():
+func finish_recording(exit_code = 0):
 	set_process(false)
 	audio.finish()
 	for n in get_children():
@@ -989,7 +1014,7 @@ func finish_recording():
 		if DisplayServer.get_name() == "headless":
 			OS.delay_msec(10)
 		await get_tree().process_frame
-	get_tree().quit()
+	get_tree().quit(exit_code)
 
 
 func director(dt):

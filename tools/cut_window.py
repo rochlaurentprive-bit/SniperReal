@@ -1,4 +1,4 @@
-"""Encode window_take.gd or bolt_take.gd. Reuse the picture when mastering an existing take."""
+"""Encode a field recording with stereo and 5.1 tracks. Reuse the picture when mastering an existing take."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -7,9 +7,11 @@ import film_surround
 from film_levels import mix
 
 
-def encode(folder, output, picture, bolt=False):
+def encode(folder, output, picture, bolt=False, diversion=False, patrol=False):
     trace = folder / "sound.jsonl"
     duration, mission = (10, "01") if bolt else (9, "16")
+    if diversion or patrol:
+        duration, mission = (18 if diversion else 9), "01"
     if len(trace.read_text().splitlines()) != duration * 24:
         raise ValueError(f"La prise doit comprendre {duration * 24} images.")
     stereo = folder / "play.avi"
@@ -35,6 +37,9 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--picture", type=Path, help="Already encoded picture with fade")
-    parser.add_argument("--bolt", action="store_true", help="10-second take from mission 01")
+    take = parser.add_mutually_exclusive_group()
+    take.add_argument("--diversion", action="store_true", help="18-second stealth run")
+    take.add_argument("--patrol", action="store_true", help="9-second patrol tracking shot")
+    take.add_argument("--bolt", action="store_true", help="10-second take from mission 01")
     args = parser.parse_args()
-    encode(args.folder, args.output, args.picture, args.bolt)
+    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol)

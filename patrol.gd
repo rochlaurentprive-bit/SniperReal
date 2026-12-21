@@ -3,6 +3,8 @@ extends RefCounted
 ## to the player's transform. A report can start a search but cannot authorize fire.
 enum { ROUTINE, CURIOUS, CONTACT, SEARCH, RETURNING }
 const EYE = Vector3(0, 1.57, 0)
+enum { NONE, CHECK, WATCH }
+var diverted = false
 var grid
 var status = ROUTINE
 var level = 0.
@@ -14,6 +16,7 @@ var search_time = 0.
 
 func reset(guards):
 	status = ROUTINE
+	diverted = false
 	level = 0.
 	bearing = 0.
 	contacts = 0
@@ -23,6 +26,11 @@ func reset(guards):
 		e.merge(
 			{
 				"mode": ROUTINE,
+				"task": NONE,
+				"react": 0.,
+				"inspect": 0.,
+				"wary": 0.,
+				"confirmed": 0.,
 				"memory": e.start,
 				"meter": 0.,
 				"timer": 0.,
@@ -38,10 +46,49 @@ func reset(guards):
 		e.body.reset_pose(e.rank + 3 * e.site)
 
 
+# A low-priority decoy gets one investigator. One nearby sentry from the
+# same post holds position. Neither learns the thrower's coordinates.
+func divert(g, point, radius):
+	var listeners = []
+	for e in g.enemies:
+		if not e.alive or e.mode not in [ROUTINE, RETURNING] or e.wary > 0. or e.meter > 0.:
+			continue
+		var eye = e.body.position + EYE
+		var distance = eye.distance_to(point)
+		if distance > radius:
+			continue
+		var ear = point + Vector3.UP * .18
+		var direct = g.clear_path(eye, ear)
+		if not direct and distance > radius * .46:
+			continue
+		var cost = distance + (0. if direct else 7.)
+		listeners.append([cost, e])
+	if listeners.is_empty():
+		return 0
+	listeners.sort_custom(func(a, b): return a[0] < b[0])
+	var lead = listeners[0][1]
+	var count = 0
+	for pair in listeners:
+		var e = pair[1]
+		if e.site != lead.site:
+			continue
+		investigate(e, g.world.floor_at(point), 8. if count == 0 else 5.)
+		e.task = CHECK if count == 0 else WATCH
+		e.react = .52 + .18 * count
+		e.inspect = 0.
+		e.wary = 12.
+		heard += 1
+		count += 1
+		if count == 2:
+			break
+	return count
+
+
 func investigate(e, point, seconds):
 	if e.mode == CONTACT:
 		return
-	if e.mode != SEARCH or point.distance_to(e.memory) > 2.:
+	if e.task != NONE or e.mode != SEARCH or point.distance_to(e.memory) > 2.:
+		e.task = NONE
 		e.path = []
 		e.memory = point
 		e.phase = 0
@@ -51,7 +98,7 @@ func investigate(e, point, seconds):
 
 func noise(g, point, radius, seconds):
 	for e in g.enemies:
-		if not e.alive or e.mode == CONTACT:
+		if not e.alive or e.mode == CONTACT or e.confirmed > 0.:
 			continue
 		var distance = e.body.position.distance_to(point)
 		if distance > radius:
@@ -68,7 +115,7 @@ func noise(g, point, radius, seconds):
 func sees(g, e, speed):
 	var delta = g.pos - e.body.position
 	var length = delta.length()
-	var alert = e.mode == SEARCH or e.mode == CONTACT
+	var alert = (e.mode == SEARCH and e.task == NONE) or e.mode == CONTACT
 	var limit = 85. if alert else 37.
 	if g.crouch:
 		limit *= .62
@@ -132,8 +179,30 @@ func move(g, e, dt, speed):
 	return true
 
 
+func follow_sound(g, e, dt):
+	if e.react > 0.:
+		e.react -= dt
+		turn(e, e.memory, dt)
+		return false
+	if e.task == CHECK and e.phase == 0:
+		# Stop short of the sound, including on the near side of a wall.
+		var distance = e.body.position.distance_to(e.memory)
+		var end = e.body.position.move_toward(e.memory, maxf(0., distance - 1.2))
+		route(g, e, end)
+		e.phase = 1
+	if not e.path.is_empty():
+		return move(g, e, dt, 2.16)
+	e.inspect += dt
+	var offset = e.memory - e.body.position
+	var angle = .85 * sin(e.inspect * 2.1) * smoothstep(.4, 1.7, e.inspect)
+	turn(e, e.body.position + offset.rotated(Vector3.UP, angle), dt)
+	return false
+
+
 func travel(g, e, dt):
 	var searching = e.mode == SEARCH
+	if searching and e.task != NONE:
+		return follow_sound(g, e, dt)
 	if e.path.is_empty():
 		if searching:
 			if e.phase == 0:
@@ -167,9 +236,14 @@ func travel(g, e, dt):
 func notice(g, e, dt, speed):
 	var p = e.body.position
 	var gap = p.distance_to(g.pos)
+	e.wary = maxf(0., e.wary - dt)
+	e.confirmed = maxf(0., e.confirmed - dt)
 	var visible_now = sees(g, e, speed)
 	e.timer = maxf(0., e.timer - dt)
 	if visible_now:
+		if e.task != NONE:
+			e.task = NONE
+			e.mode = CURIOUS
 		var gain = (1.55 if e.mode == SEARCH else .76) * (1.5 if speed > 5. else 1.)
 		gain *= (1. if not g.crouch else .57) * clampf(26. / maxf(1., gap), .72, 2.2)
 		e.meter = minf(1., e.meter + dt * gain)
@@ -180,6 +254,7 @@ func notice(g, e, dt, speed):
 			for buddy in g.enemies:
 				if buddy != e and buddy.alive and buddy.body.position.distance_to(p) < 27.:
 					investigate(buddy, g.pos, 6.)
+					buddy.confirmed = 3.
 		if e.mode != SEARCH and e.mode != CONTACT:
 			e.mode = CURIOUS
 		e.memory = g.pos
@@ -188,6 +263,7 @@ func notice(g, e, dt, speed):
 		e.timer = 6.
 		turn(e, e.memory, dt)
 		if e.mode == CONTACT:
+			e.confirmed = 3.
 			e.next -= dt
 			if e.next <= 0.:
 				e.next = 3.1 + e.rank * .4
@@ -201,12 +277,14 @@ func notice(g, e, dt, speed):
 		e.timer = 6. if e.mode == SEARCH else 0.
 	e.meter = maxf(0., e.meter - dt * .42)
 	if e.mode == SEARCH and e.timer <= 0.:
+		e.task = NONE
 		e.mode = RETURNING
 		e.path.clear()
 	return travel(g, e, dt)
 
 
 func step(g, dt, speed):
+	diverted = false
 	status = ROUTINE
 	level = 0.
 	var priority = 0.
@@ -230,6 +308,7 @@ func step(g, dt, speed):
 			alert = .52
 		var delta = e.memory - b.position
 		var elevation = clampf(atan2(delta.y, Vector2(delta.x, delta.z).length()), -.39, .39)
+		b.inspecting = e.task == CHECK and e.inspect > 0. and e.inspect < 1.42 and e.mode == SEARCH
 		b.animate(dt, g.elapsed, e.stride, walking, alert, elevation)
 		if b.gait.contact >= 0 and b.gait.last_length > .21 and b.position.distance_to(g.pos) < 38.:
 			var sound_position = b.gait.feet[b.gait.contact].origin
@@ -244,9 +323,10 @@ func step(g, dt, speed):
 		elif e.mode == CURIOUS or (e.mode == SEARCH and e.meter > 0. and e.timer >= 6.):
 			weight = 2. + e.meter
 		elif e.mode == SEARCH:
-			weight = 1. + e.timer / 10.
+			weight = (.15 if e.task != NONE else 1.) + e.timer / 10.
 		if weight > priority:
 			priority = weight
+			diverted = e.task != NONE
 			status = CURIOUS if weight >= 2. and weight < 4. else e.mode
 			level = e.timer / 8. if status == SEARCH else e.meter
 			var diff = b.position - g.pos

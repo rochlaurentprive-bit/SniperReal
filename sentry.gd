@@ -25,6 +25,8 @@ var pace = 0.
 var raised = 0.
 var recoil = 0.
 var offset = 0.
+var inspecting = false
+var glance = 0.
 var flash
 var muzzle = Vector3.ZERO
 
@@ -54,6 +56,8 @@ func attach(instance):
 
 func reset_pose(seed_):
 	onset.clear()
+	inspecting = false
+	glance = 0.
 	get_child(0).custom_aabb = AABB(Vector3(-.68, -.16, -.72), Vector3(2., 2.16, 2.12))
 	gait.reset(self)
 	pace = 0.
@@ -76,6 +80,7 @@ func link(index, start, end, length_):
 func animate(dt, time, _stride, walking, alert, elevation = 0.):
 	pace = move_toward(pace, 1. if walking else 0., dt * 6.)
 	raised = move_toward(raised, alert, dt * 2.6)
+	glance = move_toward(glance, 1. if inspecting else 0., dt * 3.)
 	var breathing = sin(2.55 * time + offset)
 	gait.step(self, dt, walking, raised)
 	var sway = gait.weight_shift
@@ -88,7 +93,10 @@ func animate(dt, time, _stride, walking, alert, elevation = 0.):
 	)
 	set_bone_pose(0, trunk)
 	var scan = (.41 * sin(time * 1.32 + offset) + .12 * sin(time * 2.3 + offset)) * (1. - raised)
-	var head = Basis(Vector3.UP, scan) * Basis(Vector3.RIGHT, .034 * breathing + .06 * raised)
+	var head = (
+		Basis(Vector3.UP, scan)
+		* Basis(Vector3.RIGHT, .034 * breathing + .06 * raised + .44 * glance)
+	)
 	set_bone_pose(
 		1, Transform3D(head, trunk * Vector3(-.049 * raised, 1.448 - .029 * raised, .028))
 	)

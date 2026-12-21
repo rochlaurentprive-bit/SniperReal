@@ -1,0 +1,105 @@
+<!doctype html><html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le galet • Ligne de brume</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1200px;background:#0c1416;color:#f4f1e4;font:16px/1.45 system-ui,sans-serif;padding:clamp(10px,2.6vw,36px)}
+h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.04em;margin:4px 0 16px;line-height:1.15}
+small,output,b{font:600 14px ui-monospace,monospace;color:#ffce90;letter-spacing:.05em}
+small{font-size:12px;letter-spacing:.12em}main{display:grid;grid-template-columns:2fr minmax(295px,1fr);gap:20px}
+section{min-width:0}figure{margin:0;position:relative}img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+figcaption,p{color:#bccaca}figcaption{font-size:13px;padding:7px 0}
+button{border:1px solid #5c706e;color:#fff8e8;background:#162627;font:600 14px system-ui;padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover,button:focus-visible{border-color:#ffce90}#play{color:#101819;background:#ffce90;min-width:90px}
+nav,.scrub{display:flex;gap:8px;align-items:center;flex-wrap:wrap}nav{margin:6px 0 15px}
+input{accent-color:#ffce90;min-width:60px;width:100%;flex:1;height:38px;cursor:pointer}
+output{font-size:16px;min-width:82px;text-align:right}article{padding:13px 17px;border-left:3px solid #ffce90;background:#182628}
+article p{margin:4px 0;min-height:46px}aside{background:#142123;padding:10px 15px;border:1px solid #314141}
+svg{display:block;width:100%;max-height:58vh;min-height:350px}footer{color:#9dafae;font-size:14px;margin-top:14px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;margin:8px 0}
+.stat{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #425353;padding:12px 0 4px}
+.stat strong{font-size:23px;color:#ffce90;white-space:nowrap}
+@media(max-width:760px){main{grid-template-columns:1fr}button{font-size:13px;padding:8px}article p{min-height:0}svg{max-height:470px}}
+</style>
+<header><small>NORMANDIE　/　06 JUIN 1944　/　MISSION 01</small><h1>Le galet et la sentinelle</h1></header>
+<main><section>
+<figure><img id="shot" alt="Capture du jeu en Normandie avec diversion"><figcaption id="caption"></figcaption></figure>
+<div class="scrub"><button id="play">Lire</button><input type="range" id="clock" min="0" max="431" value="300" aria-label="Temps dans la mission"><output for="clock" id="stamp"></output></div>
+<nav aria-label="Moments du film">
+<button data-frame="0">Départ</button><button data-frame="184">Visée</button><button data-frame="232">Impact</button><button data-frame="300">Inspection</button><button data-frame="424">Repli</button>
+</nav>
+<article><b id="chapter"></b><p id="note"></p></article>
+</section>
+<aside>
+<small>PLAN DU VILLAGE　/　NORD EN HAUT</small>
+<svg viewBox="-17 0 34 62" role="img" aria-label="Positions enregistrées du joueur et des deux gardes. Le tracé pointillé montre la ronde sans lancer.">
+<defs><pattern id="grid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="#425658" stroke-width=".08"/></pattern></defs>
+<rect x="-17" width="34" height="62" fill="url(#grid)"/>
+<g id="buildings" fill="#354343" stroke="#526564" stroke-width=".08"></g>
+<path d="M-15 59v1h5v-1" fill="none" stroke="#93a5a2" stroke-width=".18"/>
+<text x="-15" y="58.2" fill="#cddad8" font-size="1.3">5 m</text>
+<g fill="none" stroke-width=".29" stroke-linejoin="round">
+<path id="player" stroke="#7edbc6"/><path id="normal" stroke="#e7ece7" stroke-dasharray=".62 .44"/>
+<path id="lead" stroke="#ffc47c"/><path id="arc" stroke="#edcc9f" stroke-width=".15" stroke-dasharray=".38 .36"/></g>
+<g id="target" fill="none" stroke="#ffce90" stroke-width=".18"><circle r="1.48"/><circle r=".4" fill="#ffce90"/></g>
+<g id="ghost"><circle r=".88" stroke="#fffaf3" stroke-width=".23" fill="#172224"/></g>
+<g id="watch" fill="#ff927f"></g><g id="guard" fill="#ffc47c"></g><g id="you" fill="#7edbc6"></g>
+</svg>
+<div class="legend"><span style="color:#7edbc6">▲ Joueur</span><span style="color:#ff927f">▲ Guetteur</span><span style="color:#ffc47c">▲ Avec diversion</span><span>○ Sans diversion</span></div>
+<div class="stat">Écart entre les deux positions du garde<strong id="gap"></strong></div>
+</aside></main>
+<footer>Les deux simulations utilisent les mêmes déplacements et les mêmes angles de caméra. Dans la seconde, le joueur garde le galet. Le plan représente les volumes de collision et les positions enregistrées à 24 images/s. Les 18 captures proviennent de la partie avec diversion. Ces informations sont réservées au bilan hors ligne.</footer>
+<script>
+const data=/*RECORD*/null;
+const get=id=>document.getElementById(id);
+const [active,control]=data.runs;
+const clock=get('clock');
+const french=x=>x.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+get('buildings').innerHTML=data.boxes.map(([[x,y],[w,h]])=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>').join('');
+for(const key of ['you','guard','watch']) get(key).innerHTML='<path d="M0 1.64L-.95 -.94 0 -.57 .95 -.94Z" stroke="#102022" stroke-width=".18"/>';
+function place(key,[x,z],a=0){get(key).setAttribute('transform','translate('+x+' '+z+') rotate('+(-a*180/Math.PI)+')')}
+function path(key,points){get(key).setAttribute('d',points.length?'M'+points.join('L'):'')}
+const scenes=[
+ [0,'APPROCHE','Le joueur suit la route du clocher, puis s’accroupit. Le garde poursuit sa ronde.'],
+ [156,'PRÉPARATION','Le joueur maintient la commande Galet. La ligne de points dans le jeu indique la trajectoire prévue.'],
+ [186,'LANCER','Le galet quitte la main. Les deux trajectoires du garde coïncident encore.'],
+ [232,'IMPACT','Deux gardes entendent la chute. L’un se tourne vers le bruit. Le second reste à son poste.'],
+ [246,'DÉTOUR','La sentinelle quitte sa ronde. Le cercle blanc indique où elle serait passée sans diversion.'],
+ [300,'INSPECTION','Le garde examine le sol à proximité du point de chute, puis relève la tête. Le joueur l’observe à la lunette.'],
+ [391,'REPLI','Le joueur recule accroupi. Il a utilisé un galet, sans tirer ni être identifié.']
+];
+let photo=-1,playing=false,base=0,request=0;
+function render(i){
+ clock.value=i;
+ const [p,e,w,status,low,yaw]=active[i],other=control[i][1][0];
+ place('you',p,yaw+Math.PI);place('guard',e[0],e[1]);place('watch',w[0],w[1]);place('ghost',other);place('target',data.point);
+ get('target').style.display=i<data.impact?'none':'';
+ path('player',active.slice(0,i+1).map(f=>f[0]));
+ path('normal',control.slice(0,i+1).map(f=>f[1][0]));
+ path('lead',active.slice(0,i+1).map(f=>f[1][0]));
+ path('arc',i>=186 && i<286?[active[186][0],data.point]:[]);
+ get('stamp').textContent=french(i/24)+' s';
+ get('gap').textContent=french(Math.hypot(other[0]-e[0][0],other[1]-e[0][1]))+' m';
+ const [,title,note]=scenes.filter(s=>i>=s[0]).pop();
+ get('chapter').textContent=title;get('note').textContent=note;
+ const closest=data.stills.reduce((j,n,k)=>Math.abs(n-i)<Math.abs(data.stills[j]-i)?k:j,0);
+ if(photo!==closest){
+   photo=closest;get('shot').src=data.photos[photo];
+   get('caption').textContent='Capture à '+french(data.stills[photo]/24)+' s　•　Partie avec diversion';
+ }
+}
+function stop(){playing=false;cancelAnimationFrame(request);get('play').textContent='Lire'}
+function step(now){
+ if(!playing)return;
+ const i=Math.max(0,Math.min(431,Math.floor((now-base)*.024)));
+ render(i);if(i<431)request=requestAnimationFrame(step);else stop();
+}
+get('play').onclick=()=>{
+ if(playing){stop();return}
+ playing=true;get('play').textContent='Pause';
+ base=performance.now()-(+clock.value===431?0:+clock.value)/.024;
+ request=requestAnimationFrame(step);
+};
+clock.oninput=()=>{stop();render(+clock.value)};
+document.querySelectorAll('[data-frame]').forEach(b=>b.onclick=()=>{stop();render(+b.dataset.frame)});
+render(300);
+</script></html>
