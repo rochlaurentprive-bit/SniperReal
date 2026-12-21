@@ -508,6 +508,8 @@ func make(id):
 	scenery.prepare(self)
 	for index in SITES.size():
 		village(SITES[index], index)
+	if zone == 0:
+		truck(Vector3(4.3,0,45))
 	scenery.finish(self)
 	for key in cylinders:
 		var shape = CylinderMesh.new()

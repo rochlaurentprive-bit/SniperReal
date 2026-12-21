@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.3.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.4.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+![Recherche en Normandie](docs/recherche.jpg)
+
+## Infiltration
+
+La flèche près du réticule indique la direction de la patrouille la plus menaçante. **Soupçon** signale une détection en cours. **Repéré** indique qu’au moins un garde vous voit et vous a identifié. **Recherche** signifie que les gardes enquêtent sur un bruit ou sur une position signalée. La jauge de recherche diminue avec le temps.
+
+Marcher accroupi diminue la portée du bruit et de la détection visuelle. Un garde peut avertir ses voisins. Chacun doit voir le joueur avant de tirer. Les bâtiments et les véhicules peuvent couper la ligne de vue. Les haies décoratives ne masquent pas le joueur aux yeux des patrouilles.
+
+## Maniement
 
 ![Éjection après le tir dans les Ardennes](docs/culasse.jpg)
 
@@ -57,10 +67,11 @@ Installer Godot 4.7.2 Standard. Les textures, modèles de végétation précalcu
 godot --headless --import
 godot --headless -- test 0
 godot --headless --script tools/check_flights.gd -- check 0
+godot --headless --script tools/check_routes.gd -- check 0
 godot
 ```
 
-Le test contrôle aussi la recharge, l’éjection, la transition de visée, la pause et le redémarrage. Il simule des boutons et gestes, vérifie les transitions d’objectifs et recherche des chemins sur une grille d’un mètre. Il place le personnage aux points de contrôle pour tester les actions. Il ne mesure ni les performances du GPU mobile ni la compatibilité des pilotes de manette.
+Le test de perception couvre la détection, le bruit, la transmission des alertes, la perte de contact et le retour au poste. Le script `check_routes.gd` vérifie les déplacements de 50 gardes sur cinq cartes. Le test contrôle aussi la recharge, l’éjection, la transition de visée, la pause et le redémarrage. Il simule des boutons et gestes, vérifie les transitions d’objectifs et recherche des chemins sur une grille d’un mètre. Il place le personnage aux points de contrôle pour tester les actions. Il ne mesure ni les performances du GPU mobile ni la compatibilité des pilotes de manette.
 
 ### Export Android
 
@@ -82,6 +93,7 @@ Dans une session avec affichage OpenGL, ces commandes produisent les plans du mo
 mkdir -p build
 CAPTURE_DIR="$PWD/build" godot --fixed-fps 30 -- stills 15 touch
 CAPTURE_DIR="$PWD/build" godot --audio-driver Dummy --fixed-fps 24 --script tools/survey.gd -- survey 0 touch
+godot --write-movie "$PWD/build/couverture.avi" --fixed-fps 24 -- film 0 cover
 godot --write-movie "$PWD/build/normandie.avi" --fixed-fps 24 -- film 0
 godot --write-movie "$PWD/build/rhenanie.avi" --fixed-fps 24 -- film 20 touch
 godot --write-movie "$PWD/build/ardennes.avi" --fixed-fps 24 -- film 15 touch
@@ -93,4 +105,4 @@ Les outils audio facultatifs nécessitent NumPy, SciPy et FFmpeg. Le thème orig
 
 ## État et crédits
 
-Prototype 0.3.0. Les personnages sont schématiques, les collisions simplifiées et les patrouilles suivent des trajectoires prédéfinies. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.4.0. Les personnages sont schématiques, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

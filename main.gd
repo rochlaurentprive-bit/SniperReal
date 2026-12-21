@@ -48,8 +48,8 @@ var reload_time = 0.0
 var cool = 0.0
 var kick = 0.0
 var hp = 100.0
-var alarm = 0.0
-var danger = 0.0
+const Patrol = preload("res://patrol.gd")
+var patrol = Patrol.new()
 var hit = 0.0
 var pain = 0.0
 var scan = 0.0
@@ -197,7 +197,6 @@ func setup():
 			e.body.position = e.start
 			e.body.rotation = Vector3.ZERO
 			e.fall = 0.
-			e.next = 2.5 + e.rank
 			for i in 2:
 				e.body.get_child(i).rotation.x = 0.
 		for r in radios.values():
@@ -212,6 +211,7 @@ func setup():
 		cam.remove_child(gun)
 		gun.queue_free()
 	zone = int(mission / 5)
+	patrol = Patrol.new()
 	world = World.new()
 	add_child(world)
 	world.make(zone)
@@ -238,17 +238,18 @@ func setup():
 				b + [Vector3(0, 0, 7), Vector3(-2, 0, 14), Vector3(3.1, 0, -9)][j]
 			)
 			var soldier = model.soldier(start, j == 0)
-			enemies.append(
-				{
-					"body": soldier,
-					"site": i,
-					"rank": j,
-					"start": start,
-					"alive": true,
-					"next": 2.5 + j,
-					"fall": 0.0,
-					"seen": false
-				}
+			(
+				enemies
+				. append(
+					{
+						"body": soldier,
+						"site": i,
+						"rank": j,
+						"start": start,
+						"alive": true,
+						"fall": 0.0,
+					}
+				)
 			)
 	set_route()
 
@@ -288,9 +289,8 @@ func deploy():
 	if state != "menu":
 		setup()
 	hp = 100
-	alarm = 0
+	patrol.reset(enemies)
 	kick = 0
-	danger = 0
 	ttl = 0
 	hit = 0
 	pain = 0
@@ -490,7 +490,7 @@ func shoot():
 	shots += 1
 	cool = Rifle.CYCLE
 	kick = 1
-	alarm = 8
+	patrol.noise(self, pos, 98., 8.)
 	sound("shot", -2)
 	if not replay and not testing:
 		Input.start_joy_vibration(pad, .42, .8, .17)
@@ -542,45 +542,6 @@ func shoot():
 				break
 		if distance < 300:
 			world.sparks(a + ray * (distance - .15))
-
-
-func enemy_step(dt):
-	danger = 0
-	for e in enemies:
-		var b = e.body
-		if not e.alive:
-			e.fall = minf(e.fall + dt * 2, 1.)
-			b.rotation.x = e.fall * 1.54
-			b.position.y = e.start.y + e.fall * .15
-			continue
-		var l = b.position.distance_to(pos)
-		if l > 110:
-			continue
-		if e.rank > 0 and alarm <= 0:
-			var a = elapsed * .61 + e.rank * PI
-			b.position = world.floor_at(e.start + Vector3(sin(a) * 1.95, 0, cos(a) * 1.1))
-			b.rotation.y = atan2(cos(a) * 1.95, -sin(a) * 1.1)
-			for j in 2:
-				b.get_child(j).rotation.x = .39 * sin(elapsed * 5 + j * PI)
-		else:
-			b.rotation.y = atan2(pos.x - b.position.x, pos.z - b.position.z)
-		var range_ = 95 if alarm > 0 else (18 if crouch else (51 if sprint else 33))
-		if l > range_:
-			continue
-		if not clear_path(b.position + Vector3.UP * 1.57, cam.position):
-			continue
-		danger = 1
-		e.next -= dt
-		if e.next <= 0:
-			e.next = 3.1 + e.rank * .4
-			sound("shot", -9, b.position)
-			hp -= 10 + zone * 1.2
-			pain = .52
-			if hp <= 0:
-				change("lost")
-				return
-	if danger == 0:
-		hp = minf(100, hp + dt * 4.)
 
 
 func stick(ax, ay):
@@ -766,7 +727,6 @@ func _process(dt):
 	dt = minf(dt, .1)
 	elapsed += dt
 	ttl -= dt
-	alarm -= dt
 	hit -= dt
 	pain -= dt
 	amb -= dt
@@ -810,11 +770,14 @@ func _process(dt):
 	var speed = 1.6 if crouch or scope else (6.6 if sprint else 3.65)
 	v = v.limit_length()
 	var moving = v.length()
+	var old_pos = pos
 	move_player(Vector3(v.x, 0, v.y).rotated(Vector3.UP, yaw), speed * dt)
-	foot -= dt * moving * speed
-	if foot <= 0 and moving > .1:
+	var actual_speed = old_pos.distance_to(pos) / maxf(.0001, dt)
+	foot -= dt * actual_speed
+	if foot <= 0 and actual_speed > .1:
 		foot = 1.64
-		sound("step", -14)
+		sound("step", -20 if crouch else -14)
+		patrol.noise(self, pos, 2. if crouch else (21. if actual_speed > 5. else 7.), 3.8)
 	var held = steady and scope and breath > 0
 	breath = clampf(breath + dt * (-.2 if steady and scope else .12), 0, 1)
 	var sway = (.00023 if held else .0024) * (1 + moving)
@@ -824,8 +787,8 @@ func _process(dt):
 	cam.rotation = Vector3(
 		pitch + kick * kick * .054 + sin(clock * 2.5) * sway, yaw + sin(clock * 1.4) * sway, 0
 	)
-	present_weapon(dt, speed * moving)
-	enemy_step(dt)
+	present_weapon(dt, actual_speed)
+	patrol.step(self, dt, actual_speed)
 	if state == "play":
 		objectives(dt)
 
@@ -867,6 +830,24 @@ func director(dt):
 			if demo > 7.76:
 				action("fire")
 				took_shot = true
+		if "cover" in args:
+			if demo > 9.14 and demo < 9.91:
+				sprint = true
+				walk = Vector2(1, 0)
+			elif demo >= 9.91:
+				sprint = false
+				crouch = true
+				yaw = lerp_angle(yaw, .23, dt * 1.65)
+				if demo > 10.35 and demo < 10.55 and reload_time == 0.:
+					action("reload")
+			if int(demo * 4) != int((demo - dt) * 4):
+				print("COVER ", snappedf(demo, .01), " mode ", patrol.status, " ", pos, " hp ", hp)
+			if demo > 13.:
+				print(
+					"CONTACTS ", patrol.contacts, " SEARCH ", patrol.search_time, " stage ", stage
+				)
+				finish_recording()
+			return
 		if demo > 9.27 and demo < 9.5 and reload_time == 0:
 			action("reload")
 		if demo > 11.38:
@@ -958,6 +939,7 @@ func check_campaign():
 	var failures = input_test()
 	print("INPUT ERRORS ", failures)
 	failures.append_array(preload("res://check_weapon.gd").run(self))
+	failures.append_array(preload("res://check_patrol.gd").run(self))
 	var grid
 	var paths = 0
 	for n in 25:
@@ -970,7 +952,7 @@ func check_campaign():
 		ads = 1.
 		scope = true
 		if n % 5 == 0:
-			grid = test_grid()
+			grid = navigation_grid()
 			var density = world.atmosphere.fog_density
 			world.focus(1.)
 			if world.atmosphere.fog_density >= density:
@@ -1027,9 +1009,8 @@ func check_campaign():
 	get_tree().quit(0 if failures.is_empty() else 1)
 
 
-# A one-metre grid expanded by the player's radius. The path check is
-# independent from the objective simulation to keep failures reproducible.
-func test_grid():
+# Shared one-metre occupancy map, expanded by the actor radius.
+func navigation_grid():
 	var grid = AStarGrid2D.new()
 	grid.region = Rect2i(-195, -195, 391, 391)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER

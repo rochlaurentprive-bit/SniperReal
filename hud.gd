@@ -238,8 +238,7 @@ func play():
 		GOLD
 	)
 	label(Campaign.ORDERS[g.goal()], 55, 91, 24)
-	if g.danger > 0:
-		label("REPÉRÉ", c.x, 100, 22, Color("ff9c73"), 1)
+	awareness()
 	if g.ttl > 0:
 		label(g.notify, c.x, h - 127, 23, GOLD, 1)
 	label("%02d" % g.mag, w - 145, h - 49, 42, WHITE, 2)
@@ -266,6 +265,27 @@ func play():
 			WHITE,
 			1
 		)
+
+
+func awareness():
+	var watch = g.patrol
+	if watch.status == watch.ROUTINE:
+		return
+	var urgent = watch.status == watch.CONTACT
+	var title = "REPÉRÉ" if urgent else ("RECHERCHE" if watch.status == watch.SEARCH else "SOUPÇON")
+	var tint = Color("ff9167") if urgent else GOLD
+	var y = 139 if g.ads >= .74 else 83
+	draw_rect(Rect2(c.x - 86, y - 9, 172, 42), PANEL)
+	label(title, c.x, y + 15, 19, tint, 1)
+	draw_rect(Rect2(c.x - 75, y + 23, 150, 3), Color("4c4a42"))
+	var span = 75. * clampf(watch.level, 0., 1.)
+	draw_rect(Rect2(c.x - span, y + 23, span * 2., 3), tint)
+	var dir = Vector2.UP.rotated(watch.bearing)
+	var p = c + dir * 112.
+	var side = dir.orthogonal() * 7.
+	draw_colored_polygon(
+		PackedVector2Array([p + dir * 8, p - dir * 4 + side, p - dir, p - dir * 4 - side]), tint
+	)
 
 
 func mobile():

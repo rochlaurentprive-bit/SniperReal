@@ -1,5 +1,24 @@
 # Journal de production
 
+## 0.4.0 • 21 décembre 2026
+
+### Patrouilles et infiltration
+
+Les quinze gardes de chaque région ont désormais une mémoire individuelle. La détection dépend de l’orientation du garde, de la ligne de vue, de la distance, du déplacement et de la posture du joueur. Les bruits de pas et les tirs attirent les gardes à portée. Les obstacles atténuent la portée du bruit. Une alerte transmise aux voisins déclenche une recherche, mais le garde doit voir le joueur pour tirer.
+
+La jauge de soupçon donne au joueur le temps de se cacher. Après la perte de contact, les gardes se dirigent vers la dernière zone connue puis regagnent leur poste. Les chemins sont calculés sur une grille d’un mètre, avec un contrôle supplémentaire des collisions à chaque pas. La première route de Normandie accueille un camion de ravitaillement utilisable comme couverture.
+
+### Vérifications
+
+- Les simulations à 10, 24, 30 et 60 images par seconde contrôlent le champ de vision, les pas, la posture, les alertes locales, la riposte, la rupture de contact derrière le camion et le retour au poste. Le trajet de contrôle contourne le camion sur 13,76 m.
+- Le contrôle indépendant des 50 circuits mobiles sur les cinq cartes a échantillonné 15 000 pas de simulation. Aucun saut, point dans un volume solide ou circuit incomplet détecté. Les 1 150 positions des caméras d’introduction restent libres.
+- Les sources et les scripts extraits du paquet Android passent les contrôles de perception, les 96 cas de recharge, les 25 simulations de missions et les 105 segments de trajet. L’APK ARM64 version 4 conserve le certificat de test. Signatures v2 et v3 et alignement 16 Kio vérifiés.
+- Le film « À couvert » reproduit la mission 1 avec la commande `film 0 cover` sous Linux. Au passage derrière le camion, le statut change de « Repéré » à « Recherche » et le joueur conserve ses 100 points de vie. Le scénario rejoué avec les données du paquet confirme la progression au deuxième objectif. Le premier essai accéléré du scénario distinct `film 0` sans affichage a signalé des ressources encore en mémoire à la fermeture. Le second essai accéléré et la lecture à vitesse réelle se sont terminés sans cet avertissement.
+
+### Limites et prochaine priorité
+
+La végétation décorative ne coupe pas la vision. La recherche suit une estimation du bruit ou la dernière position aperçue, avec des circuits de garde prédéfinis. Les gardes ne s’évitent pas mutuellement. Les tests ne valident ni la fluidité sur téléphone ni les manettes physiques. La prochaine étape concerne la variété et la progression des 25 opérations.
+
 ## 0.3.0 • 21 décembre 2026
 
 ### Fusil et animations en vue subjective
