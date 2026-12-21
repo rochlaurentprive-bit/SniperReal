@@ -1,8 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.12.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.13.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
 
-![Approche du poste dans les Vosges en mode tactile](docs/vosges.jpg)
+## Sur les traces de la patrouille
+
+![Mission 17 dans les Ardennes avec les commandes tactiles](docs/patrouille.jpg)
+
+Dans *La patrouille perdue*, observez les gardes à la lunette ×6 puis ×10. Une botte reste posée sur le terrain pendant que l’autre passe devant. Les genoux fléchissent, le bassin accompagne le pas et le soldat fait plusieurs petits pas pour changer de direction. Le bruit vient du pied qui se pose. Les ombres au sol suivent la marche, même en mode Éco.
+
+![Marche de profil comparée dans les versions 0.12.0 et 0.13.0](docs/appuis.jpg)
+
+Les deux pieds suivent la pente de chaque triangle du terrain. Sur les [30 trajets de référence](docs/appuis-0.13.0.csv), les coordonnées horizontales du pied d’appui restent fixes à la précision mesurée. Lors d’une chute, le personnage part de sa pose actuelle, plie les genoux, lâche son arme et retombe sur le sol. L’animation dure 0,94 seconde. Elle peut traverser de petits obstacles. Le volume utilisé pour le tir reste simplifié.
 
 ## Le poste radio
 
@@ -28,7 +36,7 @@ Le test de surface porte sur le terrain, les principales pièces rectangulaires 
 
 ![Le poste d’observation en Provence](docs/officier.jpg)
 
-Les quinze soldats de chaque front disposent d’un squelette à onze articulations. En patrouille, ils balayent le terrain du regard et portent le fusil en travers du buste. Une sentinelle intriguée relève son arme. Quand elle a identifié le joueur, elle épaule et cesse de tourner la tête. Le recul et l’éclair à la bouche du canon signalent le tir. Le son part de la position de l’arme. La perception reste calculée à partir du corps et de la ligne de vue.
+Les quinze soldats de chaque front disposent d’un squelette à treize articulations. En patrouille, ils balayent le terrain du regard et portent le fusil en travers du buste. Une sentinelle intriguée relève son arme. Quand elle a identifié le joueur, elle épaule et cesse de tourner la tête. Le recul et l’éclair à la bouche du canon signalent le tir. Le son part de la position de l’arme. La perception reste calculée à partir du corps et de la ligne de vue.
 
 L’officier porte une casquette à visière, les gardes un casque à rebord. Les maillages de près conservent les traits du visage, les sangles, les poches et les plis des manches. Le matériau de l’uniforme suit les mouvements. Le modèle lointain simplifie les courbes et les accessoires. Le basculement tient compte du zoom et du cadrage. Les deux niveaux utilisent le même squelette et gardent la pose en cours.
 
@@ -45,6 +53,8 @@ Les [20 relevés de la 0.10.0](docs/rendu-0.10.0.csv) comparent les ressources d
 Les [20 cadrages de la 0.11.0](docs/rendu-0.11.0.csv) montrent le coût des ajouts par rapport à la 0.10.0. Sur l’ensemble des images, les appels de dessin augmentent de 4,2 % et le nombre de primitives de 6,0 %. Ces relevés portent sur les vues de référence, hors tirs.
 
 Les [20 mesures de la 0.12.0](docs/rendu-0.12.0.csv) montrent une hausse de 0,3 % des appels de dessin et de 1,6 % des primitives par rapport à la 0.11.0. À la lunette ×10, la géométrie augmente de 5,8 %. La vue libre conserve le même nombre d’appels de dessin.
+
+Les [20 cadrages de la 0.13.0](docs/rendu-0.13.0.csv) ajoutent sept appels de dessin au total, dont cinq pour les cinq vues à la lunette ×10. Le nombre de primitives augmente de 0,13 %. Les résultats des deux vitesses de marche figurent dans le [journal de production](JOURNAL.md).
 
 ## Régler le jeu sur son téléphone
 
@@ -191,26 +201,42 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.12.0.apk --previous build/0.11.0.apk
+python3 tools/check_apk.py build/0.13.0.apk --previous build/0.12.0.apk
 godot --headless --script tools/check_detail.gd -- exercise 0 touch
+godot --headless --script tools/check_gait.gd -- exercise 0 touch
+godot --headless --script tools/check_routes.gd -- check 0
 ```
 
 Pour reproduire les mesures, utiliser les deux APK locaux de confiance, Godot 4.7.2 avec un affichage OpenGL, Python 3, zip, unzip et FFmpeg. La boucle charge les ressources de chaque APK dans le même moteur de bureau à résolution identique. Elle ne lance pas l’activité Android.
 
 ```sh
-for version in 0.11.0 0.12.0; do
+for version in 0.12.0 0.13.0; do
     out="$PWD/build/$version"
     mkdir -p "$out"
     unzip -qo "$out.apk" 'assets/*' -d "$out"
     (cd "$out/assets" && zip -q -0 -r "$out/pack.zip" .)
     CAPTURE_DIR="$out" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/profile_fronts.gd" -- exercise 0 touch
-    mkdir -p "$out/portraits"
-    CAPTURE_DIR="$out/portraits" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/portraits.gd" -- exercise 5 touch
+    mkdir -p "$out/marche"
+    CAPTURE_DIR="$out/marche" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/stride_view.gd" -- exercise 15 touch proof
+    godot --headless --main-pack "$out/pack.zip" --script "$PWD/tools/check_gait.gd" -- exercise 0 touch
 done
-python3 tools/compare_fronts.py build/0.11.0 build/0.12.0 build/Comparatif.html --versions 0.11.0 0.12.0 --portraits build/0.11.0/portraits build/0.12.0/portraits
+python3 tools/compare_fronts.py build/0.12.0 build/0.13.0 build/Comparatif.html --versions 0.12.0 0.13.0 --steps build/0.12.0/marche build/0.13.0/marche
 ```
 
-Le rapport hors ligne réunit 40 images mesurées et 12 portraits. Le premier menu permet de basculer entre les portraits en Provence et les mesures des cinq fronts. Choisissez une carte et un cadrage, puis déplacez le curseur. Les compteurs sont relevés après trois images au même point de vue. Dans `profile.json`, chaque ligne contient le cadrage, les appels de dessin, les primitives, les objets rendus et les nœuds présents dans la scène.
+Le rapport hors ligne réunit les 40 vues mesurées et 15 paires d’images de la marche et de la chute. Dans le premier menu, sélectionnez « Patrouille • Ardennes ». Le premier curseur compare les versions. Le second parcourt les poses. Les compteurs sont relevés après trois images au même point de vue. Dans `profile.json`, chaque ligne contient le cadrage, les appels de dessin, les primitives, les objets rendus et les nœuds présents dans la scène.
+
+### Filmer la mission 17
+
+Le script place le joueur accroupi à 27 mètres de la patrouille, suit un garde, utilise la lunette puis tire. Il vérifie le chargeur, la chute et la survie du joueur. Cette prise couvre une partie de la mission. Pour lire les deux bandes son du film, choisir la piste stéréo du jeu ou le mixage 5.1 reconstruit hors ligne. Ce dernier nécessite NumPy et SciPy pour sa génération.
+
+```sh
+out="$PWD/build/0.13.0"
+CAPTURE_DIR="$out" godot --fixed-fps 24 --write-movie "$out/play.avi" --main-pack "$out/pack.zip" --script "$PWD/tools/patrol_take.gd" -- exercise 16 touch trace
+python3 tools/film_surround.py "$out/sound.jsonl" "$out/surround.wav"
+ffmpeg -i "$out/play.avi" -i "$out/surround.wav" -map 0:v -map 0:a -map 1:a -t 8 -vf fade=out:st=7.58:d=0.42 -af afade=t=out:st=7.58:d=0.42,volume=-3dB -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a:0 192k -b:a:1 448k "$out/Patrouille.mp4"
+```
+
+Pour refaire le plan d’étude de profil, remplacer `--audio-driver Dummy` dans la commande de `stride_view.gd` par `--write-movie "$out/marche/profil.avi"` et retirer `proof`. Le script impose le même déplacement aux deux squelettes pendant 72 images puis déclenche la chute. Les 112 premières images constituent la séquence. Le son de l’équipement se régénère avec `python3 tools/kit.py`, NumPy, SciPy et FFmpeg.
 
 ### Refaire les maillages des gardes
 
@@ -332,4 +358,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.12.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.13.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

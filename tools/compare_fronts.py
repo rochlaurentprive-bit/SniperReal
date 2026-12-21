@@ -39,6 +39,13 @@ def portraits(folders):
             for actor in range(2) for pose in range(3)]
 
 
+def steps(folders):
+    if not folders:
+        return []
+    marks = [5, 12, 18, 23, 30, 40, 52, 63, 72, 78, 84, 89, 95, 102, 111]
+    return [[mark, *(encode(folder / f"step-{mark:03d}.png") for folder in folders)]
+            for mark in marks]
+
 
 
 HTML = """<!doctype html><html lang="fr"><meta charset="utf-8">
@@ -50,7 +57,10 @@ font:16px/1.4 system-ui,sans-serif;padding:clamp(12px,3vw,40px)}
 h1{margin:0;font-size:clamp(28px,4vw,44px);letter-spacing:-.03em}
 header,nav,.legend{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 b,small{color:#f6bf63;letter-spacing:.08em;font:600 13px monospace}
-select{font:inherit;flex:1;color:inherit;padding:12px;background:#1d2d31;border:1px solid #476064;border-radius:4px}
+button,select{font:inherit;flex:1;color:inherit;padding:12px;background:#1d2d31;border:1px solid #476064;border-radius:4px}
+button{flex:0 0 auto;cursor:pointer}button:hover{border-color:#f6bf63}
+#motion:not([hidden]){display:flex;align-items:center;gap:12px;margin-top:12px}
+#motion input{min-width:48px}#motion output{white-space:nowrap}
 nav{margin:18px 0 12px}figure{position:relative;margin:0;aspect-ratio:16/9;background:#172326}
 img{position:absolute;width:100%;inset:0}#old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
 i{position:absolute;top:0;bottom:0;left:var(--cut);width:2px;background:#ffcc75}
@@ -63,12 +73,13 @@ strong{font-size:clamp(20px,3vw,32px);display:block}p{color:#b5c3c2}#total{color
 <header><h1>Ligne de brume</h1><b>RAPPORT DE RENDU • ANDROID</b></header>
 <nav><select id="portrait" aria-label="Scène">
 <option value="">Mesures des cinq fronts</option>
-<option value="0">Officier • Portrait</option>
+<option id="walk" value="walk">Patrouille • Ardennes</option>
+<optgroup id="poses" label="Provence"><option value="0">Officier • Portrait</option>
 <option value="1">Officier • Marche</option>
 <option value="2">Officier • Alerte</option>
 <option value="3">Garde • Portrait</option>
 <option value="4">Garde • Marche</option>
-<option value="5">Garde • Alerte</option></select>
+<option value="5">Garde • Alerte</option></optgroup></select>
 <select id="region" aria-label="Front"><option>Normandie</option><option>Provence</option>
 <option>Vosges</option><option>Ardennes</option><option>Rhénanie</option></select>
 <select id="mode" aria-label="Cadrage"><option value="play">Vue libre</option><option value="zoom">Lunette ×10</option>
@@ -76,6 +87,11 @@ strong{font-size:clamp(20px,3vw,32px);display:block}p{color:#b5c3c2}#total{color
 <figure style="--cut:50%"><img id="new" alt="Version AFTER_VERSION"><img id="old" alt="Version BEFORE_VERSION"><i></i></figure>
 <input type="range" value="50" aria-label="Part visible de la version précédente">
 <div class="legend"><span>← BEFORE_VERSION</span><span>Déplacez le curseur</span><span>AFTER_VERSION →</span></div>
+<section id="motion" hidden>
+<button id="prev" aria-label="Image précédente">←</button>
+<input id="time" type="range" aria-label="Étape du mouvement" min="0" max="14" value="3">
+<output id="counter" for="time"></output>
+<button id="next" aria-label="Image suivante">→</button></section>
 <div class="cards"></div><p id="total"></p>
 <p>Les compteurs de Godot incluent le décor, les ombres, l’arme et l’interface visibles dans le cadre.
 Les nœuds décrivent la scène chargée. Les mesures comparent les ressources de deux APK rendues sur ordinateur
@@ -84,13 +100,28 @@ avec Godot 4.7.2 et Mesa llvmpipe en 1 280 × 720. Les images sont compressées 
 <script>
 const runs=DATA;
 const gallery=PORTRAITS;
+const frames=STEPS;
 const el = q=>document.querySelector(q);
 const fmt = n=>n.toLocaleString("fr-FR");
 const diff = (a,b)=>((b/a-1)*100).toLocaleString("fr-FR",{maximumFractionDigits:1,signDisplay:"exceptZero"})+" %";
 function update(){
  const portrait=el("#portrait").value;
- const close=gallery.length>0 && !!portrait;
+ const walking=portrait==="walk";
+ const close=!!portrait;
+ el("#motion").hidden=!walking;
  el("#mode").hidden=el("#region").hidden=close;
+ if(walking){
+   const i=Number(el("#time").value);
+   const [n,a,b]=frames[i];
+   el("#old").src=a; el("#new").src=b;
+   el("#counter").textContent=(i+1)+" / "+frames.length;
+   el("#prev").disabled=!i;
+   el("#next").disabled=i===frames.length-1;
+   const phase=n<72?"Marche":n<84?"Flexion des genoux":n<95?"Chute et lâcher du fusil":"Position au sol";
+   el(".cards").innerHTML="";
+   el("#total").textContent=phase+" • "+(n/24).toFixed(2).replace(".",",")+" s • Déplacez le premier curseur pour comparer les versions et le second pour suivre le mouvement. La caméra suit le même trajet d’essai dans les Ardennes.";
+   return;
+ }
  if(close){
    const [a,b]=gallery[Number(portrait)];
    el("#old").src=a; el("#new").src=b;
@@ -108,7 +139,12 @@ function update(){
  el("#total").textContent=`Sur les cinq fronts dans ce mode, le total passe de ${fmt(x)} à ${fmt(y)} appels de dessin (${diff(x,y)}).`;
 }
 el("input").oninput=e=>el("figure").style.setProperty("--cut",e.target.value+"%");
-el("#portrait").hidden=!gallery.length;
+el("#prev").onclick=()=>{el("#time").stepDown();update()};
+el("#next").onclick=()=>{el("#time").stepUp();update()};
+el("#time").oninput=update;
+el("#walk").hidden=!frames.length;
+el("#poses").hidden=!gallery.length;
+el("#portrait").hidden=!gallery.length && !frames.length;
 el("#portrait").value=gallery.length?"3":"";
 el("#portrait").onchange=el("#region").onchange=el("#mode").onchange=update;
 update();
@@ -120,10 +156,12 @@ if __name__ == "__main__":
     parser.add_argument("after", type=Path)
     parser.add_argument("report", type=Path)
     parser.add_argument("--portraits", nargs=2, type=Path, metavar=("OLD", "NEW"))
+    parser.add_argument("--steps", nargs=2, type=Path, metavar=("OLD", "NEW"))
     parser.add_argument("--versions", nargs=2, default=["0.9.0", "0.10.0"], metavar=("OLD", "NEW"))
     args = parser.parse_args()
     runs = [read(args.before), read(args.after)]
     page = HTML.replace("PORTRAITS", json.dumps(portraits(args.portraits)))
+    page = page.replace("const frames=STEPS;", "const frames=" + json.dumps(steps(args.steps)) + ";")
     for key, value in zip(("BEFORE_VERSION", "AFTER_VERSION"), args.versions):
         if not all(part.isdecimal() for part in value.split(".")):
             parser.error("Numéro de version invalide")

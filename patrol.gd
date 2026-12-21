@@ -213,21 +213,16 @@ func step(g, dt, speed):
 	for e in g.enemies:
 		var b = e.body
 		if not e.alive:
-			b.flash.hide()
-			e.fall = minf(e.fall + dt * 2, 1.)
-			b.rotation.x = e.fall * 1.54
-			b.position.y = g.world.height(b.position.x, b.position.z) + e.fall * .15
+			if e.fall < 1.:
+				var old = e.fall
+				e.fall = minf(e.fall + dt / .94, 1.)
+				b.collapse(e.fall)
+				if old < .48 and e.fall >= .48 and b.position.distance_to(g.pos) < 45.:
+					g.sound("kit", -12., b.position + Vector3.UP * .18)
 			continue
 		if b.position.distance_to(g.pos) > 115. and e.mode == ROUTINE:
 			continue
-		var stride = int(e.stride / PI)
 		var walking = notice(g, e, dt, speed)
-		if walking and int(e.stride / PI) != stride and b.position.distance_to(g.pos) < 38.:
-			var step = g.sound(
-				"step", -11. if e.mode == SEARCH else -16., b.position + Vector3.UP * .26
-			)
-			if step:
-				step.pitch_scale = [.91, 1.05, .98][e.rank]
 		var alert = 0.
 		if e.mode == CONTACT:
 			alert = 1.
@@ -236,6 +231,13 @@ func step(g, dt, speed):
 		var delta = e.memory - b.position
 		var elevation = clampf(atan2(delta.y, Vector2(delta.x, delta.z).length()), -.39, .39)
 		b.animate(dt, g.elapsed, e.stride, walking, alert, elevation)
+		if b.gait.contact >= 0 and b.gait.last_length > .21 and b.position.distance_to(g.pos) < 38.:
+			var sound_position = b.gait.feet[b.gait.contact].origin
+			var step = g.sound(
+				"step", -11. if e.mode == SEARCH else -16., sound_position + Vector3.UP * .09
+			)
+			if step:
+				step.pitch_scale = [.91, 1.05, .98][e.rank]
 		var weight = 0.
 		if e.mode == CONTACT:
 			weight = 4.

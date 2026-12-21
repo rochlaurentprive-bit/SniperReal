@@ -1,6 +1,7 @@
 extends RefCounted
 ## Keep one pair of shared meshes per rigid part. Animated legs pivot independently.
 ## The detailed mesh retains the materials and the distant mesh has one surface.
+var contacts
 var library = {}
 var actors = []
 var paint = StandardMaterial3D.new()
@@ -13,6 +14,9 @@ func _init():
 
 
 func soldier(parent, officer):
+	if not is_instance_valid(contacts):
+		contacts = preload("res://contact.gd").new()
+		parent.get_parent().add_child(contacts)
 	var kind = "officer" if officer else "guard"
 	if not library.has(kind):
 		library[kind] = [[Transform3D.IDENTITY, parent.OFFICER if officer else parent.GUARD]]
@@ -69,11 +73,16 @@ func detail(camera):
 			and absf(view.x) < depth * aspect + margin
 			and absf(view.y) < depth + margin
 		)
+		if near_view and actor.root is Skeleton3D and actor.root.is_visible_in_tree():
+			contacts.add_figure(actor.root, depth)
 		if near_view == actor.near:
 			continue
 		actor.near = near_view
 		for j in actor.nodes.size():
 			actor.nodes[j].mesh = actor.parts[j][1][0 if near_view else 1]
+
+	if is_instance_valid(contacts):
+		contacts.flush()
 
 
 func bake(root):

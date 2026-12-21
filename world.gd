@@ -93,6 +93,26 @@ func focus(amount: float):
 	atmosphere.ambient_light_energy = scenery.LIGHTS[zone][5] * lerpf(1., 1.24, factor)
 
 
+# Match the triangles submitted by terrain_tile. Gameplay movement still
+# uses the continuous hill function, so a planted sole needs its own sample.
+func contact_plane(at: Vector3) -> Plane:
+	var x = floorf(at.x / 3.) * 3.
+	var z = floorf(at.z / 3.) * 3.
+	var h = height(x, z)
+	var far = height(x + 3., z + 3.)
+	var dx = 0.
+	var dz = 0.
+	if at.x - x > at.z - z:
+		var corner = height(x + 3., z)
+		dx = corner - h
+		dz = far - corner
+	else:
+		var corner = height(x, z + 3.)
+		dx = far - corner
+		dz = corner - h
+	return Plane(Vector3(-dx, 3., -dz).normalized(), Vector3(x, h, z))
+
+
 func floor_at(p):
 	return Vector3(p.x, height(p.x, p.z), p.z)
 

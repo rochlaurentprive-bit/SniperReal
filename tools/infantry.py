@@ -225,13 +225,21 @@ class Mesh:
             self.sleeve(99,424,"515749",1)
             self.bone += 1
             self.sleeve(78,232,"555944",1)
-            self.loft((0,0,0),[(-418,72,111,51,.51),(-398,76,116,56,.87),
-                              (-366,72,114,52,.93),(-325,63,79,7,1),
-                              (-272,70,68,0,.83),(-169,78,76,0,1)],BOOT,14,1,.78)
+            # The shaft overlaps the ankle. The lower and upper boot can
+            # rotate independently without a gap at the leather cuff.
+            self.loft((0,0,0),[(-366,60,62,0,.69),(-308,67,69,0,1),
+                               (-255,71,70,0,.83),(-169,78,76,0,1)] if self.high else
+                      [(-366,60,62,0,.69),(-284,70,68,0,.91),(-169,78,76,0,1)],BOOT,14,1,.78)
             if self.high:
-                self.box((0,-409,56),(143,26,238),IRON)
                 for y in [-265,-228,-191]:
                     self.box((0,y,0),(142,15,144),"49392d")
+            self.bone = 11+i
+            self.loft((0,0,0),[(2,72,111,51,.49),(23,76,116,56,.88),
+                              (59,72,114,52,.97),(106,63,79,7,.84)],BOOT,14,0,.78)
+            if self.high:
+                self.box((0,12,56),(143,24,238),IRON)
+                for y in [64,78,92]:
+                    self.box((0,y,148-(y-64)*1.85),(81,6,12),"352923")
             self.bone = 6+i*2
             self.sleeve(84,310,self.fabric,1)
             self.bone += 1

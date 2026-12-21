@@ -12,6 +12,10 @@ func check():
 	g.set_process(false)
 	var failures = []
 	var guards = 0
+	var max_slide = 0.
+	var max_reach = 0.
+	var min_separation = INF
+	var contacts = 0
 	var steps = 0
 	for zone in 5:
 		g.change("menu")
@@ -27,7 +31,22 @@ func check():
 			for i in 300:
 				var p = e.body.position
 				e.timer = maxf(e.timer - .1, 0.)
-				g.patrol.travel(g, e, .1)
+				var walking = g.patrol.travel(g, e, .1)
+				var b = e.body
+				var previous = b.gait.feet.duplicate()
+				b.animate(.1, i * .1, e.stride, walking, 0.)
+				var shift = INF
+				for foot in 2:
+					var ankle = b.gait.feet[foot] * b.gait.ANKLE
+					var hip = b.transform * b.get_bone_pose(2 + foot * 2).origin
+					max_reach = maxf(max_reach, hip.distance_to(ankle))
+					shift = minf(shift, previous[foot].origin.distance_to(b.gait.feet[foot].origin))
+				min_separation = minf(
+					min_separation, b.gait.feet[0].origin.distance_to(b.gait.feet[1].origin)
+				)
+				max_slide = maxf(max_slide, shift)
+				if b.gait.contact != -1:
+					contacts += 1
 				var d = p.distance_to(e.body.position)
 				steps += 1
 				distance += d
@@ -43,6 +62,18 @@ func check():
 			if distance < 12. or not returned:
 				failures.append(["loop", zone, e.site, e.rank, distance])
 		await process_frame
+	print(
+		"MOVEMENT contacts ",
+		contacts,
+		" reach ",
+		max_reach,
+		" drift ",
+		max_slide,
+		" separation ",
+		min_separation
+	)
+	if max_slide > .001 or max_reach > .825 or min_separation < .14 or contacts < 1500:
+		failures.append("footwork")
 	print(
 		"PATROL routes ",
 		guards,

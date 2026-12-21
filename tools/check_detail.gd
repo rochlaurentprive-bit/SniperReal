@@ -20,7 +20,7 @@ func inspect(g):
 	var radio = g.radios[0]
 	var near_torso = guard.get_child(0).mesh
 	var near_radio = radio.get_child(0).mesh
-	expect(guard.get_bone_count() == 11 and guard.get_child(0).skin.get_bind_count() == 11, "rig")
+	expect(guard.get_bone_count() == 13 and guard.get_child(0).skin.get_bind_count() == 13, "rig")
 	expect(g.enemies[2].body.get_child(0).mesh == near_torso, "shared patrol")
 	expect(g.enemies[0].body.get_child(0).mesh != near_torso, "different officer")
 	expect(g.radios[3].get_child(0).mesh == near_radio, "shared radio")
@@ -45,10 +45,10 @@ func inspect(g):
 						valid = (
 							valid
 							and joint >= 0
-							and joint < 11
+							and joint < 13
 							and data[Mesh.ARRAY_WEIGHTS][i * 4] > .999
 						)
-					expect(valid and joints.size() == 11, "skin")
+					expect(valid and joints.size() == 13, "skin")
 				expect(
 					(
 						full.surface_get_array_index_len(0) <= 30000
@@ -114,7 +114,9 @@ func inspect(g):
 
 
 func motion(body):
+	var start = body.position
 	for hz in [24, 30, 60]:
+		body.position = start
 		body.reset_pose(1.)
 		var dt = 1. / hz
 		var max_gap = 0.
@@ -127,17 +129,18 @@ func motion(body):
 			var t = n * dt
 			if n == 2 * hz:
 				body.recoil = 1.
+			body.position = body.get_parent().floor_at(start + body.basis.z * minf(t, 1.) * 1.17)
 			body.animate(dt, t, t * 5., t < 1., 1. if t >= 1. and t < 2.5 else 0., .1)
 			peak = maxf(peak, body.raised)
 			fired = fired or body.flash.visible
-			for j in 11:
+			for j in 13:
 				var pose = body.get_bone_pose(j)
 				valid = valid and pose.is_finite() and pose.basis.determinant() > .1
 			for j in 2:
 				var wrist = body.get_bone_pose(7 + j * 2) * Vector3(0, -.281, 0)
 				var grip = body.get_bone_pose(10) * body.HANDS[j]
 				max_gap = maxf(max_gap, wrist.distance_to(grip))
-			var heel = body.get_bone_pose(3) * Vector3(0, -.418, 0)
+			var heel = body.get_bone_pose(11).origin
 			min_height = minf(min_height, heel.y)
 			max_height = maxf(max_height, heel.y)
 		expect(valid, ["frame", hz])
@@ -145,6 +148,7 @@ func motion(body):
 		expect(max_height - min_height > .09, ["stride", hz])
 		expect(fired and not body.flash.visible and body.recoil == 0., ["flash", hz])
 		expect(peak == 1. and body.raised == 0., ["pose", hz])
+		body.position = start
 		body.reset_pose(1.)
 		expect(body.pace == 0. and not body.flash.visible, ["reset", hz])
 

@@ -120,6 +120,7 @@ func _ready():
 	add_child(hud)
 	for n in [
 		"transport",
+		"kit",
 		"arc",
 		"impact_wood",
 		"impact_steel",

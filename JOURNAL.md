@@ -1,5 +1,33 @@
 # Journal de production
 
+## 0.13.0 • 21 décembre 2026
+
+### La patrouille perdue
+
+En mission 17, le garde traverse la route enneigée puis tourne vers le joueur. Le pied porteur reste à sa place pendant que la deuxième botte se lève et pivote. Le bassin descend en fin de foulée. Deux articulations supplémentaires permettent aux semelles de suivre les faces du terrain indépendamment des tibias. Les ombres de proximité sont regroupées dans un seul lot et s’atténuent quand le pied se lève. Les pas audibles sont émis à la position du pied qui se pose.
+
+Une chute repart de la pose du soldat au moment du tir. Les genoux plient, la tête pivote, le fusil quitte les mains et l’équipement heurte le sol. La séquence de 0,94 seconde s’appuie sur des points du relief. Le bruitage mono original combine frottement du tissu, chocs sourds et vibrations métalliques. La position du personnage détermine sa direction à l’écoute.
+
+![Comparaison en marche sur le même trajet](docs/appuis.jpg)
+
+### Essais des appuis
+
+Sur les [30 parcours rectilignes](docs/appuis-0.13.0.csv), le script mesure le déplacement horizontal de chaque semelle entre deux images et additionne chaque fois le plus petit des deux déplacements. La référence est le centre de la semelle sous le tibia en 0.12.0 et le point d’appui de la botte en 0.13.0. Sur quatre secondes à 1,17 m/s, la moyenne passe de 2,024 m à moins de 1 mm. À 2,4 m/s, elle passe de 3,990 m à moins de 1 mm. L’indicateur teste l’immobilité d’au moins un pied. Il ne mesure ni la pression ni le frottement du sol.
+
+Les cinq régions sont testées à 24, 30 et 60 Hz simulés. Le contrôle compare aussi les semelles au relief par intersection avec les triangles, vérifie les attaches des chevilles, les demi-tours sur place, les ombres, les poses de chute et le redéploiement. Les sources et les ressources de l’APK donnent le même résultat sur 20 420 vérifications.
+
+Un contrôle supplémentaire des 50 circuits à 10 Hz a révélé un étirement de la jambe en sortie de virage. La marche avance désormais le transfert de poids lorsque le pied arrière arrive en limite de portée. La distance maximale entre hanche et cheville passe de 0,967 m à 0,808 m sur 15 000 mises à jour. Le dernier passage mesure 2 600 contacts. La trajectoire du garde reste celle de la navigation existante.
+
+### Rendu et validation
+
+Les maillages proches du garde et de l’officier comptent respectivement 9 908 et 9 816 triangles. Les modèles éloignés en ont 1 140 et 1 200. Les [20 cadrages fixes](docs/rendu-0.13.0.csv) des cinq fronts totalisent 4 737 appels de dessin contre 4 730 et 3 797 656 primitives contre 3 792 672. En vue libre et en mode Éco, le nombre d’appels reste identique. La vue ×10 ajoute un appel par cadrage. Mesures de Godot 4.7.2 avec Mesa llvmpipe en 1 280 × 720 sur ordinateur.
+
+- L’APK ARM64 porte le code 13, avec le certificat de test précédent, les signatures v2 et v3, les alignements ZIP et ELF vérifiés pour les pages de 16 Kio et aucune permission demandée.
+- Les simulations valident 25 missions, 120 chemins, 50 distinctions, 96 scénarios de rechargement et 52 contrôles de commandes. Les tests couvrent aussi 390 contrôles des modèles, 927 des impacts, 331 du poste radio et 12 025 échantillons de caméra.
+- Le film de huit secondes suit un garde de la mission 17. Le script place le joueur et pilote la visée, les deux grossissements et le tir. La détection, la riposte et les munitions suivent la logique du jeu. Neuf sons de pas et un choc de l’équipement ont été contrôlés à leur point d’émission. La piste stéréo vient du moteur. Le mixage 5.1 du film est reconstruit hors ligne.
+- Le ralenti comparatif utilise un plan d’étude sans interface. La caméra et le trajet sont imposés. Les deux versions sont rendues à partir des ressources des APK. Le rapport interactif ajoute quinze paires d’images aux vingt vues comparées.
+- L’animation reste procédurale. Le corps et l’arme peuvent traverser un accessoire pendant la chute. Les volumes de tir restent simplifiés. Aucun téléphone ni aucune manette physique ne sont connectés pour mesurer la fluidité, la chauffe, l’installation ou la latence.
+
 ## 0.12.0 • 21 décembre 2026
 
 ### Sur le fil

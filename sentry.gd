@@ -12,11 +12,15 @@ const JOINTS = [
 	"SleeveR",
 	"ArmL",
 	"SleeveL",
-	"Stock"
+	"Stock",
+	"BootR",
+	"BootL"
 ]
 const OFFICER = [preload("res://art/officer_near.res"), preload("res://art/officer_far.res")]
 const GUARD = [preload("res://art/guard_near.res"), preload("res://art/guard_far.res")]
 const HANDS = [Vector3(-.012, -.029, .261), Vector3(.012, -.032, .538)]
+var gait = preload("res://gait.gd").new()
+var onset: Array[Transform3D] = []
 var pace = 0.
 var raised = 0.
 var recoil = 0.
@@ -32,7 +36,7 @@ func attach(instance):
 		binding.add_bind(get_bone_count() - 1, Transform3D.IDENTITY)
 	instance.skin = binding
 	instance.skeleton = NodePath("..")
-	instance.custom_aabb = AABB(Vector3(-.68, -.16, -.72), Vector3(2., 2.16, 2.12))
+
 	flash = MeshInstance3D.new()
 	flash.mesh = SphereMesh.new()
 	flash.mesh.radial_segments = 6
@@ -49,6 +53,9 @@ func attach(instance):
 
 
 func reset_pose(seed_):
+	onset.clear()
+	get_child(0).custom_aabb = AABB(Vector3(-.68, -.16, -.72), Vector3(2., 2.16, 2.12))
+	gait.reset(self)
 	pace = 0.
 	raised = 0.
 	recoil = 0.
@@ -66,12 +73,13 @@ func link(index, start, end, length_):
 	set_bone_pose(index, Transform3D(basis_, start))
 
 
-func animate(dt, time, stride, walking, alert, elevation = 0.):
+func animate(dt, time, _stride, walking, alert, elevation = 0.):
 	pace = move_toward(pace, 1. if walking else 0., dt * 6.)
 	raised = move_toward(raised, alert, dt * 2.6)
 	var breathing = sin(2.55 * time + offset)
-	var sway = sin(stride) * pace
-	var rise = (.013 * cos(stride * 2.) - .021) * pace - .048 * raised
+	gait.step(self, dt, walking, raised)
+	var sway = gait.weight_shift
+	var rise = minf(gait.pelvis(self), (.022 * absf(sway) - .035) * pace - .048 * raised)
 	var turn = -.082 * sway + .022 * sin(time * 1.83 + offset)
 	var chest = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, .042 * pace + .086 * raised)
 	var pivot = Vector3(0, .87, 0)
@@ -101,16 +109,9 @@ func animate(dt, time, stride, walking, alert, elevation = 0.):
 	recoil = maxf(0., recoil - dt * 7.)
 	for i in 2:
 		var side = 2. * i - 1.
-		var cycle = stride + PI * i
-		var hip = Vector3(side * .101 + .019 * sway, .834 + rise, 0)
-		var lift = maxf(0., -sin(cycle)) * pace
-		var foot_z = lerpf(side * (.075 + .115 * raised), cos(cycle) * .325, pace)
-		var ankle = Vector3(side * (.114 + .047 * raised), .081 + lift * .118, foot_z)
-		var knee = (
-			hip.lerp(ankle, .53) + Vector3(side * .018, .006, .038 + .097 * lift + .052 * raised)
-		)
-		link(2 + i * 2, hip, knee, .424)
-		link(3 + i * 2, knee, ankle + (ankle - knee).normalized() * .081, .418)
+		var hip = trunk * Vector3(side * .101, .834, 0.)
+		var sole = transform.affine_inverse() * gait.feet[i]
+		leg(i, hip, sole, Vector3(.15 * side, 0., 1.))
 		# Solve both arms from the stock. Keep each hand anchored through recoil.
 		var shoulder = trunk * Vector3(side * .208, 1.345, .009)
 		var wrist = weapon * HANDS[i]
@@ -122,3 +123,90 @@ func animate(dt, time, stride, walking, alert, elevation = 0.):
 		var elbow = shoulder.lerp(wrist, .53) + bend * extra
 		link(6 + i * 2, shoulder, elbow, .31)
 		link(7 + i * 2, elbow, wrist, .281)
+
+
+# Two-link solution in the hip-to-ankle plane. The independent boot frame
+# remains tangent to the terrain throughout the support phase.
+func leg(i, hip, sole, pole):
+	var ankle = sole * gait.ANKLE
+	var axis = ankle - hip
+	var gap = maxf(.001, axis.length())
+	axis /= gap
+	var bend = pole - axis * pole.dot(axis)
+	if bend.length_squared() < .00001:
+		bend = axis.cross(Vector3.RIGHT)
+	var span = (.412 * .412 - .395 * .395 + gap * gap) / (2. * gap)
+	var height = sqrt(maxf(.0006, .412 * .412 - span * span))
+	var knee = hip + axis * span + bend.normalized() * height
+	link(2 + i * 2, hip, knee, .424)
+	link(3 + i * 2, knee, ankle, .333)
+	set_bone_pose(11 + i, sole)
+
+
+func floor_frame(delta):
+	var world_frame = gait.ground(get_parent(), transform * delta, basis.z)
+	return transform.affine_inverse() * world_frame
+
+
+func collapse(t):
+	# Retain the incoming stride and recoil. Knees fold first, then the
+	# torso tips forward while the loose rifle settles on its own plane.
+	if onset.is_empty():
+		get_child(0).custom_aabb = AABB(Vector3(-1.1, -.56, -1.1), Vector3(2.5, 2.56, 2.56))
+		for j in JOINTS.size():
+			onset.append(get_bone_pose(j))
+	flash.hide()
+	recoil = 0.
+	var side = 1. if sin(offset) >= 0. else -1.
+	var fold = smoothstep(0., .52, t)
+	var tip = smoothstep(.27, .87, t)
+	var release = smoothstep(.19, .75, t)
+	var settle = sin(PI * smoothstep(.84, 1., t))
+	var floor_ = floor_frame(Vector3(0., 0., .28))
+	var pelvis = Vector3(0, .834, 0)
+	var anchor = (onset[0] * pelvis).lerp(Vector3(.056 * side, .48, -.18), fold)
+	anchor = anchor.lerp(floor_ * Vector3(.09 * side, .165 + .018 * settle, -.14), tip)
+	var tilt = Basis(Vector3.RIGHT, .49 * fold + 1.08 * tip)
+	var roll = Basis(Vector3.UP, side * .21 * tip) * Basis(Vector3.FORWARD, side * .11 * fold)
+	var frame = onset[0].basis.slerp(Basis.IDENTITY, fold)
+	frame = Basis.IDENTITY.slerp(floor_.basis, tip) * roll * tilt * frame
+	var trunk = Transform3D(frame, anchor - frame * pelvis)
+	set_bone_pose(0, trunk)
+	var head_pos = onset[1].origin.lerp(trunk * Vector3(0, 1.437, -.03), fold)
+	var head_basis = (
+		frame * Basis(Vector3.UP, side * 1.19 * tip) * Basis(Vector3.RIGHT, .24 * (fold - tip))
+	)
+	set_bone_pose(1, Transform3D(onset[1].basis.slerp(head_basis, fold), head_pos))
+	var field = floor_frame(Vector3(-.55 * side, 0., .79))
+	var loose = (
+		field
+		* Transform3D(Basis(Vector3.UP, side * 1.38) * Basis(Vector3.BACK, 1.44), Vector3.UP * .078)
+	)
+	var gun = onset[10].interpolate_with(loose, release)
+	gun.origin.y += .045 * sin(PI * smoothstep(.75, .94, t))
+	set_bone_pose(10, gun)
+	for i in 2:
+		var sign_ = i * 2. - 1.
+		var sole = onset[11 + i]
+		var end = floor_frame(Vector3(sign_ * .224, 0., -.56 + side * sign_ * .059))
+		end = (
+			end
+			* Transform3D(
+				Basis(Vector3.RIGHT, 1.34) * Basis(Vector3.UP, sign_ * .29), Vector3.UP * .174
+			)
+		)
+		sole = sole.interpolate_with(end, smoothstep(.18, .89, t))
+		leg(
+			i,
+			trunk * Vector3(sign_ * .101, .834, 0.),
+			sole,
+			Vector3(sign_ * (.19 + .62 * tip), -tip * .16, 1. - .91 * tip)
+		)
+		var shoulder = trunk * Vector3(sign_ * .208, 1.345, .009)
+		var end_hand = floor_frame(Vector3(sign_ * .467, 0., .60 + sign_ * side * .14))
+		var hand = (onset[10] * HANDS[i]).lerp(end_hand * Vector3.UP * .094, release)
+		var elbow = onset[7 + i * 2].origin.lerp(
+			end_hand * Vector3(0., .13, -.27), smoothstep(.07, .84, t)
+		)
+		link(6 + i * 2, shoulder, elbow, .31)
+		link(7 + i * 2, elbow, hand, .281)
