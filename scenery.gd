@@ -122,6 +122,7 @@ func local_detail(w, p, index, flip):
 			timber(w, p, index)
 		3:
 			outpost(w, p, index)
+			lids(w, p, flip)
 		4:
 			foundry(w, p, index, flip)
 
@@ -213,23 +214,69 @@ func timber(w, p, index):
 			)
 
 
+# One continuous snow surface along each roadside. Match the terrain grid's
+# winding. Taper both ends below ground so no open side is visible.
+func drift(w, p, side):
+	const WIDTH = 9
+	var surf = SurfaceTool.new()
+	surf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in 55:
+		var z = 18.1 + row * .79
+		var sway = sin(z * .91 + side) * .125 + cos(z * .43) * .145
+		var h = .46 + .122 * cos(z * .76) + .06 * sin(z * 1.95 + side)
+		var taper = smoothstep(0., 3.5, minf(row, 54 - row))
+		for col in WIDTH:
+			var u = (col - 4.) / 4.
+			var x = side * 6.28 + sway + u * (1.36 + .16 * sin(z + .27))
+			var v = w.floor_at(p + Vector3(x, 0, z))
+			var profile = pow(1. - u * u, 1.58)
+			v.y += -.14 + taper * profile * (h + .14 + .04 * sin(v.x * 8. + z * 3.))
+			surf.add_vertex(v)
+			if row and col:
+				var k = row * WIDTH + col
+				for f in [k - WIDTH - 1, k - WIDTH, k, k - WIDTH - 1, k, k - 1]:
+					surf.add_index(f)
+	snow_mesh(w, surf)
+
+
+func snow_mesh(w, surf):
+	surf.generate_normals()
+	var patch = MeshInstance3D.new()
+	patch.mesh = surf.commit()
+	patch.material_override = w.roof
+	w.add_child(patch)
+	w.impacts.snow_patches.append([patch.mesh.get_aabb(), patch.mesh.get_faces()])
+
+
+# Give all five lids at a post one shared dusting mesh.
+func lids(w, p, flip):
+	var surf = SurfaceTool.new()
+	surf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var edge = [-.654, -.594, -.35, 0., .35, .594, .654]
+	for j in 5:
+		var base = w.floor_at(p + Vector3(-5 * flip, 0, 9 + j * 2))
+		for row in 7:
+			for col in 7:
+				var x = edge[col]
+				var z = edge[row] * 1.035
+				var y = 1.046 + .026 * sin(x * 5.2 + z * 2.7 + j) + .015 * sin(z * 11. - x * 5.)
+				y -= .09 * pow(maxf(absf(x), absf(z) / 1.035) / .654, 12.)
+				surf.add_vertex(base + Vector3(x, y, z))
+				if row and col:
+					var k = j * 49 + row * 7 + col
+					for f in [k - 8, k - 7, k, k - 8, k, k - 1]:
+						surf.add_index(f)
+	snow_mesh(w, surf)
+
+
 func outpost(w, p, index):
 	for side in [-1, 1]:
 		for j in 15:
 			var q = p + Vector3(side * random.randf_range(7., 16.), 0, random.randf_range(27., 63.))
 			plant(w, firs, q, random.randf_range(9., 16.), random.randf_range(9., 19.))
-		for j in 26:
-			var q = p + Vector3(side * 6., 0, 19 + 1.58 * j)
-			var b = w.floor_at(q)
-			w.box(
-				w,
-				b + Vector3.UP * .23,
-				Vector3(1.56, .63, 1.95),
-				w.roof,
-				Vector3(.12, 0, side * .33)
-			)
-		for z in [17, 43]:
-			var q = w.floor_at(p + Vector3(side * 4.84, 0, z))
+		drift(w, p, side)
+		for z in [18.4, 43.]:
+			var q = w.floor_at(p + Vector3(side * (6.34 if z < 20 else 4.84), 0, z))
 			w.box(w, q + Vector3.UP * 1.67, Vector3(.15, 3.9, .15), sleeper)
 			w.box(w, q + Vector3(-side * .33, 3.38, 0), Vector3(.92, .11, .13), w.iron)
 			var center = q + Vector3(-side * .68, 2.98, 0)
@@ -237,7 +284,7 @@ func outpost(w, p, index):
 			w.round_part(w, center, .137, .32, bulbs)
 			w.round_part(w, center - Vector3.UP * .19, .166, .064, w.dark)
 			lamps.append(Transform3D(Basis.from_scale(Vector3.ONE * 2.4), center))
-			if z == 43 and index == 0:
+			if index == 0:
 				var bulb = OmniLight3D.new()
 				bulb.position = center
 				bulb.light_color = Color("ffb466")

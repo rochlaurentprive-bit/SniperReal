@@ -91,8 +91,14 @@ def run(apk, previous):
                  "assets/sound/guet.ogg.import", "assets/sound/urgence.ogg.import",
                  "assets/terrain.gdshader", "assets/uniform.gdshader"} <= files, "ressources principales")
         for script in ["main", "campaign", "assemblies", "models", "scenery", "world",
-                       "controls", "patrol", "cinema", "soundscape", "armory", "sentry"]:
+                       "controls", "patrol", "cinema", "soundscape", "armory", "sentry", "impacts"]:
             require(f"assets/{script}.gdc" in files, script)
+        for surface in ("wood", "steel", "stone", "soil", "snow"):
+            path = f"assets/sound/impact_{surface}.ogg.import"
+            require(path in files, path)
+            clip = re.search(rb'path="res://([^"]+)"', z.read(path))
+            require(clip and "assets/" + clip[1].decode() in files, surface)
+        print("Cinq sons d’impact et leurs ressources importées présents")
         for actor in ["guard", "officer"]:
             for level in ["near", "far"]:
                 require(f"assets/art/{actor}_{level}.res" in files, "maillage de patrouille")

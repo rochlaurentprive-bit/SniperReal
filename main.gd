@@ -120,6 +120,11 @@ func _ready():
 	add_child(hud)
 	for n in [
 		"transport",
+		"impact_wood",
+		"impact_steel",
+		"impact_stone",
+		"impact_snow",
+		"impact_soil",
 		"landing",
 		"signal",
 		"shot",
@@ -382,6 +387,7 @@ func deploy():
 	if state != "menu":
 		setup()
 	hp = 100
+	world.impacts.reset()
 	record.begin()
 	hold_time = 0.
 	foot = 0.
@@ -682,19 +688,14 @@ func shoot():
 		sound("hit", -10)
 	else:
 		record.misses += 1
-		msg("Tir manqué")
-		var distance = 310.
-		for blocker in world.blocks:
-			var impact = blocker.intersects_segment(a, end)
-			if impact != null:
-				distance = minf(distance, a.distance_to(impact))
-		for k in range(1, ceili(distance)):
-			var spot = a + ray * k
-			if spot.y <= world.height(spot.x, spot.z):
-				distance = k
-				break
-		if distance < 300:
-			world.sparks(a + ray * (distance - .15))
+		if not testing:
+			var surface = world.impacts.trace(world, a, ray)
+			if surface:
+				msg("Impact  ·  " + world.impacts.LABELS[surface.kind])
+				ttl = .94
+				world.impacts.play(self, surface)
+			else:
+				msg("Tir manqué")
 
 
 func action(a):

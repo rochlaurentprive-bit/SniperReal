@@ -14,11 +14,13 @@ const SITES = [
 	Vector3(0, 0, 120),
 	Vector3(120, 0, -120)
 ]
+var impacts = preload("res://impacts.gd").new()
 var zone = 0
 var blocks: Array[AABB] = []
 var mats = {}
 var batches = {}
 var cylinders = {}
+var labels = []
 var surface: ShaderMaterial
 var atmosphere: Environment
 var base_fog: float
@@ -121,7 +123,9 @@ func box(parent, p, s, m, angles = Vector3.ZERO, solid = false):
 	if parent == self:
 		if not batches.has(m):
 			batches[m] = []
-		batches[m].append(Transform3D(Basis.from_euler(angles) * Basis.from_scale(s), p))
+		var placement = Transform3D(Basis.from_euler(angles) * Basis.from_scale(s), p)
+		impacts.register(self, placement, m)
+		batches[m].append(placement)
 		return
 	var inst = MeshInstance3D.new()
 	inst.mesh = BoxMesh.new()
@@ -340,6 +344,87 @@ func truck(p):
 	blocks.append(AABB(p - Vector3(1, 0, 3), Vector3(2, 2.7, 5)))
 
 
+# Retain the old cover volume. Seams, slats, battens and steel clasps share
+# materials across all 25 crates to stay in the existing static batches.
+func supply_crate(base, index):
+	var grain = mat("bb956d", "wood_table_worn", .42)
+	var weathered = mat("6c5034", "wood_table_worn", .5)
+	var rim = mat("837862", "metal_plate", .45, .49)
+	box(self, base + Vector3.UP * .42, Vector3(1.3, 1.1, 1.35), weathered, Vector3.ZERO, true)
+	for j in 5:
+		var y = .051 + j * .203
+		box(
+			self,
+			base + Vector3.UP * y,
+			Vector3(1.314, .193, 1.366),
+			grain if (index + j) % 3 == 1 else plank
+		)
+		box(
+			self,
+			base + Vector3((j - 2) * .26, .984, 0),
+			Vector3(.251, .032, 1.35),
+			plank if j % 2 else grain
+		)
+	for side in [-1, 1]:
+		box(self, base + Vector3(side * .45, .468, 0), Vector3(.09, 1.077, 1.39), iron)
+		box(self, base + Vector3(side * .652, .835, 0), Vector3(.058, .17, 1.355), weathered)
+		for a in [-1, 1]:
+			box(self, base + Vector3(side * .45, .752, a * .704), Vector3(.125, .178, .028), rim)
+			box(self, base + Vector3(side * .45, .771, a * .728), Vector3(.066, .077, .034), dark)
+			for y in [.16, .91]:
+				box(self, base + Vector3(side * .45, y, a * .7), Vector3(.033, .033, .016), rim)
+		labels.append(
+			Transform3D(
+				Basis(Vector3.UP, 0. if side == 1 else PI), base + Vector3(0, .66, side * .685)
+			)
+		)
+
+
+# One worn handling label on each end panel. Use a single shared cutout
+# instead of submitting hundreds of tiny painted boxes to shadow passes.
+func crate_labels():
+	var ink = Image.create(256, 64, false, Image.FORMAT_RGBA8)
+	var wear = RandomNumberGenerator.new()
+	wear.seed = 1944
+	var color = Color("e1ce9f")
+	for arrow in [23, 65]:
+		for y in range(8, 56):
+			for x in range(-19, 20):
+				if absi(x) <= 3 or (absi(y - 9 - absi(x)) < 5 and y < 29):
+					ink.set_pixel(arrow + x, y, color)
+	ink.fill_rect(Rect2i(5, 55, 80, 4), color)
+	# LOT 44
+	var glyphs = [
+		[4, 4, 4, 4, 7],
+		[7, 5, 5, 5, 7],
+		[7, 2, 2, 2, 2],
+		[0, 0, 0, 0, 0],
+		[5, 5, 7, 1, 1],
+		[5, 5, 7, 1, 1]
+	]
+	for n in glyphs.size():
+		for y in 5:
+			for x in 3:
+				if glyphs[n][y] & (4 >> x):
+					ink.fill_rect(Rect2i(112 + n * 24 + x * 6, 14 + y * 7, 6, 7), color)
+	ink.fill_rect(Rect2i(111, 55, 140, 3), color)
+	for y in 64:
+		for x in 256:
+			if wear.randf() < .11:
+				ink.set_pixel(x, y, Color.TRANSPARENT)
+			elif ink.get_pixel(x, y).a > .5:
+				ink.set_pixel(x, y, color.darkened(wear.randf_range(.02, .29)))
+	ink.generate_mipmaps()
+	var paint = StandardMaterial3D.new()
+	paint.albedo_texture = ImageTexture.create_from_image(ink)
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	paint.alpha_scissor_threshold = .32
+	var label = QuadMesh.new()
+	label.size = Vector2(.64, .16)
+	batch(label, paint, labels, false)
+	labels.clear()
+
+
 func village(p, index):
 	var flip = 1 if (index + zone) % 2 == 0 else -1
 	if index in [0, 3] or zone == 4:
@@ -369,9 +454,7 @@ func village(p, index):
 		house(p + v, rng.randi_range(1, 2))
 	for j in 5:
 		var base = floor_at(p + Vector3(-5 * flip, 0, 9 + j * 2))
-		box(self, base + Vector3.UP * .42, Vector3(1.3, 1.1, 1.35), plank, Vector3.ZERO, true)
-		for a in [-1, 1]:
-			box(self, base + Vector3(a * .45, .45, 0), Vector3(.09, 1.2, 1.39), iron)
+		supply_crate(base, j)
 	for k in [-1, 1]:
 		var fence_count = 15 if index in [0, 3] else 4
 		for j in fence_count if zone in [0, 3] else 0:
@@ -537,6 +620,7 @@ func make(id):
 		village(SITES[index], index)
 	if zone == 0:
 		truck(Vector3(4.3, 0, 45))
+	crate_labels()
 	scenery.finish(self)
 	for key in cylinders:
 		var shape = CylinderMesh.new()

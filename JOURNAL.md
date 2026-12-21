@@ -1,5 +1,36 @@
 # Journal de production
 
+## 0.11.0 • 21 décembre 2026
+
+### Décors de proximité et impacts
+
+Les 125 caisses des cinq régions ont des planches séparées, deux sangles, des fermoirs et un pochoir usé. La première prise dans les Ardennes a révélé un poteau qui traversait une caisse et un bloc de neige à angles droits. Les lampes ont été déplacées, deux sources lumineuses ajoutées au premier poste et les deux bas-côtés de chaque poste remodelés en congères continues. Les couvercles portent une couche de neige irrégulière.
+
+Lorsqu’un tir manque les cibles de la mission, le jeu cherche la première surface parmi les pièces fixes enregistrées, les triangles du terrain et ceux de la neige. Les éclats, la poussière, le son et la trace changent selon la matière. Les cinq sons mono ont été synthétisés pour le jeu. Les traces restent orientées selon la face touchée. La plus ancienne disparaît à la 25e et le redéploiement nettoie les autres.
+
+Le tir conserve les règles de visibilité et les volumes de collision antérieurs pour les objectifs. Les objets ne cassent pas. Le feuillage, les troncs, les cylindres et les très petites pièces ne disposent pas tous d’une surface de contact. Une trace peut dépasser le bord d’une planche. La neige ne se déforme pas.
+
+### Mesures et contrôles
+
+Les [20 cadrages](docs/rendu-0.11.0.csv) comparent les ressources des deux APK sous Godot 4.7.2 et Mesa llvmpipe en 1 280 × 720, hors tirs. Les appels de dessin augmentent de 4,2 % et les primitives de 6,0 %. Le premier prototype du pochoir utilisait 450 petits volumes. Les 50 marquages définitifs partagent une texture et un seul lot de surfaces planes, sans ombres additionnelles.
+
+| Cadrage | Appels 0.10.0 | Appels 0.11.0 | Primitives 0.10.0 | Primitives 0.11.0 |
+| --- | ---: | ---: | ---: | ---: |
+| Vue libre | 1 420 | 1 486 | 1 107 239 | 1 180 219 |
+| Éco | 1 050 | 1 083 | 625 077 | 658 229 |
+| Lunette ×10 | 1 187 | 1 226 | 870 638 | 915 550 |
+| Cinématique | 868 | 921 | 918 706 | 979 146 |
+
+Les deux simulations de campagne, sur les sources puis sur les ressources compilées extraites de l’APK, ont terminé les 25 missions et vérifié les 50 distinctions, 120 chemins, 52 cas de commandes et 96 cas de rechargement. Les essais complémentaires ont couvert 12 025 positions de caméra, 75 interruptions de cinématique, 50 parcours de patrouilles et 390 vérifications des personnages. Les commandes de passage au jeu ont été exercées au tactile, à la manette et au clavier par événements simulés. Les sauvegardes et réglages ont été relus après redémarrage.
+
+La version ARM64 signée, de code de version 11, conserve le certificat de test de la 0.10.0. Les contrôles statiques confirment les signatures v2 et v3, l’alignement ZIP et ELF 16 Kio et la présence des cinq sons. Les essais logiciels ne mesurent ni la cadence, ni la chauffe, ni la latence sur Android. L’installation sur appareil physique et la manette Bluetooth restent à vérifier.
+
+Les 927 vérifications d’impact ont réussi sur les sources et sur les ressources compilées. Elles couvrent les 125 caisses, leurs sangles, les couvercles enneigés, les congères, le terrain, les faces inclinées et les tirs vers le ciel. Les tests contrôlent aussi les positions des cinq sources audio et la suppression des neuf émetteurs de particules et des cinq lecteurs après la fin des effets. Les 36 configurations tactiles et les 15 passages de la cinématique au jeu ont réussi.
+
+### Prises de vue
+
+La galerie hors ligne présente 20 images et cinq sons isolés. Le plan court de 7,5 secondes utilise une position initiale avancée pour tester trois matières en mission 16. Les images et la stéréo ont été enregistrées en mode film avec les ressources de l’APK sur ordinateur. Le mixage 5.1 des films est calculé séparément à partir des événements du moteur. Le jeu reste en stéréo.
+
 ## 0.10.0 • 21 décembre 2026
 
 ### Patrouilles et observation

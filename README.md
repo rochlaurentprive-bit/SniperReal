@@ -1,8 +1,18 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.10.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.11.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
 
 ![Approche du poste dans les Vosges en mode tactile](docs/vosges.jpg)
+
+## Matières et impacts
+
+![Éclats au contact d’une caisse en Normandie](docs/bois.jpg)
+
+Les caisses des 25 postes ont des planches, des sangles, des fermoirs et un marquage au pochoir. Dans les Ardennes, la neige couvre aussi les couvercles et forme des congères sur les bas-côtés. Les lampes éclairent les abords du premier poste en qualité normale.
+
+Un tir dans le décor laisse une trace orientée sur la surface. Le bois produit des échardes, le métal des étincelles, la pierre une poussière claire, la terre des mottes et la neige des flocons. Cinq sons courts sont spatialisés au point d’impact. Le jeu indique brièvement la matière rencontrée et garde les 24 dernières traces jusqu’au redéploiement.
+
+Le test de surface porte sur le terrain, les principales pièces rectangulaires fixes et la neige des Ardennes. Les petits accessoires, les arbres et les cylindres ne sont pas tous couverts. Ces effets sont visuels et sonores. Les collisions de déplacement et les règles de réussite des 25 missions restent inchangées.
 
 ## À la lunette
 
@@ -20,7 +30,9 @@ Les missions *Le clocher muet* et *Le chant des cigales* commencent par la reche
 
 Le moteur regroupe les grandes séries d’objets par cellules. Les herbes et bâtiments hors champ peuvent ainsi être écartés du rendu. Les [relevés 0.9.0](docs/rendu-0.9.0.csv) montrent l’effet de cette première optimisation.
 
-Les [20 relevés de la 0.10.0](docs/rendu-0.10.0.csv) comparent les ressources des deux derniers APK, chargées dans Godot sur ordinateur. Les appels de dessin diminuent de 11,4 % sur l’ensemble des vues. La quantité de géométrie augmente de 9,0 % au total et de 30,2 % en vue ×10. Le coût sur GPU mobile reste à mesurer.
+Les [20 relevés de la 0.10.0](docs/rendu-0.10.0.csv) comparent les ressources des APK 0.9.0 et 0.10.0, chargées dans Godot sur ordinateur. Les appels de dessin diminuent de 11,4 % sur l’ensemble des vues. La quantité de géométrie augmente de 9,0 % au total et de 30,2 % en vue ×10. Le coût sur GPU mobile reste à mesurer.
+
+Les [20 cadrages de la 0.11.0](docs/rendu-0.11.0.csv) montrent le coût des ajouts par rapport à la 0.10.0. Sur l’ensemble des images, les appels de dessin augmentent de 4,2 % et le nombre de primitives de 6,0 %. Ces relevés portent sur les vues de référence, hors tirs.
 
 ## Régler le jeu sur son téléphone
 
@@ -167,14 +179,14 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.10.0.apk --previous build/0.9.0.apk
+python3 tools/check_apk.py build/0.11.0.apk --previous build/0.10.0.apk
 godot --headless --script tools/check_detail.gd -- exercise 0 touch
 ```
 
 Pour reproduire les mesures, utiliser les deux APK locaux de confiance, Godot 4.7.2 avec un affichage OpenGL, Python 3, zip, unzip et FFmpeg. La boucle charge les ressources de chaque APK dans le même moteur de bureau à résolution identique. Elle ne lance pas l’activité Android.
 
 ```sh
-for version in 0.9.0 0.10.0; do
+for version in 0.10.0 0.11.0; do
     out="$PWD/build/$version"
     mkdir -p "$out"
     unzip -qo "$out.apk" 'assets/*' -d "$out"
@@ -183,7 +195,7 @@ for version in 0.9.0 0.10.0; do
     mkdir -p "$out/portraits"
     CAPTURE_DIR="$out/portraits" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/portraits.gd" -- exercise 5 touch
 done
-python3 tools/compare_fronts.py build/0.9.0 build/0.10.0 build/Comparatif.html --portraits build/0.9.0/portraits build/0.10.0/portraits
+python3 tools/compare_fronts.py build/0.10.0 build/0.11.0 build/Comparatif.html --versions 0.10.0 0.11.0 --portraits build/0.10.0/portraits build/0.11.0/portraits
 ```
 
 Le rapport hors ligne réunit 40 images mesurées et 12 portraits. Le premier menu permet de basculer entre les portraits en Provence et les mesures des cinq fronts. Choisissez une carte et un cadrage, puis déplacez le curseur. Les compteurs sont relevés après trois images au même point de vue. Dans `profile.json`, chaque ligne contient le cadrage, les appels de dessin, les primitives, les objets rendus et les nœuds présents dans la scène.
@@ -198,6 +210,23 @@ godot --headless --script tools/pack_infantry.gd
 godot --headless --import
 godot --headless --script tools/check_detail.gd -- exercise 0 touch
 ```
+
+### Examiner les impacts et filmer la mission 16
+
+Les tests simulent les tirs depuis des positions fixes et contrôlent les surfaces touchées. La galerie compare quatre instants par matière. Son lecteur permet d’écouter le son mono isolé. Le générateur des cinq sons demande NumPy et FFmpeg. Les sons sont déjà dans le dépôt.
+
+```sh
+godot --headless --script tools/check_impacts.gd -- exercise 0 touch
+mkdir -p build/surfaces build/impacts build/mission
+CAPTURE_DIR="$PWD/build/surfaces" godot --fixed-fps 24 --audio-driver Dummy --script tools/surfaces.gd -- exercise 0 touch
+python3 tools/surfaces.py build/surfaces build/Matieres.html
+CAPTURE_DIR="$PWD/build/impacts" godot --write-movie "$PWD/build/impacts/essai.avi" --fixed-fps 24 --script tools/impact_run.gd -- exercise 15 touch trace
+CAPTURE_DIR="$PWD/build/mission" godot --write-movie "$PWD/build/mission/scene.avi" --fixed-fps 24 --script tools/touch_run.gd -- exercise 15 touch cinema trace
+python3 tools/film_surround.py build/mission/sound.jsonl build/mission/mix.wav
+ffmpeg -i build/mission/scene.avi -i build/mission/mix.wav -map 0:v -map 0:a -map 1:a -t 16.91667 -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a:0 192k -b:a:1 448k -movflags +faststart build/Sur-le-fil.mp4
+```
+
+Le premier film commence à proximité du poste. La caméra de test vise le bois, le métal puis la neige sur 180 images. Le second suit le départ normal de *Sur le fil*. Après 190 images d’introduction, le pilote reproduit des gestes tactiles sur les commandes du jeu pendant 216 images. Les pilotes de capture sont exclus de l’APK. Le 5.1 est un mixage pour le film à partir des événements audio. Le rendu mobile reste stéréo.
 
 ### Filmer la patrouille en Provence
 
@@ -266,8 +295,8 @@ Le film « Normandie » conserve le son stéréo du moteur. Sa variante 5.1 est 
 
 Les deux pistes additionnelles et les dix boucles mono sont générées par `tools/adaptive.py`. Conserver le réglage de boucle des fichiers Ogg lors de l’importation dans Godot.
 
-Le thème original et les bruitages sont générés par `tools/score.py`. Les sons mécaniques individuels sont produits par `tools/foley.py`. Le survol, le largage et le signal radio sont générés par `tools/airlift.py`. Le script `tools/mix.py` produit les six canaux du court métrage. Il lit la durée du premier plan dans `cinema.gd`. La commande de montage remplace le son de la capture par cette piste et coupe les images fixes de fin. À 24 images par seconde avec Godot 4.7.2, le filtre garde 78 images par front en retirant le doublon noir entre deux cartes. Le test `check_handover.gd` simule les événements tactiles, puis le bouton A et la barre d’espace sur les trois plans de chaque front. La planche de contrôle `storyboard.gd` enregistre 95 images isolées pour vérifier les cadrages. Utiliser le film pour examiner les animations et la neige en mouvement.
+Le thème original et les bruitages sont générés par `tools/score.py`. Les sons mécaniques individuels sont produits par `tools/foley.py` et les impacts par `tools/impacts.py`. Le survol, le largage et le signal radio sont générés par `tools/airlift.py`. Le script `tools/mix.py` produit les six canaux du court métrage. Il lit la durée du premier plan dans `cinema.gd`. La commande de montage remplace le son de la capture par cette piste et coupe les images fixes de fin. À 24 images par seconde avec Godot 4.7.2, le filtre garde 78 images par front en retirant le doublon noir entre deux cartes. Le test `check_handover.gd` simule les événements tactiles, puis le bouton A et la barre d’espace sur les trois plans de chaque front. La planche de contrôle `storyboard.gd` enregistre 95 images isolées pour vérifier les cadrages. Utiliser le film pour examiner les animations et la neige en mouvement.
 
 ## État et crédits
 
-Prototype 0.10.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.11.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

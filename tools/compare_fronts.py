@@ -73,9 +73,9 @@ strong{font-size:clamp(20px,3vw,32px);display:block}p{color:#b5c3c2}#total{color
 <option>Vosges</option><option>Ardennes</option><option>Rhénanie</option></select>
 <select id="mode" aria-label="Cadrage"><option value="play">Vue libre</option><option value="zoom">Lunette ×10</option>
 <option value="eco">Mode Éco</option><option value="intro">Cinématique</option></select></nav>
-<figure style="--cut:50%"><img id="new" alt="Version 0.10.0"><img id="old" alt="Version 0.9.0"><i></i></figure>
+<figure style="--cut:50%"><img id="new" alt="Version AFTER_VERSION"><img id="old" alt="Version BEFORE_VERSION"><i></i></figure>
 <input type="range" value="50" aria-label="Part visible de la version précédente">
-<div class="legend"><span>← 0.9.0</span><span>Déplacez le curseur</span><span>0.10.0 →</span></div>
+<div class="legend"><span>← BEFORE_VERSION</span><span>Déplacez le curseur</span><span>AFTER_VERSION →</span></div>
 <div class="cards"></div><p id="total"></p>
 <p>Les compteurs de Godot incluent le décor, les ombres, l’arme et l’interface visibles dans le cadre.
 Les nœuds décrivent la scène chargée. Les mesures comparent les ressources de deux APK rendues sur ordinateur
@@ -120,8 +120,13 @@ if __name__ == "__main__":
     parser.add_argument("after", type=Path)
     parser.add_argument("report", type=Path)
     parser.add_argument("--portraits", nargs=2, type=Path, metavar=("OLD", "NEW"))
+    parser.add_argument("--versions", nargs=2, default=["0.9.0", "0.10.0"], metavar=("OLD", "NEW"))
     args = parser.parse_args()
     runs = [read(args.before), read(args.after)]
     page = HTML.replace("PORTRAITS", json.dumps(portraits(args.portraits)))
+    for key, value in zip(("BEFORE_VERSION", "AFTER_VERSION"), args.versions):
+        if not all(part.isdecimal() for part in value.split(".")):
+            parser.error("Numéro de version invalide")
+        page = page.replace(key, value)
     args.report.write_text(page.replace("const runs=DATA;", "const runs=" + json.dumps(runs) + ";"),
                            encoding="utf-8")

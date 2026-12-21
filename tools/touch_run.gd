@@ -104,6 +104,8 @@ func run():
 		return
 	g.deploy()
 	var opening = 132 if g.mission == 8 else 48
+	if "cinema" in g.args:
+		opening = 190
 	for n in opening + 216:
 		var frame = n - opening
 		drive(frame)
