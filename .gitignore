@@ -1,0 +1,7 @@
+.godot/
+build/
+*.keystore
+*.apk
+*.aab
+*.avi
+.DS_Store
