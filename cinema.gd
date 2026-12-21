@@ -133,7 +133,12 @@ func reveal(g, center, u):
 		"D":
 			eye = aim + Vector3(2.7 - u * 1.7, 1.2 - u * .55, 3.)
 		"R", "H":
-			eye = aim + Vector3(-1.6 + u * 1.9, .38 - u * .35, 4.3 - .65 * u)
+			var rig = g.receiver if g.goal() == "H" else g.radios[g.site()]
+			var arc = Vector3(-.92 + 1.42 * u, .54 - .35 * u, 2.57 - .34 * u)
+			g.cam.position = aim + rig.basis * arc
+			g.cam.look_at(aim + rig.basis * Vector3(.12 * u, -.014, .24))
+			g.cam.fov = 31. - u * 1.8
+			return
 		"A":
 			eye = aim + Vector3(17. - 8. * u, 6. - 4.5 * u, 17. + u * 3.)
 		"V":

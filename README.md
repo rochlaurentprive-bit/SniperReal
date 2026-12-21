@@ -1,8 +1,18 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.11.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.12.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
 
 ![Approche du poste dans les Vosges en mode tactile](docs/vosges.jpg)
+
+## Le poste radio
+
+![Plan rapproché du poste radio dans les Ardennes](docs/poste.jpg)
+
+Dans *Sur le fil*, la mission 16, la caméra s’approche du cadran au deuxième plan. Le câble, le haut-parleur et les deux boutons de réglage sont aussi visibles à la lunette. Le poste d’écoute allié se reconnaît à sa bande jaune. Il faut s’en approcher pour écouter le message.
+
+Lorsqu’un tir atteint un poste à détruire, la façade cède et une décharge éclaire le coffre. Des étincelles et des fragments retombent autour de l’appareil. La fumée se dissipe et le châssis endommagé reste visible jusqu’à la prochaine sortie. Le son de court-circuit vient du poste. La pause interrompt le son et les effets.
+
+Le modèle de proximité comporte 5 080 triangles. Le modèle éloigné en conserve 348. En mode Éco, la décharge utilise 23 étincelles, 5 fragments et 10 volutes, sans éclairage ponctuel supplémentaire. Les [16 mesures à la lunette](docs/poste-0.12.0.csv) comparent le coût avant et après le tir avec les deux réglages graphiques.
 
 ## Matières et impacts
 
@@ -33,6 +43,8 @@ Le moteur regroupe les grandes séries d’objets par cellules. Les herbes et b�
 Les [20 relevés de la 0.10.0](docs/rendu-0.10.0.csv) comparent les ressources des APK 0.9.0 et 0.10.0, chargées dans Godot sur ordinateur. Les appels de dessin diminuent de 11,4 % sur l’ensemble des vues. La quantité de géométrie augmente de 9,0 % au total et de 30,2 % en vue ×10. Le coût sur GPU mobile reste à mesurer.
 
 Les [20 cadrages de la 0.11.0](docs/rendu-0.11.0.csv) montrent le coût des ajouts par rapport à la 0.10.0. Sur l’ensemble des images, les appels de dessin augmentent de 4,2 % et le nombre de primitives de 6,0 %. Ces relevés portent sur les vues de référence, hors tirs.
+
+Les [20 mesures de la 0.12.0](docs/rendu-0.12.0.csv) montrent une hausse de 0,3 % des appels de dessin et de 1,6 % des primitives par rapport à la 0.11.0. À la lunette ×10, la géométrie augmente de 5,8 %. La vue libre conserve le même nombre d’appels de dessin.
 
 ## Régler le jeu sur son téléphone
 
@@ -179,14 +191,14 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.11.0.apk --previous build/0.10.0.apk
+python3 tools/check_apk.py build/0.12.0.apk --previous build/0.11.0.apk
 godot --headless --script tools/check_detail.gd -- exercise 0 touch
 ```
 
 Pour reproduire les mesures, utiliser les deux APK locaux de confiance, Godot 4.7.2 avec un affichage OpenGL, Python 3, zip, unzip et FFmpeg. La boucle charge les ressources de chaque APK dans le même moteur de bureau à résolution identique. Elle ne lance pas l’activité Android.
 
 ```sh
-for version in 0.10.0 0.11.0; do
+for version in 0.11.0 0.12.0; do
     out="$PWD/build/$version"
     mkdir -p "$out"
     unzip -qo "$out.apk" 'assets/*' -d "$out"
@@ -195,7 +207,7 @@ for version in 0.10.0 0.11.0; do
     mkdir -p "$out/portraits"
     CAPTURE_DIR="$out/portraits" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/portraits.gd" -- exercise 5 touch
 done
-python3 tools/compare_fronts.py build/0.10.0 build/0.11.0 build/Comparatif.html --versions 0.10.0 0.11.0 --portraits build/0.10.0/portraits build/0.11.0/portraits
+python3 tools/compare_fronts.py build/0.11.0 build/0.12.0 build/Comparatif.html --versions 0.11.0 0.12.0 --portraits build/0.11.0/portraits build/0.12.0/portraits
 ```
 
 Le rapport hors ligne réunit 40 images mesurées et 12 portraits. Le premier menu permet de basculer entre les portraits en Provence et les mesures des cinq fronts. Choisissez une carte et un cadrage, puis déplacez le curseur. Les compteurs sont relevés après trois images au même point de vue. Dans `profile.json`, chaque ligne contient le cadrage, les appels de dessin, les primitives, les objets rendus et les nœuds présents dans la scène.
@@ -210,6 +222,27 @@ godot --headless --script tools/pack_infantry.gd
 godot --headless --import
 godot --headless --script tools/check_detail.gd -- exercise 0 touch
 ```
+
+### Valider et filmer le poste radio
+
+Les commandes suivantes vérifient les cinq régions puis rendent le poste dans les Ardennes. Le gros plan de six secondes utilise une caméra de test, sans interface. La simulation passe par le même tir et la même validation d’objectif qu’en jeu. Pour reproduire le film avec le joueur et l’interface, voir *Examiner les impacts et filmer la mission 16*.
+
+```sh
+godot --headless --script tools/check_radio.gd -- exercise 0 touch
+godot --fixed-fps 24 --audio-driver Dummy --script tools/check_radio.gd -- exercise 0 touch
+mkdir -p build/poste
+CAPTURE_DIR="$PWD/build/poste" godot --fixed-fps 24 --audio-driver Dummy --script tools/profile_radio.gd -- exercise 15 touch
+CAPTURE_DIR="$PWD/build/poste" godot --fixed-fps 24 --write-movie "$PWD/build/poste/plan.avi" --script tools/radio_take.gd -- exercise 15 touch trace
+ffmpeg -i build/poste/plan.avi -t 6 -vf 'fade=out:st=5.64:d=0.36' -af 'volume=-3dB,afade=t=out:st=5.64:d=0.36' -c:v libx264 -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart build/Court-circuit.mp4
+```
+
+Pour comparer deux prises de *Sur le fil* de 406 images chacune, à 24 images par seconde, placer chaque film dans le dossier de sa version. Le lecteur hors ligne réunit six paires d’images et un extrait du son de panne.
+
+```sh
+python3 tools/relay_review.py build/0.11.0/Sur-le-fil.mp4 build/0.12.0/Sur-le-fil.mp4 build/Avant-apres.html
+```
+
+Les textures et le son sont déjà fournis. Pour les régénérer, installer NumPy, SciPy, Pillow et FFmpeg, lancer `python3 tools/relay.py` à la racine du projet puis `godot --headless --import`. Le modèle est un appareil fictif. Les fragments sont décoratifs et le rebond suppose un sol localement plat.
 
 ### Examiner les impacts et filmer la mission 16
 
@@ -299,4 +332,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.11.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.12.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

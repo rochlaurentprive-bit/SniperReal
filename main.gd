@@ -120,6 +120,7 @@ func _ready():
 	add_child(hud)
 	for n in [
 		"transport",
+		"arc",
 		"impact_wood",
 		"impact_steel",
 		"impact_stone",
@@ -230,6 +231,9 @@ func change(next):
 		cinema.clear()
 	hud.buttons.clear()
 	state = next
+	if model:
+		for remains in model.field.ruins:
+			remains.pause_audio(next != "play")
 	if is_instance_valid(delivery) and is_instance_valid(delivery.engine):
 		delivery.engine.stream_paused = next != "play"
 	if is_instance_valid(signal_player):
@@ -266,6 +270,8 @@ func quality():
 
 
 func setup():
+	if model:
+		model.field.reset()
 	if is_instance_valid(delivery):
 		delivery.quiet()
 		delivery.free()
@@ -361,7 +367,7 @@ func set_route():
 		if step[0] == "H":
 			receiver = model.radio(world.floor_at(center + Vector3(-2.45, 0, 1.8)))
 			receiver.rotation.y = .51
-			world.box(receiver, Vector3(0, 1.57, 0), Vector3(.92, .08, .47), world.mat("ebbf58"))
+			world.box(receiver, Vector3(0, 1.537, 0), Vector3(.92, .034, .47), world.mat("ebbf58"))
 	briefing_camera()
 
 
@@ -683,8 +689,7 @@ func shoot():
 		else:
 			target_obj.hide()
 			if not testing:
-				world.sparks(target_obj.position + Vector3.UP * 1.3, true)
-			sound("thunder", -4, target_obj.position)
+				model.field.destroy(self, target_obj)
 		sound("hit", -10)
 	else:
 		record.misses += 1
@@ -910,6 +915,8 @@ func tick(dt):
 	if amb <= 0:
 		amb = 9.7
 		sound("thunder", -8, pos + Vector3(48 * cos(clock), 0, -62))
+	for remains in model.field.ruins:
+		remains.step(dt)
 	advance_weapon(dt)
 	if reserve < 5 and pos.distance_to(spawn) < 4:
 		reserve = 30

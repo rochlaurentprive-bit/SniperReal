@@ -86,6 +86,8 @@ func bake(root):
 		if not groups.has(material):
 			groups[material] = surface()
 		append(groups[material], part.mesh, part.transform, Color.WHITE)
+		if part.has_meta("detail_only"):
+			continue
 		var simple = part.mesh
 		if simple is SphereMesh:
 			simple = simple.duplicate()

@@ -814,38 +814,3 @@ func snow(cam):
 	add_child(flakes)
 	flakes.position = cam.position + Vector3.UP * 8
 	return flakes
-
-
-func sparks(p, blast = false):
-	var fire = OmniLight3D.new()
-	add_child(fire)
-	fire.position = p
-	fire.light_color = Color("ffb762")
-	fire.light_energy = 7 if blast else 2
-	fire.omni_range = 6 if blast else 2.4
-	fire.shadow_enabled = false
-	var tween = create_tween()
-	tween.tween_property(fire, "light_energy", 0., .38 if blast else .12)
-	tween.tween_callback(fire.queue_free)
-	var fx = CPUParticles3D.new()
-	fx.position = p
-	fx.one_shot = true
-	fx.amount = 63 if blast else 16
-	fx.explosiveness = .98
-	fx.lifetime = .89 if blast else .44
-	fx.direction = Vector3.UP
-	fx.spread = 71
-	fx.gravity = Vector3.DOWN * 10
-	fx.initial_velocity_min = 1.5
-	fx.initial_velocity_max = 6.5 if blast else 3.8
-	fx.scale_amount_min = .03
-	fx.scale_amount_max = .12 if blast else .04
-	var m = StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color("ffda7a" if blast else "bb9764")
-	fx.mesh = BoxMesh.new()
-	fx.mesh.material = m
-	fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(fx)
-	fx.finished.connect(fx.queue_free)
-	fx.emitting = true

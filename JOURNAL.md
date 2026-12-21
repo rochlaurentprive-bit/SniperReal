@@ -1,5 +1,36 @@
 # Journal de production
 
+## 0.12.0 • 21 décembre 2026
+
+### Sur le fil
+
+Le deuxième plan d’introduction des missions commençant par une radio ou un poste d’écoute suit désormais la façade de l’appareil. Les deux boutons de réglage, la grille, les protections, la poignée, les fiches et les câbles appartiennent au modèle 3D. Le récepteur allié garde son repère jaune. Le TR 44 est un dessin original fictif. La plaque, les graduations rétroéclairées, les textures de fumée et le bruitage ont été créés pour ce projet.
+
+La destruction du poste conserve le coffre et laisse un châssis ouvert, une antenne pliée et des fils pendants. Le court-circuit produit une lueur, deux reprises électriques, des étincelles, des fragments et de la fumée. Le bruitage spatialisé remplace le tonnerre qui accompagnait ce tir. Une première vérification a montré qu’en mettant le jeu en pause juste après le tir, le son pouvait encore démarrer au pas de physique suivant. Le jeu annule maintenant cette lecture en attente et la relance à la reprise. La pause fige aussi les particules du poste.
+
+### Rendu et budget mobile
+
+Le modèle proche utilise 5 080 triangles et huit surfaces, le modèle lointain 348 triangles et une surface. Les poignées et fermoirs sont conservés à distance après détection d’une différence d’encombrement. Les maillages sont partagés entre postes et la carcasse est préparée au chargement. Les éléments temporaires disparaissent après 5,4 secondes. Les deux nœuds de l’épave demeurent jusqu’au redéploiement.
+
+Les [20 vues fixes](docs/rendu-0.12.0.csv) comparent les ressources des APK 0.11.0 et 0.12.0 sous Godot 4.7.2 avec Mesa llvmpipe sur ordinateur en 1 280 × 720. Les sommes augmentent de 0,3 % pour les appels de dessin et de 1,6 % pour les primitives. À la lunette ×10, la géométrie progresse de 5,8 %.
+
+| Cadrage | Appels 0.11.0 | Appels 0.12.0 | Primitives 0.11.0 | Primitives 0.12.0 |
+| --- | ---: | ---: | ---: | ---: |
+| Vue libre | 1 486 | 1 486 | 1 180 219 | 1 178 959 |
+| Éco | 1 083 | 1 083 | 658 229 | 657 449 |
+| Lunette ×10 | 1 226 | 1 238 | 915 550 | 968 734 |
+| Cinématique | 921 | 923 | 979 146 | 987 530 |
+
+Les [16 mesures de la décharge](docs/poste-0.12.0.csv) utilisent un cadrage fixe à la lunette à environ 49 m. Le maximum observé passe de 263 appels avant le tir à 264 durant l’effet en qualité normale. En mode Éco, il passe de 188 à 192. Dans ce mode, le moteur désactive la source lumineuse de la décharge et réduit les émissions de 46 à 23 étincelles, de 10 à 5 fragments et de 19 à 10 volutes. Les compteurs ne mesurent pas la cadence sur téléphone.
+
+### Vérifications et limites
+
+- Les 331 contrôles du poste réussissent sur les sources et les ressources compilées, dans les cinq régions et les deux modes graphiques. L’essai avec affichage ajoute dix vérifications des positions réellement soumises au moteur. Le second tir, les destructions multiples, les redémarrages, la pause et le récepteur allié sont couverts.
+- Les simulations valident les 25 missions, 50 distinctions, 120 chemins, 96 cas de rechargement, 52 contrôles des commandes, 390 vérifications des personnages et 927 contrôles des autres impacts. La caméra passe les 12 025 positions et 75 interruptions. Les 50 parcours de patrouille passent également.
+- L’APK ARM64 de code de version 12 conserve le certificat de test de la 0.11.0. Le manifeste ne demande aucune permission. Les signatures v2 et v3, l’alignement ZIP et ELF pour pages de 16 Kio et les ressources des nouveaux effets ont été contrôlés.
+- Le film *Sur le fil* reproduit 167 événements tactiles à partir du départ de la mission 16. Le pilote de test connaît la position de la cible. Il détruit le poste et recharge. Le film s’arrête au deuxième objectif. Les essais couvrent aussi 36 dispositions tactiles et 15 transitions des cinématiques aux commandes. La stéréo est enregistrée dans Godot et le mixage 5.1 des films est produit séparément.
+- Le plan *Court-circuit* utilise une caméra rapprochée sans interface, avec le tir et la validation d’objectif du jeu. Les fragments suivent des trajectoires calculées sur un plan local et ne heurtent pas les autres objets. L’épave est décorative. Les essais sur appareil Android et manette physique restent à faire.
+
 ## 0.11.0 • 21 décembre 2026
 
 ### Décors de proximité et impacts

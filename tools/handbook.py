@@ -34,7 +34,7 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <nav aria-label="Régions"></nav>
 <main><aside aria-label="Missions"></aside>
 <article aria-live="polite"><small id="date"></small><h2></h2><p id="brief"></p><ol></ol><b>DISTINCTIONS FACULTATIVES</b><p id="bonus"></p></article></main>
-<footer>25 missions · 50 distinctions · Version 0.11.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+<footer>25 missions · 50 distinctions · Version 0.12.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
 const {REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');
