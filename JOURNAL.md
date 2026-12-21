@@ -1,5 +1,38 @@
 # Journal de production
 
+## 0.15.0 • 21 décembre 2026
+
+### Une lumière à l’étage
+
+En mission 16, les rideaux de la maison aux volets gris s’écartent devant une lampe. Quand le joueur se déplace, les rideaux et le fond de la pièce glissent à des vitesses différentes derrière les croisillons. Le ciel de la carte se reflète dans les vitres. En Provence, des persiennes bleu-vert encadrent les fenêtres. Les maisons des Vosges ont des volets rouges et celles des Ardennes accumulent de la neige sur les appuis.
+
+![Mission 16 dans les Ardennes avec le repère décalé au-dessus des commandes](docs/maison.jpg)
+
+Les cinq régions comptent 144 bâtiments remaniés, dont 24 en Normandie, 24 en Provence, 30 dans les Vosges, 24 dans les Ardennes et 42 en Rhénanie. Chaque maison partage ses maillages avec celles de même forme sur la carte. La taille projetée détermine le niveau de détail. La lunette peut rétablir les pièces fines à distance. Les pignons triangulaires remplacent les empilements de blocs. Les pièces derrière les 2 037 fenêtres sont simulées par le matériau et ne sont pas accessibles.
+
+### Une réaction par fenêtre
+
+Un tir sur le verre d’une pièce éclairée coupe sa lumière. La trace s’arrête au bord du carreau. La fenêtre voisine conserve son éclairage. Les impacts distinguent le verre, les ferrures, le bois et les appuis en pierre. Une copie du matériau propre à la maison conserve les pièces éteintes aux deux niveaux de détail et après éviction des anciennes traces. Le redéploiement rétablit l’état initial.
+
+![Fissure à la lunette après extinction de la pièce](docs/carreau.jpg)
+
+Le test de géométrie a vérifié les 12 222 carreaux et les surfaces voisines, soit 129 909 contrôles sur chaque version exécutée, sources puis paquet extrait. Un contrôle d’image distinct dans les Ardennes a mesuré la luminosité moyenne d’une zone de 7 × 7 pixels. En détail élevé, elle passe de 0,529 à 0,313 et retrouve 0,529 après réinitialisation. La fenêtre témoin reste à 0,311. Le mode Éco donne 0,487, puis 0,287, puis 0,487. Ces valeurs décrivent les pixels du rendu logiciel.
+
+### Repère et commandes
+
+Une première prise a révélé que le repère de mission pouvait se cacher derrière le bouton de tir. Il tient désormais compte des zones tactiles, du joystick mobile et des panneaux du haut. Une petite flèche montre la direction quand le losange se décale. Dans la lunette, « OBJ. » précise que la distance se rapporte à l’objectif de mission.
+
+Le contrôle des 36 configurations tactiles couvre trois formats d’écran, deux côtés, trois tailles et deux vues. Hors lunette, 5 670 positions de repère ont été vérifiées. Les 15 passages de la cinématique au jeu ont été testés avec des événements tactiles, clavier et manette simulés.
+
+### Vérifications et films
+
+- Les 25 missions, 50 distinctions et 120 parcours passent les contrôles automatiques sur les sources et les ressources extraites de l’APK. Les 827 volumes de collision des cinq régions donnent le même fichier binaire qu’en 0.14.0.
+- Les 50 parcours de patrouille cumulent 15 000 pas. Le contrôle de caméra couvre 12 025 échantillons et 75 interruptions. Les séries de régression incluent 20 420 contrôles de marche, 2 423 sur les véhicules et 927 sur les impacts.
+- Sur les [20 cadrages de référence](docs/rendu-0.15.0.csv), les appels de dessin passent de 4 615 à 4 625 et les primitives de 3 702 020 à 3 459 696. La somme des nœuds sur ces vues monte de 6 155 à 6 370. Une baisse des primitives ne garantit aucun gain de cadence, notamment à cause du coût des reflets par pixel.
+- Le film de la mission 16 commence près de la maison. Après ce placement, 215 événements tactiles pilotent la visée, le tir, le déplacement et le rechargement. Le second film suit cinq travellings de deux secondes sur les cartes. Les deux prises utilisent les ressources du paquet Android dans Godot 4.7.2 sur ordinateur, à 1 280 × 720 et 24 images par seconde.
+- Un gain constant adapté à chaque piste rapproche les niveaux stéréo et 5.1 sans compresser les tirs. Les deux pistes AAC mesurent −20,1 LUFS sur la mission et −20,0 LUFS sur les villages. Le jeu spatialise ses sons en stéréo. Le 5.1 est produit hors ligne pour les films.
+- APK ARM64, code 15, API minimale 24, signatures de test v2 et v3 vérifiées. Le certificat correspond à la 0.14.0. Les contrôles automatisés ne remplacent pas l’installation, le suivi thermique et un essai manette sur téléphone. Le jeu reste un prototype.
+
 ## 0.14.0 • 21 décembre 2026
 
 ### Le camion de ravitaillement

@@ -2,6 +2,7 @@ extends RefCounted
 ## Keep one pair of shared meshes per rigid part. Animated legs pivot independently.
 ## The detailed mesh retains the materials and the distant mesh has one surface.
 var fleet
+var architecture
 var contacts
 var library = {}
 var actors = []
@@ -60,6 +61,8 @@ func detail(camera):
 	var aspect = size.x / maxf(1., size.y)
 	if fleet:
 		fleet.detail(frame, scale_, aspect)
+	if architecture:
+		architecture.detail(frame, scale_, aspect)
 	for i in range(actors.size() - 1, -1, -1):
 		var actor = actors[i]
 		if not is_instance_valid(actor.root):

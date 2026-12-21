@@ -1,6 +1,18 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.14.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.15.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Une fenêtre dans les Ardennes
+
+![Mission 16. Le poste radio se trouve à droite de la maison éclairée](docs/maison.jpg)
+
+En mission 16, approchez du village par le sud. À l’étage de la maison aux volets gris, on aperçoit une lampe derrière les rideaux. En vous déplaçant, observez le décalage entre les montants, le tissu et la lampe. La mention **OBJ.** dans la lunette donne la distance jusqu’à l’objectif de mission. Sur écran tactile, une flèche accompagne le losange quand un bouton oblige à décaler le repère.
+
+![À la lunette, la fissure s’arrête aux montants du carreau](docs/carreau.jpg)
+
+Un tir sur le verre éteint la pièce dans les Ardennes et en Rhénanie. La fissure reste dans les limites du carreau. L’extinction persiste à distance et en mode Éco jusqu’au prochain déploiement. Le bruit peut alerter les gardes. Les fenêtres ne font pas partie des objectifs de mission.
+
+Les cinq cartes comptent 144 bâtiments de ce type et 2 037 fenêtres. Chaque ouverture donne sur une pièce simulée en perspective. Les façades restent fermées. Deux niveaux de détail partagent les mêmes emplacements de fenêtres et la même géométrie de détection des impacts. Le mode Éco simplifie les reliefs et les reflets plus tôt.
 
 ## Le camion de ravitaillement
 
@@ -42,7 +54,7 @@ Les caisses des 25 postes ont des planches, des sangles, des fermoirs et un marq
 
 Un tir dans le décor laisse une trace orientée sur la surface. Le bois produit des échardes, le métal des étincelles, la pierre une poussière claire, la terre des mottes, la neige des flocons et le verre des éclats. Six sons courts sont spatialisés au point d’impact. Le jeu indique brièvement la matière rencontrée et garde les 24 dernières traces jusqu’au redéploiement.
 
-Le test de surface porte sur le terrain, les principales pièces rectangulaires fixes, la neige des Ardennes et les triangles des camions. Les petits accessoires, les arbres et les cylindres ne sont pas tous couverts. Ces effets sont visuels et sonores. Les collisions de déplacement et les règles de réussite des 25 missions restent inchangées.
+Le test de surface porte sur le terrain, les principales pièces rectangulaires fixes, la neige des Ardennes, les triangles des camions et les menuiseries des maisons. Les petits accessoires, les arbres et les cylindres ne sont pas tous couverts. Ces effets sont visuels et sonores. Les collisions de déplacement et les règles de réussite des 25 missions restent inchangées.
 
 ## À la lunette
 
@@ -69,6 +81,8 @@ Les [20 mesures de la 0.12.0](docs/rendu-0.12.0.csv) montrent une hausse de 0,3 
 Les [20 cadrages de la 0.13.0](docs/rendu-0.13.0.csv) ajoutent sept appels de dessin au total, dont cinq pour les cinq vues à la lunette ×10. Le nombre de primitives augmente de 0,13 %. Les résultats des deux vitesses de marche figurent dans le [journal de production](JOURNAL.md).
 
 Sur les [20 vues de la 0.14.0](docs/rendu-0.14.0.csv), le total passe de 4 737 à 4 615 appels de dessin et de 3 797 656 à 3 702 020 primitives. La scène initiale en Normandie contient cependant davantage de géométrie. Les camions ont trois niveaux de détail et une silhouette simplifiée pour calculer les ombres.
+
+Les [20 mesures de la 0.15.0](docs/rendu-0.15.0.csv) couvrent la vue libre, la lunette ×10, le mode Éco et l’introduction de chaque région. Le nombre de primitives baisse de 6,5 % sur l’ensemble, avec 10 appels de dessin supplémentaires. Ce sont des compteurs de rendu sous Godot sur ordinateur. La fluidité sur téléphone reste à mesurer.
 
 ## Régler le jeu sur son téléphone
 
@@ -215,7 +229,8 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.14.0.apk --previous build/0.13.0.apk
+python3 tools/check_apk.py build/0.15.0.apk --previous build/0.14.0.apk
+godot --headless --script tools/check_houses.gd -- exercise 0 touch
 godot --headless --script tools/check_convoy.gd -- exercise 0 touch
 godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
@@ -225,21 +240,38 @@ godot --headless --script tools/check_routes.gd -- check 0
 Pour reproduire les mesures, utiliser les deux APK locaux de confiance, Godot 4.7.2 avec un affichage OpenGL, Python 3, zip, unzip et FFmpeg. La boucle charge les ressources de chaque APK dans le même moteur de bureau à résolution identique. Elle ne lance pas l’activité Android.
 
 ```sh
-for version in 0.13.0 0.14.0; do
+for version in 0.14.0 0.15.0; do
     out="$PWD/build/$version"
     mkdir -p "$out"
     unzip -qo "$out.apk" 'assets/*' -d "$out"
     (cd "$out/assets" && zip -q -0 -r "$out/pack.zip" .)
     CAPTURE_DIR="$out" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/profile_fronts.gd" -- exercise 0 touch
-    mkdir -p "$out/camions" "$out/marche"
-    CAPTURE_DIR="$out/camions" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/convoy.gd" -- exercise 0 touch
+    CAPTURE_DIR="$out" godot --headless --main-pack "$out/pack.zip" --script "$PWD/tools/layout_audit.gd" -- exercise 0 touch
+    mkdir -p "$out/villages" "$out/marche"
+    CAPTURE_DIR="$out/villages" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/streets.gd" -- exercise 0 touch
     CAPTURE_DIR="$out/marche" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/stride_view.gd" -- exercise 15 touch proof
     godot --headless --main-pack "$out/pack.zip" --script "$PWD/tools/check_gait.gd" -- exercise 0 touch
 done
-python3 tools/compare_fronts.py build/0.13.0 build/0.14.0 build/Comparatif.html --versions 0.13.0 0.14.0 --convoy build/0.13.0/camions build/0.14.0/camions
+cmp build/0.14.0/layout.bin build/0.15.0/layout.bin
+python3 tools/compare_fronts.py build/0.14.0 build/0.15.0 build/Comparatif.html --versions 0.14.0 0.15.0 --villages build/0.14.0/villages build/0.15.0/villages
 ```
 
-Le rapport hors ligne réunit les 40 vues mesurées et 15 paires de vues des camions. Dans « Camions • Cinq fronts », choisissez le front et le cadrage puis déplacez le curseur. Pour ajouter aussi la marche et la chute, passer l’option `--steps build/0.13.0/marche build/0.14.0/marche` à la commande du rapport. Les compteurs sont relevés après trois images au même point de vue. Dans `profile.json`, chaque ligne contient le cadrage, les appels de dessin, les primitives, les objets rendus et les nœuds présents dans la scène.
+Le rapport hors ligne réunit les 40 vues mesurées et 15 paires de vues des villages. Dans « Villages • Cinq fronts », choisissez le front et le cadrage puis déplacez le curseur. Pour ajouter aussi la marche et la chute, passer l’option `--steps build/0.14.0/marche build/0.15.0/marche` à la commande du rapport. Les compteurs sont relevés après trois images au même point de vue. Dans `profile.json`, chaque ligne contient le cadrage, les appels de dessin, les primitives, les objets rendus et les nœuds présents dans la scène.
+
+### Tester les vitrages et reproduire les films de la 0.15.0
+
+Le test de luminosité compare la même fenêtre à sa voisine avant et après extinction, lors du changement de détail, puis à la remise à zéro. Il a besoin d’un affichage OpenGL. Le film de la mission 16 commence à un point choisi pour cadrer la maison. Après ce placement, le pilote envoie uniquement des événements tactiles. Le deuxième film suit cinq travellings sur les cartes du jeu. Le son du moteur est stéréo. La piste 5.1 des films est mixée hors ligne à partir des événements enregistrés.
+
+```sh
+out="$PWD/build/0.15.0"
+mkdir -p "$out/lumiere" "$out/mission16" "$out/rues"
+godot --headless --main-pack "$out/pack.zip" --script "$PWD/tools/check_houses.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/lumiere" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/check_blackout.gd" -- exercise 15 touch
+CAPTURE_DIR="$out/mission16" godot --fixed-fps 24 --write-movie "$out/mission16/play.avi" --main-pack "$out/pack.zip" --script "$PWD/tools/window_take.gd" -- exercise 15 touch trace
+python3 tools/cut_window.py "$out/mission16" "$out/Mission-16.mp4"
+CAPTURE_DIR="$out/rues" godot --fixed-fps 24 --write-movie "$out/rues/cut.avi" --main-pack "$out/pack.zip" --script "$PWD/tools/villages.gd" -- exercise 0 touch trace
+python3 tools/cut_column.py "$out/rues" "$out/Cinq-villages.mp4"
+```
 
 ### Refaire les camions et le verre
 

@@ -14,6 +14,7 @@ const SITES = [
 	Vector3(0, 0, 120),
 	Vector3(120, 0, -120)
 ]
+var architecture = preload("res://architecture.gd").new()
 var fleet = preload("res://transport.gd").new()
 var impacts = preload("res://impacts.gd").new()
 var zone = 0
@@ -242,7 +243,6 @@ func house(p, floors, church = false):
 	box(self, p + Vector3.UP * .15, Vector3(w + .24, 1.1, l + .24), stone)
 	box(self, p + Vector3.UP * (h - .2), Vector3(w + .24, .25, l + .24), plank)
 	for sign_ in [-1, 1]:
-		var z = sign_ * 3.54
 		if zone != 1:
 			box(
 				self,
@@ -259,45 +259,10 @@ func house(p, floors, church = false):
 				roof,
 				Vector3(.22 * sign_, 0, 0)
 			)
-			for step in 5:
-				box(
-					self,
-					p + Vector3(0, h + step * .14, 0),
-					Vector3(8., .18, 6.8 - step * 1.22),
-					fac
-				)
-		for f in floors:
-			var y = 1.65 + 3.2 * f
-			for i in [-1, 0, 1]:
-				if f == 0 and i == 0:
-					box(self, p + Vector3(0, 1.15, z), Vector3(1.48, 2.4, .15), plank)
-					box(self, p + Vector3(0, 2.47, z), Vector3(1.75, .24, .42), stone)
-					continue
-				var xx = i * 2.52
-				box(self, p + Vector3(xx, y, z), Vector3(1.07, 1.59, .13), dark)
-				box(self, p + Vector3(xx, y - .84, z), Vector3(1.33, .16, .42), stone)
-				box(self, p + Vector3(xx, y, z * 1.02), Vector3(.055, 1.55, .1), plank)
-				box(self, p + Vector3(xx, y + .15, z * 1.02), Vector3(1.15, .06, .1), plank)
-				for k in [-1, 1]:
-					box(
-						self,
-						p + Vector3(xx + k * .82, y, z),
-						Vector3(.47, 1.63, .18),
-						scenery.shutter
-					)
-			for k in [-1, 1]:
-				box(self, p + Vector3(sign_ * 4.02, y, k * 1.8), Vector3(.1, 1.6, 1.1), dark)
-		if zone != 1:
-			for j in 10:
-				box(
-					self,
-					p + Vector3(sign_ * 3.92, h + j * .19, 0),
-					Vector3(.16, .22, 6.9 - j * .68),
-					fac
-				)
 	if zone != 1:
 		box(self, p + Vector3(2.9, h + 1.4, .9), Vector3(.77, 3.65, .83), stone)
-	scenery.facade(self, p, h, floors)
+	var lights = scenery.facade(self, p, h, floors)
+	architecture.place(self, p, floors, church, lights)
 	if church:
 		var b = p + Vector3(0, 0, 4)
 		box(self, b + Vector3.UP * 7, Vector3(4.7, 16, 4.7), wall, Vector3.ZERO, true)

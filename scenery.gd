@@ -11,7 +11,6 @@ const LIGHTS = [
 	[7., 153., "ff985e", 2.05, "979ebe", .35, "b0917b", .0062, -2.25, .21]
 ]
 var random = RandomNumberGenerator.new()
-var shutter
 var bulbs
 var scrub = []
 var crop = []
@@ -45,9 +44,6 @@ func light(env, sun, zone):
 
 func prepare(w):
 	random.seed = 44660 + w.zone
-	shutter = w.mat(
-		["535e56", "69928c", "753d30", "4c554f", "52463d"][w.zone], "wood_table_worn", .41
-	)
 	bulbs = w.mat("ffc176")
 	bulbs.emission_enabled = true
 	bulbs.emission = Color("ffae51")
@@ -57,7 +53,7 @@ func prepare(w):
 
 
 func facade(w, p, h, floors):
-	# Local joinery, overhanging sills, shutters and a handful of lit rooms.
+	var lights = 0
 	for sign_ in [-1, 1]:
 		var z = sign_ * 3.63
 		w.box(w, p + Vector3(0, .12, z), Vector3(1.97, .28, .96), w.stone)
@@ -92,12 +88,8 @@ func facade(w, p, h, floors):
 					)
 			3, 4:
 				if random.randf() < .47:
-					var x = 2.52 * sign_
-					w.box(w, p + Vector3(x, 1.65, z), Vector3(.88, 1.37, .035), bulbs)
-					w.box(
-						w, p + Vector3(x, 1.65, z + sign_ * .03), Vector3(.074, 1.48, .09), w.dark
-					)
-					w.box(w, p + Vector3(x, 1.74, z + sign_ * .03), Vector3(1, .08, .09), w.dark)
+					lights |= 1 if sign_ > 0 else 2
+	return lights
 
 
 func plant(w, group, p, width, height, offset = .46):

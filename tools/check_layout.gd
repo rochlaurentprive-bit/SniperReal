@@ -3,6 +3,7 @@ extends SceneTree
 var g
 var problems = []
 var layouts = 0
+var markers = 0
 var output
 
 
@@ -82,10 +83,25 @@ func check():
 					await redraw(name)
 					if g.hud.w != format.x or g.hud.h != format.y:
 						problems.append(["viewport", format, g.hud.w, g.hud.h])
+					if not scope:
+						var hud = g.hud
+						var excluded = hud.marker_exclusions()
+						for col in 21:
+							for row in 15:
+								var point = Vector2(hud.w * col / 20., hud.h * row / 14.)
+								var marker = hud.safe_marker(point, excluded)
+								var box = Rect2(marker - Vector2(36., 44.), Vector2(72., 68.))
+								if not hud.free_marker(marker, excluded):
+									problems.append(["unsafe", marker])
+								for rect in hud.buttons.values():
+									if box.intersects(rect):
+										problems.append(["button", marker])
+								markers += 1
 					var x = g.hud.buttons["fire"].get_center().x
 					if (x < g.hud.w * .5) != bool(left):
 						problems.append("mirror")
 					layouts += 1
+		print("MARKERS ", markers)
 		print("VIEWPORT ", g.hud.w, " ", g.hud.h)
 	root.size = Vector2i(1280, 720)
 	await process_frame

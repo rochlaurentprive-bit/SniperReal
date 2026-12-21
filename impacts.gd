@@ -117,6 +117,10 @@ func trace(world, a: Vector3, ray: Vector3, limit = 310.):
 	if vehicle:
 		result = vehicle
 		limit = a.distance_to(vehicle.point)
+	var house = world.architecture.trace(world, a, a + ray * limit)
+	if house:
+		result = house
+		limit = a.distance_to(house.point)
 	var terrain = ground(world, a, ray, limit)
 	return result if terrain.is_empty() else terrain
 
@@ -272,6 +276,7 @@ func play(g, hit):
 	if hit.is_empty():
 		return
 	if hit.kind == GLASS:
+		g.world.architecture.blackout(g.world, hit)
 		remember(g.world, fracture.create(hit))
 	else:
 		stamp(g.world, hit)

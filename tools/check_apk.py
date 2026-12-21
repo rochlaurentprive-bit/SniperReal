@@ -109,6 +109,8 @@ def run(apk, previous):
             resources = re.findall(rb'path(?:\.\w+)?="res://([^"]+)"', z.read(path))
             require(any("assets/" + x.decode() in files for x in resources), name)
         print("Façade, cadran, textures d’effets et son du poste radio présents")
+        require({"assets/architecture.gdc", "assets/joinery.gdc", "assets/joinery.gdshader"} <= files, "façades et intérieurs")
+        print("Maillages procéduraux et matériau des fenêtres présents")
         require({"assets/coachwork.gdshader", "assets/art/lorry_near.res",
                  "assets/art/lorry_middle.res", "assets/art/lorry_far.res"} <= files, "camion et matériaux")
         print("Maillages et matériau du camion présents")

@@ -262,6 +262,7 @@ func change(next):
 func quality():
 	world.sun.shadow_enabled = not economy
 	world.fleet.economy = economy
+	world.architecture.economy = economy
 	for lamp in get_tree().get_nodes_in_group("scenery_lights"):
 		lamp.visible = not economy
 	world.surface.set_shader_parameter("economy", economy)
@@ -397,6 +398,7 @@ func deploy():
 		setup()
 	hp = 100
 	world.impacts.reset()
+	world.architecture.reset(world)
 	record.begin()
 	hold_time = 0.
 	foot = 0.

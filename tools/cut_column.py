@@ -1,10 +1,11 @@
-"""Encode the 240 in-engine frames from column.gd with two film mixes."""
+"""Encode the 240 in-engine frames from column.gd or villages.gd with two film mixes."""
 import json
 from pathlib import Path
 import subprocess
 import sys
 
 import film_surround
+from film_levels import mix
 
 
 def encode(folder, output):
@@ -33,10 +34,7 @@ def encode(folder, output):
         "ffmpeg", "-v", "error", "-y", "-i", folder / "cut.avi", "-i", surround,
         "-map", "0:v", "-map", "0:a", "-map", "1:a", "-t", "10",
         "-vf", ",".join(filters),
-        # Match the two tracks of this cut to -19 LUFS. The offline mix
-        # peaks higher because its strongest event is the music itself.
-        "-filter:a:0", "afade=t=out:st=9.52:d=0.48,volume=8.1dB",
-        "-filter:a:1", "afade=t=out:st=9.52:d=0.48,volume=-8.1dB",
+        *mix(folder / "cut.avi", surround, 10, .48),
         "-c:v", "libx264", "-preset", "fast", "-crf", "17", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a:0", "192k", "-b:a:1", "448k",
         "-metadata:s:a:0", "title=Jeu stéréo", "-metadata:s:a:1", "title=Mixage 5.1",

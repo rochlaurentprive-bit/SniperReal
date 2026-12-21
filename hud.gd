@@ -284,7 +284,11 @@ func scope_view():
 	draw_circle(c, 2, Color("ba4524"))
 	label("×%d" % g.zoom, c.x - 85, c.y + radius - 63, 20, WHITE)
 	label(
-		"%d m" % int(g.cam.position.distance_to(g.target())), c.x + 50, c.y + radius - 63, 20, WHITE
+		"OBJ.  %d m" % int(g.cam.position.distance_to(g.target())),
+		c.x + 21,
+		c.y + radius - 63,
+		18,
+		WHITE
 	)
 	draw_rect(Rect2(c.x - 75, c.y + radius - 41, 150, 3), Color("212728"))
 	draw_rect(Rect2(c.x - 75, c.y + radius - 41, 150 * g.breath, 3), WHITE)
@@ -316,20 +320,6 @@ func play():
 		draw_colored_polygon(
 			PackedVector2Array([Vector2(c.x - 5, 17), Vector2(c.x + 5, 17), Vector2(c.x, 23)]), GOLD
 		)
-		var pt = g.target()
-		var marker = g.cam.unproject_position(pt)
-		if g.cam.is_position_behind(pt):
-			marker = Vector2(w - 100 if (pt - g.cam.position).dot(g.cam.basis.x) > 0 else 100, c.y)
-		var offset = Vector2(-102, 0) if g.goal() == "A" else Vector2(0, 42)
-		marker = (marker - offset).clamp(Vector2(95, 125), Vector2(w - 95, h - 165))
-		for j in 4:
-			line(
-				marker + Vector2.RIGHT.rotated(j * PI / 2) * 10,
-				marker + Vector2.DOWN.rotated(j * PI / 2) * 10,
-				GOLD,
-				2
-			)
-		label("%d m" % int(pt.distance_to(g.cam.position)), marker.x, marker.y - 19, 19, GOLD, 1)
 	if g.hit > 0:
 		for j in 4:
 			var v = Vector2.ONE.rotated(j * PI / 2)
@@ -385,6 +375,90 @@ func play():
 			1
 		)
 
+	if g.ads < .74:
+		objective()
+
+
+func joystick_position():
+	if g.left_id >= 0:
+		return g.origin
+	return Vector2(w - 154 if g.controls.option(4) else 154, h - 215)
+
+
+# Expand occupied rectangles by the extent of the diamond, distance and
+# direction pointer. Use this frame's real hitboxes, including handedness.
+func marker_exclusions():
+	var occupied = [Rect2(24, 28, 318, 129), Rect2(c.x - 88, 72, 176, 46)]
+	if g.touch:
+		var r = 75. * g.controls.option(5) + 6.
+		occupied.append(Rect2(joystick_position() - Vector2.ONE * r, Vector2.ONE * r * 2.))
+		for key in buttons:
+			var box = buttons[key]
+			if key != "back":
+				box = box.grow_individual(7., 0., 7., 22.)
+			occupied.append(box)
+	for i in occupied.size():
+		occupied[i] = occupied[i].grow_individual(39., 26., 39., 46.)
+	return occupied
+
+
+func free_marker(point, occupied):
+	for rect in occupied:
+		if rect.has_point(point):
+			return false
+	return true
+
+
+func safe_marker(point, occupied):
+	var low = Vector2(95., 125.)
+	var high = Vector2(w - 95., h - 165.)
+	var desired = point.clamp(low, high)
+	if free_marker(desired, occupied):
+		return desired
+	# Search the nearest free edge along each axis, including adjacent
+	# controls. Keep the central sight clear if all four routes are busy.
+	var best = Vector2(c.x, c.y - 82.)
+	var score = INF
+	for rect in occupied:
+		for candidate in [
+			Vector2(rect.position.x - 1., desired.y),
+			Vector2(rect.end.x + 1., desired.y),
+			Vector2(desired.x, rect.position.y - 1.),
+			Vector2(desired.x, rect.end.y + 1.)
+		]:
+			var d = candidate.distance_squared_to(desired)
+			if (
+				d < score
+				and candidate == candidate.clamp(low, high)
+				and free_marker(candidate, occupied)
+			):
+				best = candidate
+				score = d
+	return best
+
+
+func objective():
+	var pt = g.target()
+	var point = g.cam.unproject_position(pt)
+	if g.cam.is_position_behind(pt):
+		point = Vector2(w + 100 if (pt - g.cam.position).dot(g.cam.basis.x) > 0 else -100, c.y)
+	var offset = Vector2(-102, 0) if g.goal() == "A" else Vector2(0, 42)
+	var desired = point - offset
+	var marker = safe_marker(desired, marker_exclusions())
+	if marker.distance_to(desired) > 12.:
+		var dir = marker.direction_to(desired)
+		var side = dir.orthogonal() * 4.
+		var tail = marker + dir * 14.
+		draw_colored_polygon(PackedVector2Array([tail + dir * 8., tail - side, tail + side]), GOLD)
+	for j in 4:
+		line(
+			marker + Vector2.RIGHT.rotated(j * PI / 2) * 10,
+			marker + Vector2.DOWN.rotated(j * PI / 2) * 10,
+			GOLD,
+			2
+		)
+	label("%d m" % int(pt.distance_to(g.cam.position)), marker.x, marker.y - 24, 19, GOLD, 1)
+
 
 func awareness():
 	var watch = g.patrol
@@ -410,7 +484,7 @@ func awareness():
 func mobile():
 	var scale_ = g.controls.option(5)
 	var left = g.controls.option(4)
-	var joy = g.origin if g.left_id >= 0 else Vector2(w - 154 if left else 154, h - 215)
+	var joy = joystick_position()
 	var r = 75. * scale_
 	draw_circle(joy, r, Color("0b151f50"))
 	ring(joy, r, Color("f0e8d081"), 1.6)

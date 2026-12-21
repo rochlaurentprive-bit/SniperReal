@@ -39,10 +39,10 @@ def portraits(folders):
             for actor in range(2) for pose in range(3)]
 
 
-def convoy(folders):
+def details(folders, prefix):
     if not folders:
         return []
-    return [[[encode(folder / f"truck-{zone}-{shot}.png") for folder in folders]
+    return [[[encode(folder / f"{prefix}-{zone}-{shot}.png") for folder in folders]
              for shot in range(3)] for zone in range(5)]
 
 
@@ -80,6 +80,7 @@ strong{font-size:clamp(20px,3vw,32px);display:block}p{color:#b5c3c2}#total{color
 <header><h1>Ligne de brume</h1><b>RAPPORT DE RENDU • ANDROID</b></header>
 <nav><select id="portrait" aria-label="Scène">
 <option value="">Mesures des cinq fronts</option>
+<option id="street" value="street">Villages • Cinq fronts</option>
 <option id="truck" value="truck">Camions • Cinq fronts</option>
 <option id="walk" value="walk">Patrouille • Ardennes</option>
 <optgroup id="poses" label="Provence"><option value="0">Officier • Portrait</option>
@@ -90,7 +91,7 @@ strong{font-size:clamp(20px,3vw,32px);display:block}p{color:#b5c3c2}#total{color
 <option value="5">Garde • Alerte</option></optgroup></select>
 <select id="region" aria-label="Front"><option>Normandie</option><option>Provence</option>
 <option>Vosges</option><option>Ardennes</option><option>Rhénanie</option></select>
-<select id="angle" aria-label="Caméra du convoi" hidden>
+<select id="angle" aria-label="Point de vue" hidden>
 <option>Vue générale</option><option>Cabine</option><option>Chargement</option></select>
 <select id="mode" aria-label="Cadrage"><option value="play">Vue libre</option><option value="zoom">Lunette ×10</option>
 <option value="eco">Mode Éco</option><option value="intro">Cinématique</option></select></nav>
@@ -111,6 +112,7 @@ avec Godot 4.7.2 et Mesa llvmpipe en 1 280 × 720. Les images sont compressées 
 const runs=DATA;
 const gallery=PORTRAITS;
 const trucks=CONVOY;
+const streets=VILLAGE;
 const frames=STEPS;
 const el = q=>document.querySelector(q);
 const fmt = n=>n.toLocaleString("fr-FR");
@@ -120,16 +122,23 @@ function update(){
  const walking=portrait==="walk";
  const close=!!portrait;
  el("#motion").hidden=!walking;
- const vehicle=portrait==="truck";
- el("#angle").hidden=!vehicle;
- el("#region").hidden=close && !vehicle;
+ const village=portrait==="street";
+ const detail=portrait==="truck" || village;
+ el("#angle").hidden=!detail;
+ el("#region").hidden=close && !detail;
  el("#mode").hidden=close;
- if(vehicle){
+ if(detail){
+   const angles=village?["Façade","Fenêtre","Pignon"]:["Vue générale","Cabine","Chargement"];
+   Array.from(el("#angle").options).forEach((e,i)=>e.textContent=angles[i]);
    const shot=el("#angle").selectedIndex;
-   const [a,b]=trucks[el("#region").selectedIndex][shot];
+   const [a,b]=(village?streets:trucks)[el("#region").selectedIndex][shot];
    el("#old").src=a; el("#new").src=b;
    el(".cards").innerHTML="";
-   el("#total").textContent=[
+   el("#total").textContent=village?[
+     "Même rue et même lumière. Faites glisser le curseur pour comparer les ouvertures, les gouttières et les portes.",
+     "Les six carreaux donnent sur une même pièce simulée. Dans les Ardennes, cherchez la lampe derrière les rideaux.",
+     "Les pignons suivent la pente du toit. Sur les côtés, les fenêtres reçoivent elles aussi des volets, des appuis et des ferrures."
+   ][shot]:[
      "Même caméra, éclairage du niveau et position du camion. Comparez la cabine, le galbe des ailes et le contact des roues avec le terrain.",
      "Observez les joints, les essuie-glaces, les rétroviseurs et les reflets du ciel. La lunette permet aussi de distinguer les ouïes du capot.",
      "Les arceaux tendent la bâche au-dessus de la caisse en bois. Les sangles cachent une partie de la toile et les attaches maintiennent le hayon."
@@ -170,10 +179,11 @@ el("#next").onclick=()=>{el("#time").stepUp();update()};
 el("#time").oninput=update;
 el("#walk").hidden=!frames.length;
 el("#poses").hidden=!gallery.length;
+el("#street").hidden=!streets.length;
 el("#truck").hidden=!trucks.length;
-el("#portrait").hidden=!gallery.length && !frames.length && !trucks.length;
+el("#portrait").hidden=!gallery.length && !frames.length && !trucks.length && !streets.length;
 el("#angle").onchange=update;
-el("#portrait").value=trucks.length?"truck":(gallery.length?"3":"");
+el("#portrait").value=streets.length?"street":trucks.length?"truck":(gallery.length?"3":"");
 el("#portrait").onchange=el("#region").onchange=el("#mode").onchange=update;
 update();
 </script></html>"""
@@ -184,13 +194,15 @@ if __name__ == "__main__":
     parser.add_argument("after", type=Path)
     parser.add_argument("report", type=Path)
     parser.add_argument("--portraits", nargs=2, type=Path, metavar=("OLD", "NEW"))
+    parser.add_argument("--villages", nargs=2, type=Path, metavar=("OLD", "NEW"))
     parser.add_argument("--convoy", nargs=2, type=Path, metavar=("OLD", "NEW"))
     parser.add_argument("--steps", nargs=2, type=Path, metavar=("OLD", "NEW"))
     parser.add_argument("--versions", nargs=2, default=["0.9.0", "0.10.0"], metavar=("OLD", "NEW"))
     args = parser.parse_args()
     runs = [read(args.before), read(args.after)]
     page = HTML.replace("PORTRAITS", json.dumps(portraits(args.portraits)))
-    page = page.replace("const trucks=CONVOY;", "const trucks=" + json.dumps(convoy(args.convoy)) + ";")
+    page = page.replace("const trucks=CONVOY;", "const trucks=" + json.dumps(details(args.convoy, "truck")) + ";")
+    page = page.replace("const streets=VILLAGE;", "const streets=" + json.dumps(details(args.villages, "street")) + ";")
     page = page.replace("const frames=STEPS;", "const frames=" + json.dumps(steps(args.steps)) + ";")
     for key, value in zip(("BEFORE_VERSION", "AFTER_VERSION"), args.versions):
         if not all(part.isdecimal() for part in value.split(".")):
