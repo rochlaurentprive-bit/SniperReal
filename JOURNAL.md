@@ -1,5 +1,28 @@
 # Journal de production
 
+## 0.3.0 • 21 décembre 2026
+
+### Fusil et animations en vue subjective
+
+Le modèle comporte une crosse profilée, une culasse mobile, une lunette à molettes graduées et une lentille teintée. Le reflet du verre est calculé par un shader. Le déplacement, la rotation de la caméra et le recul modifient la pose. L’arme rejoint progressivement l’axe de visée en 0,23 seconde. La reconnaissance commence lorsque le réticule de la lunette apparaît.
+
+La main droite quitte la poignée, accompagne le levier et revient en position. Après le tir, la douille tourne et retombe. Une demande de recharge pendant le cycle est mémorisée. Le joueur voit ensuite chaque cartouche passer de la réserve au magasin et entend les sons d’ouverture, d’insertion et de fermeture. Une cartouche demande 1,99 seconde, cinq demandent 4,71 secondes. Ces durées sont des choix de jeu.
+
+### Vérifications
+
+- Les tests sur les sources puis sur les ressources et scripts compilés extraits de l’APK valident les 25 missions, les 105 segments de trajet et les entrées simulées. Le contrôle indépendant des introductions couvre 1 150 positions de caméra.
+- Le test `check_weapon.gd` vérifie 96 cas de recharge en combinant six niveaux de magasin, quatre niveaux de réserve et quatre cadences simulées (10, 24, 30 et 60 images par seconde). Il contrôle aussi l’éjection unique, le suivi du levier par le gant, le blocage du double tir, la visée, la pause et la réinitialisation.
+- APK Android ARM64, version 3, API minimale 24 et cible 36. Signatures v2 et v3, alignement 16 Kio et continuité du certificat de test vérifiés.
+- Le film de la mission 1 a été enregistré dans Godot sous Linux. Le scénario automatisé valide le premier objectif et termine sur le trajet de repli avec cinq cartouches dans le magasin et 29 en réserve. Les vues tactiles de la mission 16 ont été rendues sous Linux avec les données extraites du paquet Android.
+
+### Coût du rendu
+
+Les pièces fixes de chaque ensemble mobile sont regroupées par matériau. Les maillages de vue subjective ne projettent plus d’ombres dans le décor. Sur les cinq vues de départ de `tools/survey.gd`, dans les mêmes conditions que la version 0.2.0, le nombre moyen d’appels de rendu passe de 832,2 à 621,2 (−25,4 %). Le nombre moyen de primitives passe de 352 879 à 350 055. Le test est effectué sur Mesa sous Linux et ne mesure pas la fluidité sur Android.
+
+### Limites et suite
+
+Les doigts sont préformés, la douille n’interagit pas avec le terrain et certaines poses peuvent se traverser. Les matériaux et le modèle sont des interprétations visuelles. La vidéo est stéréo. Aucune validation sur téléphone ou manette physique. La prochaine priorité est la perception des patrouilles, la recherche après une alerte et les possibilités d’infiltration.
+
 ## 0.2.0 • 21 décembre 2026
 
 ### Décors et éclairage

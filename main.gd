@@ -7,7 +7,12 @@ const SAVE = "user://campagne.cfg"
 var world
 var model
 var gun
-var bolt
+const Rifle = preload("res://rifle.gd")
+var ads = 0.
+var turn_delta = Vector2.ZERO
+var reload_pending = false
+var reload_total = 0.
+var inserted = 0
 var cam = Camera3D.new()
 var hud
 var music
@@ -97,7 +102,7 @@ func _ready():
 	hud = HUD.new()
 	hud.g = self
 	add_child(hud)
-	for n in ["shot", "bolt", "clip", "step", "thunder", "hit", "veille", "air"]:
+	for n in ["shot", "bolt", "lift", "seat", "latch", "step", "thunder", "hit", "veille", "air"]:
 		clips[n] = load("res://sound/" + n + ".ogg")
 	music = sound("veille", -13)
 	music.stream_paused = not music_on
@@ -161,6 +166,10 @@ func change(next):
 	steady = false
 	sprint = false
 	scope = false
+	ads = 0.
+	turn_delta = Vector2.ZERO
+	if next == "play":
+		cam.fov = 54.
 	if not OS.has_feature("mobile") and not replay and not testing:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next == "play" else Input.MOUSE_MODE_VISIBLE
 	if gun:
@@ -209,9 +218,8 @@ func setup():
 	quality()
 	flakes = world.snow(cam) if zone == 3 else null
 	model = Models.new(world)
-	var parts = model.rifle(cam)
-	gun = parts[0]
-	bolt = parts[1]
+	gun = Rifle.new(model)
+	cam.add_child(gun)
 	gun.visible = false
 	enemies.clear()
 	bags.clear()
@@ -290,6 +298,9 @@ func deploy():
 	mag = 5
 	reserve = 30
 	reload_time = 0
+	reload_pending = false
+	reload_total = 0.
+	gun.reset()
 	cool = 0
 	shots = 0
 	downs = 0
@@ -357,6 +368,7 @@ func objectives(dt):
 		"V":
 			if (
 				scope
+				and ads >= .74
 				and cam.is_position_in_frustum(target())
 				and clear_path(cam.position, target())
 			):
@@ -411,14 +423,59 @@ func reload_gun():
 		msg("Retournez au départ pour vous ravitailler")
 		return
 	scope = false
-	reload_time = 1.92
-	sound("clip", -7)
+	reload_pending = cool > 0.
+	if reload_pending:
+		return
+	inserted = 0
+	reload_total = Rifle.READY + Rifle.FEED * mini(5 - mag, reserve) + Rifle.SHUT
+	reload_time = reload_total
+
+
+func advance_weapon(dt):
+	if cool > 0.:
+		var before = Rifle.CYCLE - cool
+		cool = maxf(0., cool - dt)
+		if before < .37 and Rifle.CYCLE - cool >= .37:
+			sound("bolt", -4)
+		if cool == 0. and reload_pending:
+			reload_pending = false
+			reload_gun()
+	kick = maxf(0, kick - dt * 3.4)
+	if reload_time > 0.:
+		var before = reload_time
+		reload_time = maxf(0., reload_time - dt)
+		var t = reload_total - reload_time
+		if reload_total - before < .32 and t >= .32:
+			sound("lift", -8)
+		if t >= Rifle.READY + inserted * Rifle.FEED + Rifle.SEAT and reload_time > Rifle.SHUT:
+			inserted += 1
+			mag += 1
+			reserve -= 1
+			sound("seat", -7)
+		if before > .42 and reload_time <= .42:
+			sound("latch", -6)
+		if reload_time == 0.:
+			reload_total = 0.
+
+
+func present_weapon(dt, speed):
+	ads = move_toward(ads, 1. if scope else 0., dt / .23)
+	var blend = smoothstep(0., 1., ads)
+	cam.fov = (
+		lerpf(cam.fov, 54. / zoom if scope else 54., 1. - exp(-dt * 22.)) if ads > .74 else 54.
+	)
+	world.focus(smoothstep(0., 1., (54. - cam.fov) / 45.))
+	gun.visible = ads < .74
+	gun.follow(dt, turn_delta, speed)
+	turn_delta = Vector2.ZERO
+	gun.pose(clock, kick, blend, cool, reload_total - reload_time, reload_time, reload_total)
 
 
 func aim(delta):
 	if state != "play":
 		return
 	var scale_ = cam.fov / 54. * sensitivity
+	turn_delta += delta * scale_
 	yaw -= delta.x * scale_
 	pitch = clampf(pitch - delta.y * scale_, -1.32, 1.32)
 
@@ -431,7 +488,7 @@ func shoot():
 		return
 	mag -= 1
 	shots += 1
-	cool = 1.16
+	cool = Rifle.CYCLE
 	kick = 1
 	alarm = 8
 	sound("shot", -2)
@@ -581,7 +638,7 @@ func action(a):
 		"fire":
 			shoot()
 		"scope":
-			if reload_time <= 0:
+			if reload_time <= 0 and not reload_pending:
 				scope = not scope
 		"crouch":
 			crouch = not crouch
@@ -716,16 +773,7 @@ func _process(dt):
 	if amb <= 0:
 		amb = 9.7
 		sound("thunder", -8, pos + Vector3(48 * cos(clock), 0, -62))
-	if cool > .79 and cool - dt <= .79:
-		sound("bolt", -4)
-	cool = maxf(0, cool - dt)
-	kick = maxf(0, kick - dt * 3.4)
-	if reload_time > 0:
-		reload_time -= dt
-		if reload_time <= 0:
-			var n = mini(5 - mag, reserve)
-			reserve -= n
-			mag += n
+	advance_weapon(dt)
 	if reserve < 5 and pos.distance_to(spawn) < 4:
 		reserve = 30
 	var v = walk
@@ -745,7 +793,11 @@ func _process(dt):
 		)
 		aim(stick(2, 3) * dt * 2.35)
 		if not Input.get_connected_joypads().is_empty() and not touch:
-			scope = Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) > .37 and reload_time <= 0
+			scope = (
+				Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) > .37
+				and reload_time <= 0
+				and not reload_pending
+			)
 			var pressed = Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > .38
 			if pressed and not trig:
 				shoot()
@@ -772,17 +824,7 @@ func _process(dt):
 	cam.rotation = Vector3(
 		pitch + kick * kick * .054 + sin(clock * 2.5) * sway, yaw + sin(clock * 1.4) * sway, 0
 	)
-	cam.fov = lerpf(cam.fov, 54. / zoom if scope else 54., minf(1, dt * 16))
-	world.focus(smoothstep(0., 1., (54. - cam.fov) / 45.))
-	gun.visible = not scope and cam.fov > 41
-	var mag_move = sin(PI * maxf(0, reload_time) / 1.92)
-	gun.position = (
-		Vector3(.155, -.178, -.315)
-		+ Vector3(sin(clock * 1.9) * .003, -.093 * mag_move + sin(clock * 2.5) * .003, .064 * kick)
-	)
-	gun.rotation = Vector3(.061 + kick * .08 - mag_move * .4, .155, -.074 - mag_move * .56)
-	bolt.rotation.z = clampf(sin((.9 - cool) * 6.8), 0, 1) * 1.06 if cool > .3 else 0
-	bolt.position.z = -.032 + bolt.rotation.z * .095
+	present_weapon(dt, speed * moving)
 	enemy_step(dt)
 	if state == "play":
 		objectives(dt)
@@ -812,6 +854,27 @@ func director(dt):
 			change("menu")
 			setup()
 			deploy()
+		return
+	if mission == 0:
+		# Exercise the same scope, shot and one-round reload used by players.
+		walk = Vector2(0, -1) if demo > 4.62 and demo < 5.91 else Vector2.ZERO
+		scope = demo >= 6.05 and demo < 7.92
+		steady = scope
+		if scope and not took_shot:
+			var vec = target() - (pos + Vector3.UP * 1.65)
+			yaw = lerp_angle(yaw, atan2(-vec.x, -vec.z), dt * 4.)
+			pitch = lerpf(pitch, atan2(vec.y, Vector2(vec.x, vec.z).length()), dt * 4.)
+			if demo > 7.76:
+				action("fire")
+				took_shot = true
+		if demo > 9.27 and demo < 9.5 and reload_time == 0:
+			action("reload")
+		if demo > 11.38:
+			yaw = lerp_angle(yaw, .84, dt * 1.8)
+			walk = Vector2(0, -1)
+		if demo > 12.9:
+			print("FILM stage ", stage, " shots ", shots, " mag ", mag, " reserve ", reserve)
+			finish_recording()
 		return
 	if mission == 20:
 		# Record the scouting objective using the regular movement, zoom
@@ -879,6 +942,7 @@ func capture():
 			change("play")
 		if state_ == "scope":
 			scope = true
+			ads = 1.
 			cam.fov = 9
 		if state_ == "pause":
 			change("pause")
@@ -893,6 +957,7 @@ func capture():
 func check_campaign():
 	var failures = input_test()
 	print("INPUT ERRORS ", failures)
+	failures.append_array(preload("res://check_weapon.gd").run(self))
 	var grid
 	var paths = 0
 	for n in 25:
@@ -902,6 +967,7 @@ func check_campaign():
 			deploy()
 		change("play")
 		cam.fov = 9
+		ads = 1.
 		scope = true
 		if n % 5 == 0:
 			grid = test_grid()

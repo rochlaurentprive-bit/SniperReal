@@ -186,7 +186,7 @@ func scope_view():
 
 
 func play():
-	if g.scope:
+	if g.ads >= .74:
 		scope_view()
 	else:
 		for i in 4:
@@ -244,6 +244,9 @@ func play():
 		label(g.notify, c.x, h - 127, 23, GOLD, 1)
 	label("%02d" % g.mag, w - 145, h - 49, 42, WHITE, 2)
 	label("/    %02d" % g.reserve, w - 132, h - 51, 25, GOLD)
+	if g.reload_time > 0.:
+		draw_rect(Rect2(w - 165, h - 85, 100, 3), Color("202121"))
+		draw_rect(Rect2(w - 165, h - 85, 100 * (1. - g.reload_time / g.reload_total), 3), GOLD)
 	label("RECHARGE" if g.reload_time > 0 else "M1903   •   A4", w - 67, h - 96, 17, WHITE, 2)
 	draw_rect(Rect2(64, h - 64, 153, 6), Color("101819bb"))
 	draw_rect(Rect2(64, h - 64, 1.53 * g.hp, 6), WHITE)
