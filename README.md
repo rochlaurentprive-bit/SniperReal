@@ -1,6 +1,20 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.17.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.18.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Album de reconnaissance
+
+![Le garde quitte sa ronde en Normandie, le cadre doré indique que la photo est possible](docs/declic.jpg)
+
+Dans **Le clocher muet**, attirez un garde du premier poste avec un galet. Suivez-le à la lunette pendant qu’il inspecte le bruit. Quand les quatre coins dorés apparaissent, touchez **Photo**, appuyez sur **A** à la manette ou sur **P** au clavier. L’obturateur ne consomme aucune cartouche. Le bruitage est réservé au joueur.
+
+Chaque mission offre un cliché facultatif. En Provence, dans *Sous les oliviers*, il faut cadrer la caisse pendant les 5,2 secondes de descente. Dans les Vosges, photographiez la sacoche de *Un nom sur la liste* avant de la ramasser. D’autres sujets exigent de suivre une ronde, de trouver un récepteur allié, de cadrer une radio intacte ou d’observer un guetteur avant le premier contact.
+
+Ouvrez **Album** en pause ou dans la sélection de mission pour lire l’indice. Les flèches du haut changent de région. Les vignettes du bas sélectionnent une mission. Sur manette, utilisez haut et bas pour les régions, gauche et droite pour les missions. B referme l’album. Le choix de la mission en cours reste inchangé.
+
+![Le tirage de la première mission dans l’album de reconnaissance](docs/album.jpg)
+
+Le premier cliché valide de chaque mission révèle une note du réseau. Il est conservé même en cas d’échec de l’opération. Les 25 photos sont indépendantes des 50 distinctions et des records. Le jeu recadre sa propre image 3D et enregistre un JPEG monochrome de 480 × 360 dans son stockage privé. La progression reste locale. Supprimer les données de l’application efface aussi l’album.
 
 ## Le galet et la sentinelle
 
@@ -185,6 +199,8 @@ Associez la manette Bluetooth à Android avant de lancer le jeu. La croix direct
 | --- | --- | --- | --- |
 | Marcher et regarder | Sticks gauche et droit | Deux glissements indépendants | ZQSD ou WASD et souris |
 | Viser et tirer | Maintenir LT puis appuyer sur RT | Visée puis Tir | Clic droit puis gauche |
+| Photographier à la lunette | A | Photo | P |
+| Ouvrir l’album en pause ou en sélection | Select / Back | Album | P |
 | Changer de grossissement | Y | ×6 / ×10 | F |
 | Lancer un galet hors lunette | Maintenir RB et relâcher | Maintenir Galet, glisser et relâcher | Maintenir G et relâcher |
 | Retenir son souffle | Maintenir LB | Souffle | Maj |
@@ -254,7 +270,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.17.0.apk --previous build/0.16.0.apk
+python3 tools/check_apk.py build/0.18.0.apk --previous build/0.17.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -262,6 +278,36 @@ godot --headless --script tools/check_convoy.gd -- exercise 0 touch
 godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
+```
+
+### Reproduire l’album et les deux missions filmées en 0.18.0
+
+Ces essais utilisent Godot 4.7.2 sur ordinateur avec un affichage OpenGL, les ressources extraites du paquet signé, FFmpeg, Python 3.10 ou plus récent, NumPy, SciPy et Pillow. Le contrôle des 25 photos place la caméra près des sujets. Les prises de Normandie et de Provence partent du déploiement normal et utilisent les événements tactiles du jeu. Le suivi automatique de la cible appartient uniquement aux pilotes de test.
+
+```sh
+out="$PWD/build/0.18.0"
+mkdir -p "$out/photos" "$out/ui" "$out/largages" "$out/route" "$out/colis"
+unzip -qo "$out.apk" 'assets/*' -d "$out"
+(cd "$out/assets" && zip -q -0 -r "$out/pack.zip" .)
+CAPTURE_DIR="$out/photos" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/check_album.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/ui" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/check_roll_ui.gd" -- exercise 5 touch
+CAPTURE_DIR="$out/largages" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/check_air_photos.gd" -- exercise 3 touch
+python3 tools/handbook.py "$out/Carnet.html" --prints "$out/photos"
+CAPTURE_DIR="$out/route" godot --fixed-fps 24 --write-movie "$out/route/play.avi" --main-pack "$out/pack.zip" --script "$PWD/tools/photo_take.gd" -- exercise 0 touch trace
+CAPTURE_DIR="$out/colis" godot --fixed-fps 24 --write-movie "$out/colis/play.avi" --main-pack "$out/pack.zip" --script "$PWD/tools/air_photo.gd" -- exercise 5 touch trace
+python3 tools/cut_window.py "$out/route" "$out/Reconnaissance.mp4" --diversion
+python3 tools/cut_window.py "$out/colis" "$out/Le-largage.mp4" --airdrop
+python3 tools/check_photo_films.py "$out/route" "$out/colis" "$out/Reconnaissance.mp4" "$out/Le-largage.mp4"
+```
+
+Pour vérifier sous Linux qu’un tirage survit au redémarrage, utiliser un répertoire neuf. Le premier processus déclenche l’obturateur. Le second relit le cliché et capture la page de l’album. Le pilote vérifie que le dossier de données est isolé avant d’écrire.
+
+```sh
+essai=$(mktemp -d)
+mkdir -p "$essai/data"
+for etape in expose restore; do
+    XDG_DATA_HOME="$essai/data" CAPTURE_DIR="$essai" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/air_photo.gd" -- "$etape" 5 touch proof
+done
 ```
 
 ### Reproduire la diversion et ses deux films en 0.17.0
@@ -504,4 +550,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.17.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.18.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

@@ -92,7 +92,17 @@ func _draw():
 	c = Vector2(w, h) * .5
 	grain.size = Vector2(w, h)
 	grain.material.set_shader_parameter("hurt", maxf(0, g.pain * 1.6))
+	if g.album.exposing:
+		var box = Rect2(g.album.crop(Vector2(w, h)))
+		draw_rect(Rect2(0, 0, w, box.position.y), INK)
+		draw_rect(Rect2(0, box.end.y, w, h - box.end.y), INK)
+		draw_rect(Rect2(0, 0, box.position.x, h), INK)
+		draw_rect(Rect2(box.end.x, 0, w - box.end.x, h), INK)
+		return
 	buttons.clear()
+	if g.album.page >= 0:
+		album_view()
+		return
 	if g.controls.editing:
 		controls_panel()
 		return
@@ -148,6 +158,14 @@ func menu():
 	button("eco", "ÉCO   " + ("OUI" if g.economy else "NON"), w - 224, 104, 165, 48)
 	button("sens", "VISÉE   %d %%" % roundi(100 * g.sensitivity), w - 224, 163, 165, 48)
 	button("controls", "COMMANDES" if g.touch else "X   COMMANDES", w - 256, 222, 197, 56)
+	button(
+		"album",
+		("ALBUM" if g.touch else "P / SELECT    ALBUM") + "     %02d / 25" % g.album.prints.size(),
+		w - 435,
+		h - 390,
+		376,
+		55
+	)
 	record_panel(w - 435, h - 312, false)
 	label("%02d   /   25    MISSIONS RÉUSSIES" % g.cleared.size(), w - 60, h - 53, 21, WHITE, 2)
 
@@ -378,6 +396,7 @@ func play():
 
 	if g.ads < .74:
 		objective()
+	photo_overlay()
 
 
 func joystick_position():
@@ -521,6 +540,10 @@ func mobile():
 	)
 	var aux = Vector2(edge + side * 150, h - 393)
 	if g.scope:
+		if not g.album.prints.has(g.mission):
+			control_disc(
+				"photo", Vector2(edge + side * 282, h - 393), 36. * scale_, "PHOTO", g.album.ready
+			)
 		control_disc("hold", aux, 42. * scale_, "SOUFFLE", g.steady)
 		control_disc("zoom", Vector2(edge + side * (w - 251), h - 351), 39. * scale_, "ZOOM", false)
 	else:
@@ -554,6 +577,11 @@ func control_disc(key, p, r, caption, active):
 	draw_set_transform(p, 0., Vector2.ONE * s)
 	var zero = Vector2.ZERO
 	match key:
+		"photo":
+			draw_rect(Rect2(-21, -13, 42, 28), ink, false, 2.5)
+			draw_rect(Rect2(-10, -19, 20, 6), ink)
+			ring(zero, 9, ink, 2.5)
+			draw_circle(Vector2(15, -7), 2, ink)
 		"fire", "scope":
 			ring(zero, 16. if key == "scope" else 13., ink, 2.)
 			for j in 4:
@@ -742,6 +770,7 @@ func overlay():
 		if w >= 1230:
 			record_panel(29, 402, true)
 		map_view()
+		button("album", "ALBUM" if g.touch else "P / SELECT    ALBUM", 29, 42, 225, 56)
 		button("controls", "COMMANDES" if g.touch else "RB   COMMANDES", w - 269, 42, 212, 56)
 		label(
 			(
@@ -805,3 +834,144 @@ func map_view():
 	draw_circle(point, 2, GOLD)
 	label("N", base.x, base.y - 98, 17, WHITE, 1)
 	label("OBJECTIF     %d m" % g.pos.distance_to(g.target()), base.x, base.y + 111, 17, GOLD, 1)
+
+
+func photo_overlay():
+	var roll = g.album
+	if roll.shown > 0:
+		var x = w - 279.
+		var y = 112. + 60. * pow(maxf(0., 1. - roll.shown * 3.), 2.)
+		draw_rect(Rect2(x - 8, y - 8, 224, 200), WHITE)
+		draw_texture_rect(roll.prints[g.mission], Rect2(x, y, 208, 156), false)
+		draw_string(
+			bold,
+			Vector2(x + 6, y + 181),
+			"ÉCHEC SAUVEGARDE" if roll.failed else "CLICHÉ   %02d     /     25" % (g.mission + 1),
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			18,
+			INK
+		)
+		if roll.flash > 0.:
+			draw_rect(Rect2(0, 0, w, h), Color(1., .95, .85, roll.flash * 2.4))
+	elif g.scope and g.ads >= .99 and not roll.prints.has(g.mission):
+		var what = roll.TITLES[roll.FRAMES[g.mission][0]]
+		var tint = GOLD if roll.ready else WHITE
+		draw_rect(Rect2(24, 169, 272, 73), PANEL)
+		draw_rect(Rect2(24, 169, 3, 73), tint)
+		label(what.to_upper(), 43, 197, 19, tint)
+		var key = "PHOTO" if g.touch else "P / A"
+		label(key + "    " + ("Déclencher" if roll.ready else roll.hint), 43, 225, 17, tint)
+		if roll.ready:
+			for k in 4:
+				var a = Vector2.RIGHT.rotated(k * PI / 2.)
+				var b = a.orthogonal()
+				var corner = roll.point + (a + b) * 63
+				line(corner, corner - a * 15, GOLD, 2)
+				line(corner, corner - b * 15, GOLD, 2)
+
+
+func album_view():
+	var roll = g.album
+	var idx = roll.page
+	var front = int(idx / 5)
+	var data = roll.FRAMES[idx]
+	var done = roll.prints.has(idx)
+	var left = c.x - 583.
+	var top = c.y - 360.
+	var x = left + 644.
+	var paper = Color("eee7d4")
+	var muted = Color("9aafad")
+	draw_rect(Rect2(0, 0, w, h), Color("091115f8"))
+	draw_texture_rect(preload("res://art/insigne.svg"), Rect2(left, top + 32, 45, 45), false)
+	label("A L B U M    /    R E C O N N A I S S A N C E", left + 62, top + 62, 21, GOLD)
+	label("%02d   /   25    CLICHÉS" % roll.prints.size(), left + 602, top + 62, 20, WHITE, 2)
+	button("west", "‹", x, top + 26, 56, 55)
+	button("east", "›", x + 264, top + 26, 56, 55)
+	label(Campaign.REGIONS[front].to_upper(), x + 160, top + 62, 24, WHITE, 1)
+	button("back", "RETOUR" if g.touch else "B    RETOUR", x + 350, top + 26, 172, 55, true)
+	var frame = Rect2(left + 12, top + 118, 576, 432)
+	draw_rect(frame.grow(12.), paper if done else Color("223134"))
+	if done:
+		draw_texture_rect(roll.prints[idx], frame, false)
+	else:
+		draw_rect(frame, Color("0d171b"))
+		for j in 15:
+			for y in [frame.position.y + 12, frame.end.y - 26]:
+				draw_rect(Rect2(frame.position.x + 12 + 38 * j, y, 19, 14), Color("263638"))
+		ring(frame.get_center(), 76, Color("405353"), 1.5)
+		for j in 6:
+			var dir = Vector2.UP.rotated(j * TAU / 6)
+			line(
+				frame.get_center() + dir * 76,
+				frame.get_center() + dir.rotated(1.2) * 44,
+				Color("405353")
+			)
+		label("%02d" % (idx + 1), left + 300, top + 350, 44, muted, 1)
+		label("CLICHÉ À OBTENIR", left + 300, top + 468, 21, muted, 1)
+	label("N° %02d     /     %s" % [idx + 1, Campaign.DATES[front]], x, top + 136, 20, GOLD)
+	label(data[1], x, top + 195, 44)
+	label(Campaign.NAMES[idx].to_upper(), x, top + 233, 19, muted)
+	draw_rect(Rect2(x, top + 259, 522, 1), Color("415356"))
+	label(roll.TITLES[data[0]].to_upper(), x, top + 305, 23, GOLD)
+	draw_multiline_string(
+		plain,
+		Vector2(x, top + 347),
+		data[2] if done else roll.HINTS[data[0]],
+		HORIZONTAL_ALIGNMENT_LEFT,
+		505,
+		21,
+		4,
+		WHITE
+	)
+	draw_rect(Rect2(x, top + 470, 522, 92), Color("1a282b"))
+	label(
+		(
+			("ÉPREUVE EN MÉMOIRE" if roll.unsaved.has(idx) else "ÉPREUVE CLASSÉE")
+			if done
+			else "PRISE DE VUE"
+		),
+		x + 20,
+		top + 504,
+		19,
+		GOLD
+	)
+	label(
+		(
+			("Photo du terrain    /    " + Campaign.REGIONS[front])
+			if done
+			else (
+				"Lunette    •    PHOTO"
+				if g.touch
+				else "Lunette    •    P au clavier ou A à la manette"
+			)
+		),
+		x + 20,
+		top + 539,
+		21,
+		WHITE
+	)
+	button("prev", "‹", left, top + 591, 66, 98)
+	button("next", "›", left + 1100, top + 591, 66, 98)
+	for j in 5:
+		var index = front * 5 + j
+		var slot = Rect2(left + 87 + 202 * j, top + 591, 184, 98)
+		draw_rect(slot, Color("1a282b"))
+		if roll.prints.has(index):
+			draw_texture_rect(
+				roll.prints[index], Rect2(slot.position + Vector2(4, 4), Vector2(120, 90)), false
+			)
+		else:
+			draw_rect(Rect2(slot.position + Vector2(4, 4), Vector2(120, 90)), Color("101c20"))
+			label("—", slot.position.x + 64, top + 648, 24, muted, 1)
+		label(
+			"%02d" % (index + 1),
+			slot.position.x + 154,
+			top + 649,
+			23,
+			GOLD if idx == index else WHITE,
+			1
+		)
+		if index == idx:
+			draw_rect(slot.grow(2), GOLD, false, 3)
+		buttons["print_%d" % j] = slot

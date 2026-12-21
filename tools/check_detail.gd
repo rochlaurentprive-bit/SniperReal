@@ -24,17 +24,20 @@ func inspect(g):
 	expect(g.enemies[2].body.get_child(0).mesh == near_torso, "shared patrol")
 	expect(g.enemies[0].body.get_child(0).mesh != near_torso, "different officer")
 	expect(g.radios[3].get_child(0).mesh == near_radio, "shared radio")
-	expect(models.library.size() == 3, "three templates")
+	expect(models.library.size() == 4, "four templates")
+	expect(g.bags[0].get_child(0).mesh == g.bags[4].get_child(0).mesh, "shared satchel")
 	for kind in models.library:
 		var parts = models.library[kind]
 		for part in parts:
 			var full = part[1][0]
 			var far_mesh = part[1][1]
 			var expected = (
-				full.get_surface_count() > 1 if kind == "radio" else full.get_surface_count() == 1
+				full.get_surface_count() > 1
+				if kind in ["radio", "satchel"]
+				else full.get_surface_count() == 1
 			)
 			expect(expected and far_mesh.get_surface_count() == 1, "surfaces")
-			if kind != "radio":
+			if kind not in ["radio", "satchel"]:
 				for mesh in [full, far_mesh]:
 					var data = mesh.surface_get_arrays(0)
 					var joints = {}
@@ -168,7 +171,7 @@ func run():
 			g.mission = zone * 5 + i
 			g.setup()
 			g.model.actors.detail(g.cam)
-			var expected = 21 if is_instance_valid(g.receiver) else 20
+			var expected = 26 if is_instance_valid(g.receiver) else 25
 			expect(g.model.actors.actors.size() == expected, ["receiver", g.mission])
 	print("DETAIL ", checks, " failures ", errors)
 	if errors.is_empty():

@@ -21,7 +21,11 @@ def level(path, filters="anull"):
 
 
 def pebble_offset(path, track, frame, pitch):
-    """Locate the unique gravel attack in either mix, in samples at 48 kHz."""
+    return cue_offset(path, track, frame, pitch, "gravel")
+
+
+def cue_offset(path, track, frame, pitch, key):
+    """Locate a known, short attack in either mix, in samples at 48 kHz."""
     from scipy.signal import correlate
 
     def mono(sound, index):
@@ -31,7 +35,7 @@ def pebble_offset(path, track, frame, pitch):
         ])
         return np.frombuffer(buf, dtype="<f4")
 
-    original = mono(Path(__file__).resolve().parents[1] / "sound/gravel.ogg", 0)
+    original = mono(Path(__file__).resolve().parents[1] / "sound" / f"{key}.ogg", 0)
     cue = np.interp(np.arange(3200) * pitch, np.arange(len(original)), original)
     origin = frame * 2000
     signal = mono(path, track)[origin - 3600:origin + 6800]
@@ -47,7 +51,17 @@ def cue_delay(stereo, trace):
         return 0
     seen = set()
     marks = []
-    for frame, _, _, sources in map(json.loads, trace.read_text().splitlines()):
+    rows = list(map(json.loads, trace.read_text().splitlines()))
+    # A positional impact can arrive later than a local sound in the engine.
+    # Prefer the non-spatial shutter over a distant gravel hit in a photo take.
+    for frame, _, _, sources in rows:
+        shutter = next((s for s in sources if s[1] == "shutter"), None)
+        if shutter is not None and frame >= 2:
+            shift, confidence = cue_offset(stereo, 0, frame, shutter[3], "shutter")
+            if confidence > .25 and abs(shift) <= 2304:
+                return round(-shift / 48)
+            break
+    for frame, _, _, sources in rows:
         starts = {s[1] for s in sources if s[0] not in seen}
         seen.update(s[0] for s in sources)
         if "gravel" in starts and frame >= 2:

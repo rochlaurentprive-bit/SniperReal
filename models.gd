@@ -52,3 +52,9 @@ func soldier(p, officer):
 
 func radio(p):
 	return actors.build(group(w, p), "radio", field.build)
+
+
+func satchel(p):
+	return actors.build(
+		group(w, p), "satchel", func(): return preload("res://satchel.gd").new(self).build()
+	)

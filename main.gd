@@ -16,6 +16,7 @@ var reload_pending = false
 var reload_total = 0.
 var inserted = 0
 var cam = Camera3D.new()
+var album = preload("res://archive.gd").new()
 var hud
 var lure = preload("res://diversion.gd").new()
 var audio = preload("res://soundscape.gd").new()
@@ -117,10 +118,13 @@ func _ready():
 	Input.joy_connection_changed.connect(controller)
 	if not Input.get_connected_joypads().is_empty():
 		pad = Input.get_connected_joypads()[0]
+	if not exercise and not replay and not testing and not "stills" in args:
+		album.load_roll()
 	hud = HUD.new()
 	hud.g = self
 	add_child(hud)
 	for n in [
+		"shutter",
 		"swing",
 		"gravel",
 		"clack",
@@ -235,6 +239,7 @@ func save():
 
 
 func change(next):
+	album.reset()
 	if state == "intro":
 		if next == "play":
 			cinema.sample(self, Cinema.DURATION)
@@ -285,6 +290,7 @@ func quality():
 
 
 func setup():
+	album.reset()
 	lure.reset()
 	if model:
 		model.field.reset()
@@ -337,11 +343,7 @@ func setup():
 		var b = World.SITES[i]
 		var point = world.floor_at(b + Vector3(2.64, 0, 3))
 		radios[i] = model.radio(point)
-		var bag = model.group(world, world.floor_at(b + Vector3(-2.2, 0, -5)))
-		world.box(bag, Vector3.UP * .285, Vector3(.74, .52, .33), model.walnut)
-		for a in [-1, 1]:
-			world.box(bag, Vector3(a * .235, .28, 0), Vector3(.064, .55, .37), model.rubber)
-		bags[i] = bag
+		bags[i] = model.satchel(world.floor_at(b + Vector3(-2.2, 0, -5)))
 		for j in 3:
 			var start = world.floor_at(
 				b + [Vector3(0, 0, 7), Vector3(-2, 0, 14), Vector3(3.1, 0, -9)][j]
@@ -724,6 +726,17 @@ func shoot():
 
 
 func action(a):
+	if album.page >= 0:
+		album.browse(a)
+		hud.buttons.clear()
+		return
+	if a == "album" and state in ["menu", "pause"] and not controls.editing:
+		album.page = mission
+		hud.buttons.clear()
+		return
+	if a == "photo" and state == "play":
+		album.pending = true
+		return
 	if a == "controls" or (controls.editing and a == "back"):
 		controls.editing = not controls.editing
 		hud.buttons.clear()
@@ -835,6 +848,24 @@ func _input(e):
 			hud.tap(e.position)
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_P:
+			action("photo" if state == "play" else "album")
+			return
+		if album.page >= 0:
+			action(
+				(
+					{
+						KEY_LEFT: "prev",
+						KEY_RIGHT: "next",
+						KEY_UP: "west",
+						KEY_DOWN: "east",
+						KEY_ESCAPE: "back",
+						KEY_ENTER: "back"
+					}
+					. get(e.keycode, "")
+				)
+			)
+			return
 		if state in ["pause", "menu"] and e.keycode == KEY_K:
 			action("controls")
 			return
@@ -857,6 +888,26 @@ func _input(e):
 		if e.keycode in binding:
 			action(binding[e.keycode])
 	elif e is InputEventJoypadButton and e.pressed:
+		if album.page >= 0:
+			action(
+				(
+					{
+						JOY_BUTTON_DPAD_LEFT: "prev",
+						JOY_BUTTON_DPAD_RIGHT: "next",
+						JOY_BUTTON_DPAD_UP: "west",
+						JOY_BUTTON_DPAD_DOWN: "east",
+						JOY_BUTTON_B: "back",
+						JOY_BUTTON_A: "back",
+						JOY_BUTTON_BACK: "back",
+						JOY_BUTTON_START: "back"
+					}
+					. get(e.button_index, "")
+				)
+			)
+			return
+		if e.button_index == JOY_BUTTON_BACK and state in ["pause", "menu"]:
+			action("album")
+			return
 		var binding = {
 			JOY_BUTTON_A: "accept",
 			JOY_BUTTON_B: "back",
@@ -870,6 +921,7 @@ func _input(e):
 		if state == "play":
 			binding = {
 				JOY_BUTTON_START: "back",
+				JOY_BUTTON_A: "photo",
 				JOY_BUTTON_X: "reload",
 				JOY_BUTTON_B: "crouch",
 				JOY_BUTTON_Y: "zoom",
@@ -997,6 +1049,7 @@ func tick(dt):
 		record.wounded = true
 	if state == "play":
 		objectives(dt)
+		album.tick(self, dt)
 
 
 func finish_recording(exit_code = 0):

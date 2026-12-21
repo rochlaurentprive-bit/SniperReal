@@ -1,5 +1,32 @@
 # Journal de production
 
+## 0.18.0 • 21 décembre 2026
+
+### Un cliché à rapporter par mission
+
+![Photographier le garde en diversion depuis la route du clocher](docs/declic.jpg)
+
+Dans *Le clocher muet*, le garde qui enquête sur le bruit d’un galet devient le sujet de la première photo. Il faut le cadrer avant la fin de sa recherche. Dans *Sous les oliviers*, la fenêtre se referme dès que la caisse touche le sol. Les autres sujets comprennent les rondes en mouvement, les observateurs avant le premier contact, les récepteurs alliés, les radios intactes et les sacoches encore sur place. Sept types de sujets se répartissent entre les cinq régions. Chaque mission a son indice et son récit à découvrir.
+
+La lunette vérifie l’état de la cible, sa distance, le centrage et la visibilité. Les gardes au premier plan peuvent cacher un sujet. Les obstacles utilisent les volumes de jeu et le relief. Les végétaux et certains petits éléments décoratifs peuvent encore masquer une partie de l’image. L’état Repéré bloque le déclenchement. Le joueur conserve ses munitions.
+
+L’album présente le premier tirage valide de chaque mission. Une image sans interface est prélevée au rendu, recadrée au format 4/3, corrigée en luminosité d’après une mesure sur 32 × 24 points et développée en noir et blanc. Chaque tirage occupe un fichier JPEG privé de 480 × 360. La sauvegarde des missions et des distinctions reste indépendante. Un changement d’état annule une prise en cours. Une erreur de stockage laisse le tirage en mémoire pour la session.
+
+![Le premier tirage et la note du guetteur](docs/album.jpg)
+
+Les sacoches ont désormais des bords arrondis, un rabat cousu, deux boucles, des rivets, une poignée et un porte-étiquette. Les cinq exemplaires de chaque carte partagent deux maillages. Les [20 cadrages comparés](docs/rendu-0.18.0.csv) passent de 4 615 à 4 616 appels de dessin, avec 2,0 % de primitives en plus. Le coût à la lunette augmente de 6,7 % en appels et de 2,8 % en primitives. Les nombres proviennent du moteur sur ordinateur. Le temps de lecture de l’image lors du déclenchement reste à mesurer sur mobile.
+
+### Contrôles et prises de jeu
+
+- 331 vérifications de l’album sur les sources puis sur les ressources de l’APK. Les 25 vues de contrôle sont réalisées avec une caméra placée près des sujets. Le carnet HTML contient les 25 objectifs et peut embarquer les 25 exemples. Le changement de mission, la détection, les obstacles, la perte du sujet et les tentatives en double sont contrôlés.
+- Relecture de la photo de Provence par un second processus avec les données isolées du premier. Vérification de la prise interrompue et de la reprise sur trois formats. Les 36 dispositions tactiles et les 5 670 positions de marqueurs passent les contrôles. Les boutons de manette sont simulés.
+- Campagne sur les sources puis sur les scripts extraits du paquet. Les 25 scénarios automatisés aboutissent, avec 50 distinctions, 120 segments et 255 échantillons de chute. Les contrôles couvrent également 150 lancers de galet, 96 recharges, 50 trajets de patrouille et 12 025 positions de caméra.
+- Normandie, 18 secondes. Le pilote envoie 190 événements tactiles, parcourt 13,67 m, détourne la patrouille, déclenche et ouvre l’album. Provence, 9 secondes. Les 140 événements suivent le colis en vol puis font avancer le joueur accroupi. Aucun tir ni contact confirmé sur les deux extraits. Ce sont des débuts de mission.
+- Android ARM64, code 18, API minimale 24 et cible 36. Paquet de test signé en v2 et v3 avec le même certificat que la 0.17.0. Alignements ZIP et ELF vérifiés. Aucune permission demandée. Les ressources ont été exécutées dans Godot 4.7.2 sur Linux. L’installation et les performances sur téléphone ainsi que le comportement d’une manette physique restent à vérifier.
+
+- Les mêmes gestes tactiles sont rejoués aux cinq largages, missions 04, 06, 14, 19 et 24. Sur 700 événements, cinq photos acceptées sans tir ni détection. La visée est pilotée par le script de test.
+- Films de 432 et 216 images à 24 images/s. Les 24 témoins comparés après encodage restent à moins de 0,76 niveau sur 255 d’écart moyen en luminance. Le recalage initial sur le bruit du galet avançait le déclic de 49 ms en Normandie. Le mixage privilégie désormais le son local de l’obturateur. Son décalage maximal mesuré est de 0,25 ms sur les quatre pistes. Les bruits distants peuvent conserver un retard sur la stéréo du moteur. La version 5.1 est calculée hors ligne à partir des événements audio du jeu.
+
 ## 0.17.0 • 21 décembre 2026
 
 ### Le galet et la sentinelle

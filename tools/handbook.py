@@ -1,15 +1,27 @@
 """Build a self-contained French operations index from the shipped campaign data."""
+import argparse
 import base64
 import json
 from pathlib import Path
-import sys
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("output", nargs="?", type=Path, default=Path("build/Carnet.html"))
+parser.add_argument("--prints", type=Path, help="Output directory from check_album.gd")
+args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 source = (root / "campaign.gd").read_text() + (root / "service_record.gd").read_text()
+source += (root / "archive.gd").read_text()
 data = {}
-for name in ["REGIONS", "DATES", "NAMES", "ORDERS", "ROUTES", "BRIEF", "TASKS"]:
+for name in ["REGIONS", "DATES", "NAMES", "ORDERS", "ROUTES", "BRIEF", "TASKS", "FRAMES", "HINTS", "TITLES"]:
     value = source.split("const " + name + " = ", 1)[1]
     data[name] = json.JSONDecoder().raw_decode(value)[0]
+data["PRINTS"] = []
+if args.prints:
+    for index in range(1, 26):
+        buf = (args.prints / f"test-{index:02}.jpg").read_bytes()
+        if not buf.startswith(b"\xff\xd8") or not buf.endswith(b"\xff\xd9"):
+            raise ValueError(f"Tirage invalide pour la mission {index}")
+        data["PRINTS"].append(base64.b64encode(buf).decode())
 art = base64.b64encode((root / "docs/largage.jpg").read_bytes()).decode()
 html = """<!doctype html><html lang="fr">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -27,19 +39,27 @@ article{padding:22px;background:#192326;border-top:3px solid #eac487}p{color:#cf
 ol{padding:0;list-style:none;counter-reset:step}li{padding:9px 0;border-top:1px solid #ffffff26;counter-increment:step}
 li:before{content:counter(step,decimal-leading-zero);margin-right:12px;color:#efc889;font:14px monospace}
 em{font-style:normal;display:block;margin-left:28px;color:#afc8ca;font-size:14px}
+details{margin-top:18px;padding:13px 18px;background:#10191c;border-left:2px solid #eac487}
+summary{cursor:pointer;color:#efc889;font-weight:600}
+figure{margin:16px auto 0;max-width:480px}
+figure img{display:block;width:100%;height:auto;border:9px solid #e8deca}
+figcaption{font-size:14px;color:#bbcdca;margin:14px 0}
 footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 @media(max-width:700px){main{display:block}header{padding:20px 8px;min-height:165px}aside{display:grid;grid-template-columns:repeat(5,1fr);margin-bottom:12px}aside button{min-height:46px;text-align:center}aside span{margin:0}aside strong{display:none}button{padding:8px 10px;font-size:14px}article{padding:16px}}
 </style>
 <header><small>LIGNE DE BRUME　/　1944–45</small><h1>Carnet des opérations</h1></header>
 <nav aria-label="Régions"></nav>
 <main><aside aria-label="Missions"></aside>
-<article aria-live="polite"><small id="date"></small><h2></h2><p id="brief"></p><ol></ol><b>DISTINCTIONS FACULTATIVES</b><p id="bonus"></p></article></main>
-<footer>25 missions · 50 distinctions · Version 0.17.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+<article aria-live="polite"><small id="date"></small><h2></h2><p id="brief"></p><ol></ol><b>DISTINCTIONS FACULTATIVES</b><p id="bonus"></p><b>ALBUM DE RECONNAISSANCE</b><p id="photo"></p><em>Cadrez à la lunette, à plus de 4 m. Lorsque les coins dorés apparaissent, utilisez Photo, A sur la manette ou P au clavier. Ouvrez l’album en pause ou depuis le menu.</em>
+<details hidden><summary>Voir un exemple de cadrage</summary>
+<figure><img alt="" width="480" height="360"><figcaption>Vue de test du moteur avec une caméra placée pour vérifier ce sujet. Le tirage dans le jeu dépend de votre position et du moment choisi.</figcaption></figure>
+</details></article></main>
+<footer>25 missions · 50 distinctions · 25 clichés · Version 0.18.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
-const {REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS}=DATASET;
+const {REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');
 const hint={A:"Attendre l’atterrissage puis s’approcher de la caisse pour porter la réserve à 35.",H:"Rester 3,4 secondes près du récepteur à bande jaune, sans obstacle entre lui et vous.",X:"Rester 4 secondes au point de repli sans soupçon ni contact visuel.",V:"Maintenir le poste dans la lunette pendant 1,3 seconde."};
-let selected=5;
+let selected=0;
 function render(i){
  const z=Math.floor(i/5);selected=i;
  one('#date').textContent=REGIONS[z].toUpperCase()+'　/　'+DATES[z];
@@ -48,6 +68,14 @@ function render(i){
  const li=document.createElement('li');li.textContent=ORDERS[code[0]];
  if(hint[code[0]]){let e=document.createElement('em');e.textContent=hint[code[0]];li.append(e)}return li}));
  const [task,value]=TASKS[i];
+ const [kind,name]=FRAMES[i];
+ if(PRINTS.length){
+   const details=one('details'),print=one('figure img');
+   details.hidden=false;details.open=false;
+   print.src='data:image/jpeg;base64,'+PRINTS[i];
+   print.alt='Mission '+pad(i+1)+' · '+TITLES[kind];
+ }
+ one('#photo').textContent=name+'　/　'+TITLES[kind]+'. '+HINTS[kind];
  one('#bonus').textContent='Aucune blessure　·　'+({shots:value===1?'Un seul tir maximum':value+' tirs maximum',quiet:'Aucune détection',hits:'Aucun tir manqué',time:'Finir en '+pad(Math.floor(value/60))+':'+pad(value%60)+' ou moins'})[task];
  document.querySelectorAll('nav button').forEach((el,j)=>el.setAttribute('aria-pressed',String(j===z)));
  document.querySelectorAll('aside button').forEach((el,j)=>{let id=z*5+j;
@@ -60,6 +88,6 @@ REGIONS.forEach((r,z)=>{
  mission.onclick=()=>render(Math.floor(selected/5)*5+z);one('aside').append(mission)
 });render(selected);
 </script></html>"""
-out = Path(sys.argv[1] if len(sys.argv) > 1 else "build/Carnet.html")
+out = args.output
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(html.replace("ARTWORK", art).replace("DATASET", json.dumps(data, ensure_ascii=False)))

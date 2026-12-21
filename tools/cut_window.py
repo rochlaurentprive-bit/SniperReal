@@ -7,9 +7,11 @@ import film_surround
 from film_levels import mix
 
 
-def encode(folder, output, picture, bolt=False, diversion=False, patrol=False):
+def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False):
     trace = folder / "sound.jsonl"
     duration, mission = (10, "01") if bolt else (9, "16")
+    if airdrop:
+        duration, mission = 9, "06"
     if diversion or patrol:
         duration, mission = (18 if diversion else 9), "01"
     if len(trace.read_text().splitlines()) != duration * 24:
@@ -38,8 +40,9 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--picture", type=Path, help="Already encoded picture with fade")
     take = parser.add_mutually_exclusive_group()
+    take.add_argument("--airdrop", action="store_true", help="9-second photo run in Provence")
     take.add_argument("--diversion", action="store_true", help="18-second stealth run")
     take.add_argument("--patrol", action="store_true", help="9-second patrol tracking shot")
     take.add_argument("--bolt", action="store_true", help="10-second take from mission 01")
     args = parser.parse_args()
-    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol)
+    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop)
