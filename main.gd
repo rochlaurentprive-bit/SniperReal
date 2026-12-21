@@ -9,6 +9,7 @@ var model
 var gun
 const Cinema = preload("res://cinema.gd")
 var cinema = Cinema.new()
+var ending = preload("res://epilogue.gd").new()
 const Rifle = preload("res://rifle.gd")
 var ads = 0.
 var turn_delta = Vector2.ZERO
@@ -124,6 +125,7 @@ func _ready():
 	hud.g = self
 	add_child(hud)
 	for n in [
+		"passage",
 		"shutter",
 		"swing",
 		"gravel",
@@ -239,6 +241,7 @@ func save():
 
 
 func change(next):
+	ending.clear()
 	album.reset()
 	if state == "intro":
 		if next == "play":
@@ -270,6 +273,9 @@ func change(next):
 		world.focus(0.)
 		if next == "play" and elapsed == 0.:
 			present_weapon(0., 0.)
+	if next == "win":
+		pain = 0.
+		ending.begin(self)
 	audio.transition(self)
 
 
@@ -290,6 +296,7 @@ func quality():
 
 
 func setup():
+	ending.clear()
 	album.reset()
 	lure.reset()
 	if model:
@@ -726,13 +733,24 @@ func shoot():
 
 
 func action(a):
+	if ending.active:
+		if a in ["accept", "back"]:
+			phase = ending.DURATION
+			ending.advance(self)
+			hud.queue_redraw()
+		return
 	if album.page >= 0:
 		album.browse(a)
 		hud.buttons.clear()
 		return
-	if a == "album" and state in ["menu", "pause"] and not controls.editing:
+	if a == "album" and state in ["menu", "pause", "win"] and not controls.editing:
 		album.page = mission
 		hud.buttons.clear()
+		return
+	if a == "rewatch" and state == "win":
+		hud.buttons.clear()
+		phase = 0.
+		ending.begin(self)
 		return
 	if a == "photo" and state == "play":
 		album.pending = true
@@ -771,6 +789,8 @@ func action(a):
 				mission = record.next_open(mission, cleared)
 				change("menu")
 				setup()
+				if cleared.size() < 25:
+					deploy()
 			else:
 				deploy()
 		"restart":
@@ -885,6 +905,8 @@ func _input(e):
 			binding = {
 				KEY_ESCAPE: "back", KEY_R: "reload", KEY_C: "crouch", KEY_F: "zoom", KEY_TAB: "tips"
 			}
+		if state == "win":
+			binding[KEY_R] = "rewatch"
 		if e.keycode in binding:
 			action(binding[e.keycode])
 	elif e is InputEventJoypadButton and e.pressed:
@@ -905,7 +927,7 @@ func _input(e):
 				)
 			)
 			return
-		if e.button_index == JOY_BUTTON_BACK and state in ["pause", "menu"]:
+		if e.button_index == JOY_BUTTON_BACK and state in ["pause", "menu", "win"]:
 			action("album")
 			return
 		var binding = {
@@ -942,6 +964,9 @@ func _input(e):
 			binding[JOY_BUTTON_RIGHT_SHOULDER] = "sens"
 		elif state != "menu":
 			binding = {JOY_BUTTON_A: "accept", JOY_BUTTON_B: "back", JOY_BUTTON_START: "accept"}
+		if state == "win":
+			binding[JOY_BUTTON_Y] = "rewatch"
+			binding[JOY_BUTTON_X] = "restart" if cleared.size() == 25 else "menu"
 		if e.button_index in binding:
 			action(binding[e.button_index])
 	elif e is InputEventMouseMotion and state == "play":
@@ -982,6 +1007,9 @@ func tick(dt):
 		if not is_processing():
 			return
 	hud.queue_redraw()
+	if ending.active:
+		ending.advance(self)
+		return
 	if state in ["menu", "intro"]:
 		briefing_camera()
 		if flakes:

@@ -1,5 +1,31 @@
 # Journal de production
 
+## 0.19.0 • 21 décembre 2026
+
+### Le retour de mission
+
+![Les deux appareils en Normandie](docs/survol.jpg)
+
+Après l’extraction, deux monoplans survolent le secteur pendant 6,75 secondes. Le premier plan longe le cockpit. À 2,75 secondes, la caméra passe derrière la formation et prend de la hauteur. Le deuxième appareil quitte le sillage du premier. Chaque mission se termine par un message du réseau. La victoire est enregistrée avant la première image et le temps de vol ne compte pas dans les records.
+
+Les appareils partagent un maillage original de 4 415 sommets et 5 880 triangles. Les ailes profilées, les montants du cockpit et l’antenne sont en volume. Le matériau trace les cocardes, les bandes, les lignes de tôle et les reflets. Chaque hélice utilise un disque animé. Les deux moteurs suivent les positions des avions, avec une hauteur de son et un volume qui évoluent séparément. La première trajectoire essayée traversait le relief. Le vol part maintenant de l’intérieur du secteur vers le point de repli.
+
+Le sol des cinq régions porte des limites de parcelles, des sillons et des traces de passage. Un masque RVB de 1 024 × 1 024 pixels ajoute une lecture de texture par fragment du terrain. Les différences de teinte s’atténuent sous la neige, près des routes et en bordure du massif. Ces détails visuels ne changent ni la visibilité calculée par les patrouilles ni les collisions.
+
+![Rapport de la première opération](docs/rapport.jpg)
+
+Le rapport montre le temps, les tirs, les détections, les distinctions, le record et la progression des photos. On peut revoir le survol, consulter l’album ou partir directement pour la prochaine opération inachevée. Après 25 victoires, le rapport propose de rejouer ou de revenir à la campagne. Le carnet autonome contient aussi les 25 messages sous des volets fermés par défaut.
+
+### Vérifications
+
+- Les scénarios automatisés sur les sources et sur les ressources du paquet signé terminent les 25 missions et vérifient 120 chemins et 50 distinctions. Pour les séquences de fin, le test place le joueur au dernier objectif. Sur 10 125 positions échantillonnées à 60 Hz, la distance verticale minimale entre le terrain et la caméra ou le centre de l’un des deux avions atteint 27,63 m. Les contrôles couvrent aussi 75 interruptions, 25 relectures, les quatre changements de région et une campagne dans le désordre.
+- Après fermeture pendant le vol de la mission 05, un second processus retrouve la mission 06 sélectionnée, cinq victoires, deux distinctions et le temps de 91,25 s. Les essais tactiles vérifient le rapport, l’album, le dernier écran et le redéploiement en 16:9, 20:9 et 4:3. Le premier test remplaçait le décor avant son premier rendu. Deux alertes OpenGL à la fermeture ont disparu sur deux exécutions après ajout de cette première image. L’album passe 331 contrôles et produit 25 tirages.
+- Les [20 cadrages de référence](docs/rendu-0.19.0.csv) donnent les mêmes 4 616 appels et 3 572 492 primitives cumulés qu’en 0.18.0. Sur [35 prises aériennes et 5 rapports](docs/survols-0.19.0.csv), les plans de vol atteignent au plus 127 appels et 186 590 primitives par image. Mesures sous Godot 4.7.2 et Mesa llvmpipe en 1 280 × 720. Ces compteurs ne mesurent pas la cadence sur téléphone.
+- *Retour de mission* suit un déploiement normal de la mission 01. Le pilote envoie 197 événements tactiles simulés, effectue un tir et parcourt 38,15 m. Victoire à l’image 196, rapport à 358, mission 02 à 422. *Les cinq fronts* assemble deux plans par région à partir d’extractions mises en scène. Les 840 images des deux films se décodent. Sur 47 images témoins réduites en niveaux de gris, l’écart moyen maximal avec le moteur est de 0,73 sur 255. Le tir est décalé de −0,25 ms en stéréo et de 0 ms en 5.1.
+- APK ARM64 de code 19, Android 7 minimum, cible API 36, sans permission demandée. Signatures v2 et v3, même certificat que la version 0.18.0, alignement ZIP et segments ELF contrôlés pour 16 Kio.
+
+Les cinq cartes sont séparées. Les 25 messages accompagnent une même chorégraphie en deux plans, adaptée au terrain. Les appareils restent des éléments de mise en scène. Le rendu reste celui d’un prototype. Les films proviennent du moteur sur ordinateur avec les ressources de l’APK. Leur piste 5.1 est reconstruite hors ligne. L’installation sur téléphone, la manette physique, la tenue thermique et le son multicanal Android restent à vérifier.
+
 ## 0.18.0 • 21 décembre 2026
 
 ### Un cliché à rapporter par mission

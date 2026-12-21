@@ -100,6 +100,9 @@ func _draw():
 		draw_rect(Rect2(box.end.x, 0, w - box.end.x, h), INK)
 		return
 	buttons.clear()
+	if g.ending.active:
+		flypast()
+		return
 	if g.album.page >= 0:
 		album_view()
 		return
@@ -226,28 +229,126 @@ func record_panel(x, y, live):
 	)
 
 
-func awards_line():
+func victory():
+	var left = c.x - 572.
+	var y = c.y - 360.
+	var next = g.record.next_open(g.mission, g.cleared)
+	var finale = g.cleared.size() == 25
 	var rec = g.record
-	var mid = c.x
-	for j in 2:
-		var x = mid - 217 + 226 * j
-		var won = rec.last & (1 << j)
-		ribbon(Vector2(x, 337), won)
-		label(
-			"Aucune blessure" if not j else rec.description(g.mission),
-			x + 22,
-			344,
-			19,
-			GOLD if won else Color("abb8bc")
-		)
-	var result = (
-		("NOUVEAU RECORD   " if rec.new_best else "MEILLEUR TEMPS   ")
-		+ rec.duration(rec.best[g.mission])
+	var accent = Color("abbab9")
+	var region = int(next / 5)
+	draw_rect(Rect2(0, 0, w, h), Color("071014c3"))
+	draw_rect(Rect2(left - 18, y + 56, 1180, 608), Color("0a1317de"))
+	draw_rect(Rect2(left - 18, y + 56, 1180, 3), GOLD)
+	var x = left + 26.
+	label(
+		(
+			"R A P P O R T     /     %02d     •     %s"
+			% [g.mission + 1, Campaign.REGIONS[g.zone].to_upper()]
+		),
+		x,
+		y + 112,
+		20,
+		GOLD
 	)
+	label("CAMPAGNE TERMINÉE" if finale else "MISSION RÉUSSIE", x, y + 187, 61)
+	label(Campaign.NAMES[g.mission], x, y + 235, 29, WHITE, 0, plain)
+	for j in 3:
+		var px = x + j * 174
+		label(
+			[rec.duration(g.elapsed), "%02d" % g.shots, "%02d" % g.patrol.contacts][j],
+			px,
+			y + 322,
+			42
+		)
+		label(["DURÉE", "TIRS", "DÉTECTIONS"][j], px, y + 351, 17, accent)
+	for j in 2:
+		var won = rec.last & (1 << j)
+		ribbon(Vector2(x + 10, y + 405 + j * 41), won)
+		label(
+			"Aucune blessure" if j == 0 else rec.description(g.mission),
+			x + 36,
+			y + 412 + j * 41,
+			21,
+			GOLD if won else accent
+		)
+	label(
+		(
+			("NOUVEAU RECORD     " if rec.new_best else "MEILLEUR TEMPS     ")
+			+ rec.duration(rec.best[g.mission])
+		),
+		x,
+		y + 511,
+		20,
+		WHITE
+	)
+	var right = left + 625.
+	line(Vector2(right - 42, y + 93), Vector2(right - 42, y + 613), Color("344348"))
+	label("ÉTAT DE LA CAMPAGNE", right, y + 112, 19, GOLD)
+	for j in 25:
+		var px = right + j * 18 + floori(j / 5) * 9
+		var mark = (
+			GOLD if j == g.mission else (Color("9ebeb1") if j in g.cleared else Color("35434a"))
+		)
+		draw_rect(Rect2(px, y + 142, 14, 23), mark)
+	label(
+		(
+			"%02d / 25  MISSIONS      %02d / 50  DISTINCTIONS      %02d / 25  PHOTOS"
+			% [g.cleared.size(), rec.count(), g.album.prints.size()]
+		),
+		right,
+		y + 205,
+		18,
+		WHITE
+	)
+	if finale:
+		label("FIN DES OPÉRATIONS", right, y + 298, 24, GOLD)
+		draw_multiline_string(
+			plain,
+			Vector2(right, y + 348),
+			"Les cinq fronts ont livré leurs secrets. Les missions restent accessibles pour compléter vos distinctions et votre album.",
+			HORIZONTAL_ALIGNMENT_LEFT,
+			473,
+			23,
+			5,
+			WHITE
+		)
+	else:
+		label("PROCHAINE MISSION     /     %02d" % (next + 1), right, y + 277, 18, GOLD)
+		label(Campaign.NAMES[next], right, y + 329, 36, WHITE)
+		label(
+			Campaign.REGIONS[region].to_upper() + "     /     " + Campaign.DATES[region],
+			right,
+			y + 364,
+			19,
+			accent
+		)
+		draw_multiline_string(
+			plain,
+			Vector2(right, y + 407),
+			Campaign.BRIEF[next],
+			HORIZONTAL_ALIGNMENT_LEFT,
+			472,
+			20,
+			5,
+			WHITE
+		)
 	if g.write_failed:
-		result = "ÉCHEC DE LA SAUVEGARDE"
-	label(result, c.x, 380, 18, WHITE, 1)
-	label("%02d DISTINCTIONS SUR 50" % rec.count(), c.x, 605, 19, GOLD, 1)
+		label("ÉCHEC DE LA SAUVEGARDE", x, y + 550, 18, Color("ff9777"))
+	button("rewatch", "REVOIR" if g.touch else "Y / R    REVOIR", x + 345, y + 79, 165, 51)
+	button(
+		"restart" if finale else "menu", "REJOUER" if finale else "CAMPAGNE", x, y + 564, 229, 64
+	)
+	button("album", "ALBUM" if g.touch else "SELECT    ALBUM", x + 244, y + 564, 235, 64)
+	button(
+		"accept",
+		"RETOUR À LA CAMPAGNE" if finale else "DÉPLOYER     →",
+		right,
+		y + 564,
+		483,
+		64,
+		true
+	)
 
 
 func intro():
@@ -742,17 +843,45 @@ func controls_panel():
 	)
 
 
+func flypast():
+	var t = g.phase
+	var end = g.ending
+	var bar = roundf(h * .115)
+	for y in [0., h - bar]:
+		draw_rect(Rect2(0, y, w, bar), Color.BLACK)
+	var last = g.cleared.size() == 25
+	label(
+		"L I G N E    D E    B R U M E" if last else "R E T O U R    D E    M I S S I O N",
+		56,
+		bar * .5 + 8.,
+		20,
+		GOLD
+	)
+	label(
+		"%s     /     %s" % [Campaign.REGIONS[g.zone].to_upper(), Campaign.DATES[g.zone]],
+		w - 58,
+		bar * .5 + 8.,
+		20,
+		WHITE,
+		2
+	)
+	var alpha = smoothstep(.25, .9, t)
+	var text = end.NEWS[g.mission]
+	label(text, 56, h - bar * .5 + 9., 22, Color(WHITE, alpha), 0, plain)
+	label("PASSER    ›" if g.touch else "A    PASSER    ›", w - 58, h - bar * .5 + 9., 20, GOLD, 2)
+	var fade = maxf(1. - smoothstep(0., .32, t), smoothstep(end.DURATION - .49, end.DURATION, t))
+	if fade > 0.:
+		draw_rect(Rect2(0, 0, w, h), Color(0, 0, 0, fade))
+	buttons["accept"] = Rect2(w - 264, h - bar, 264, bar)
+
+
 func overlay():
+	if g.state == "win":
+		victory()
+		return
 	draw_rect(Rect2(0, 0, w, h), Color("081114cc"))
 	label(Campaign.NAMES[g.mission].to_upper(), c.x, 140, 26, GOLD, 1)
-	label(
-		{"pause": "PAUSE", "win": "MISSION RÉUSSIE", "lost": "MISSION ÉCHOUÉE"}[g.state],
-		c.x,
-		238,
-		72,
-		WHITE,
-		1
-	)
+	label({"pause": "PAUSE", "lost": "MISSION ÉCHOUÉE"}[g.state], c.x, 238, 72, WHITE, 1)
 	label(
 		(
 			"%d TIRS      /      %d ADVERSAIRES NEUTRALISÉS      /      %02d MIN %02d S"
@@ -764,9 +893,7 @@ func overlay():
 		WHITE,
 		1
 	)
-	if g.state == "win":
-		awards_line()
-	elif g.state == "pause":
+	if g.state == "pause":
 		if w >= 1230:
 			record_panel(29, 402, true)
 		map_view()
@@ -786,11 +913,7 @@ func overlay():
 		)
 	button(
 		"accept",
-		{
-			"pause": "REPRENDRE",
-			"win": "CAMPAGNE TERMINÉE" if g.cleared.size() == 25 else "CONTINUER",
-			"lost": "RÉESSAYER"
-		}[g.state],
+		{"pause": "REPRENDRE", "lost": "RÉESSAYER"}[g.state],
 		c.x - 200,
 		402,
 		400,

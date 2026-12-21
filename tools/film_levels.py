@@ -52,6 +52,16 @@ def cue_delay(stereo, trace):
     seen = set()
     marks = []
     rows = list(map(json.loads, trace.read_text().splitlines()))
+    # The return flight follows a single shot without a terrain impact.
+    # Locate the player's local trigger in the stereo recording.
+    if any(e[1] == "passage" for row in rows for e in row[-1]):
+        for frame, _, _, sources in rows:
+            shot = next((s for s in sources if s[1] == "shot"), None)
+            if shot is not None and frame >= 2:
+                shift, confidence = cue_offset(stereo, 0, frame, shot[3], "shot")
+                if confidence > .25 and abs(shift) <= 2304:
+                    return round(-shift / 48)
+                break
     # A positional impact can arrive later than a local sound in the engine.
     # Prefer the non-spatial shutter over a distant gravel hit in a photo take.
     for frame, _, _, sources in rows:

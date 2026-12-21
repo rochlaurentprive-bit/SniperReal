@@ -495,6 +495,7 @@ func ground():
 	var m = ShaderMaterial.new()
 	m.shader = load("res://terrain.gdshader")
 	surface = m
+	m.set_shader_parameter("parcels", preload("res://art/parcels.png"))
 	for pair in [["earth", EARTH[zone]], ["track", TRACKS[zone]]]:
 		m.set_shader_parameter(pair[0], load("res://art/" + pair[1] + ".jpg"))
 		var slot = "road_normal" if pair[0] == "track" else "field_normal"

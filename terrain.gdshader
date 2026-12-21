@@ -7,6 +7,7 @@ uniform sampler2D track : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D field_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D road_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D contact : filter_linear_mipmap, repeat_disable;
+uniform sampler2D parcels : filter_linear_mipmap, repeat_disable;
 uniform vec3 tint : source_color;
 uniform vec3 wheel_colour : source_color;
 uniform float wet;
@@ -39,6 +40,18 @@ void fragment() {
 	// The tracks stop at the edge of the playable valley.
 	road *= 1.-smoothstep(193.,226.,max(abs(uv.x),abs(uv.y)));
 	vec3 vegetation = grass*tint*(.70+1.22*broad);
+	// Field-scale colour lives beneath the existing grass and mud. Fade
+	// toward the natural rock rim and keep road shoulders clear.
+	vec3 crop = texture(parcels,uv/512.+.5).rgb;
+	float border = max(abs(uv.x),abs(uv.y));
+	float ploughed = (1.-smoothstep(174.,229.,border))*smoothstep(2.,8.,distance_to_road);
+	float snow = 1.-step(.25,abs(phase-3.));
+	vec3 clover = mix(vec3(.49,.69,.48),vec3(.97,.91,.73),crop.r);
+	vec3 soil = mix(clover,vec3(.75,.62,.44),smoothstep(.79,.95,crop.r));
+	float rows = .65+.41*crop.g;
+	vec3 patch = mix(soil,vec3(.97,.98,1.),snow*.88)*rows;
+	patch *= mix(.29+.36*snow,1.04,crop.b);
+	vegetation *= mix(vec3(1.),patch,ploughed);
 	vec3 path = mud*mix(vec3(1.),wheel_colour,tyre*.85);
 	// Light occlusion baked from the actual foundations and tree footprints.
 	float exposure = texture(contact, wp.xz/512.+.5).r;

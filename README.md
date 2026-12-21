@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.18.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.19.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Retour de mission
+
+![Survol du bocage normand après la première extraction](docs/survol.jpg)
+
+Le point de repli atteint, le jeu enregistre la victoire avant de faire décoller la caméra. Deux avions passent au-dessus du secteur que vous venez de quitter. Un message du réseau raconte les conséquences de l’opération. Les 25 messages sont différents. Les cinq régions partagent les mêmes deux plans de vol, orientés en fonction du lieu de l’extraction. Les moteurs suivent les appareils en 3D.
+
+**Passer** conduit au rapport. **Revoir** relance les 6,75 secondes de vol sans toucher au chronomètre ni aux distinctions. Avec **Album**, consultez vos photos avant de repartir. **Déployer** lance la prochaine mission inachevée, même si elle se trouve dans une autre région. Si les 25 sont terminées, vous pouvez rejouer la dernière opération ou choisir une autre mission dans la campagne.
+
+![Rapport après la première mission, avant le départ pour la deuxième](docs/rapport.jpg)
 
 ## Album de reconnaissance
 
@@ -200,7 +210,7 @@ Associez la manette Bluetooth à Android avant de lancer le jeu. La croix direct
 | Marcher et regarder | Sticks gauche et droit | Deux glissements indépendants | ZQSD ou WASD et souris |
 | Viser et tirer | Maintenir LT puis appuyer sur RT | Visée puis Tir | Clic droit puis gauche |
 | Photographier à la lunette | A | Photo | P |
-| Ouvrir l’album en pause ou en sélection | Select / Back | Album | P |
+| Album en pause, en sélection ou au rapport | Select / Back | Album | P |
 | Changer de grossissement | Y | ×6 / ×10 | F |
 | Lancer un galet hors lunette | Maintenir RB et relâcher | Maintenir Galet, glisser et relâcher | Maintenir G et relâcher |
 | Retenir son souffle | Maintenir LB | Souffle | Maj |
@@ -208,6 +218,10 @@ Associez la manette Bluetooth à Android avant de lancer le jeu. La croix direct
 | S’accroupir | B | Bas | C |
 | Courir | Maintenir L3 | Courir | Ctrl |
 | Pause et carte | Start | II | Échap |
+| Passer le survol | A, B ou Start | Passer | Entrée, Espace ou Échap |
+| Revoir le survol depuis le rapport | Y | Revoir | R |
+| Partir depuis le rapport | A | Déployer | Entrée |
+| Revenir à la sélection depuis le rapport | B | Campagne ou Retour à la campagne | Échap |
 
 Le mode Éco limite la cadence à 30 images par seconde, réduit la végétation et coupe les ombres dynamiques, les deux lumières locales de la route des Ardennes et les détails de relief du sol.
 
@@ -270,7 +284,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.18.0.apk --previous build/0.17.0.apk
+python3 tools/check_apk.py build/0.19.0.apk --previous build/0.18.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -279,6 +293,32 @@ godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
+
+### Reproduire les survols et la transition en 0.19.0
+
+Avec Godot 4.7.2 sur ordinateur, un affichage OpenGL, zip, unzip, FFmpeg et les dépendances Python indiquées ci-dessous, partir du paquet Android local. Le premier pilote envoie les gestes tactiles depuis le départ de la mission 01. Le deuxième place le joueur au dernier objectif des missions 01, 08, 12, 18 et 24 et prélève deux passages de 36 images par région. Le mixage 5.1 des films est calculé hors ligne à partir des positions des sources. L’APK ne contient ni ces films ni les pilotes de test.
+
+```sh
+out="$PWD/build/0.19.0"
+mkdir -p "$out/ui" "$out/film" "$out/aerial" "$out/photos"
+unzip -qo "$out.apk" 'assets/*' -d "$out"
+(cd "$out/assets" && zip -q -0 -r "$out/pack.zip" .)
+godot --headless --main-pack "$out/pack.zip" --script "$PWD/tools/check_epilogue.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/ui" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/check_return_ui.gd" -- exercise 5 touch
+CAPTURE_DIR="$out" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/flight_stills.gd" -- exercise 0 touch counts
+save_test=$(mktemp -d)
+XDG_DATA_HOME="$save_test" godot --headless --main-pack "$out/pack.zip" --script "$PWD/tools/check_return_save.gd" -- leave
+XDG_DATA_HOME="$save_test" godot --headless --main-pack "$out/pack.zip" --script "$PWD/tools/check_return_save.gd" -- resume
+CAPTURE_DIR="$out/film" godot --write-movie "$out/film/play.avi" --fixed-fps 24 --main-pack "$out/pack.zip" --script "$PWD/tools/return_take.gd" -- exercise 0 touch trace
+CAPTURE_DIR="$out/aerial" godot --write-movie "$out/aerial/play.avi" --fixed-fps 24 --main-pack "$out/pack.zip" --script "$PWD/tools/five_flights.gd" -- exercise 0 touch trace
+python3 tools/cut_window.py "$out/film" "$out/Retour-de-mission.mp4" --return-flight
+python3 tools/cut_window.py "$out/aerial" "$out/Les-cinq-fronts.mp4" --montage
+python3 tools/check_return_films.py "$out/film" "$out/aerial" "$out/Retour-de-mission.mp4" "$out/Les-cinq-fronts.mp4"
+CAPTURE_DIR="$out/photos" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/check_album.gd" -- exercise 0 touch
+python3 tools/handbook.py "$out/Carnet.html" --prints "$out/photos"
+```
+
+Le générateur du monoplan se trouve dans `tools/forge_plane.gd`, celui des champs dans `tools/parcels.py` et celui du bruit de moteur dans `tools/flypast.py`. Les ressources précalculées font partie des sources. Les champs et les sillons modifient l’apparence du sol sans changer les abris ni les voies de circulation. Voir les [mesures de rendu sur vingt cadrages](docs/rendu-0.19.0.csv) et les [quarante mesures des séquences de fin](docs/survols-0.19.0.csv).
 
 ### Reproduire l’album et les deux missions filmées en 0.18.0
 
@@ -550,4 +590,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.18.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.19.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

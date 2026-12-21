@@ -10,9 +10,9 @@ parser.add_argument("--prints", type=Path, help="Output directory from check_alb
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 source = (root / "campaign.gd").read_text() + (root / "service_record.gd").read_text()
-source += (root / "archive.gd").read_text()
+source += (root / "archive.gd").read_text() + (root / "epilogue.gd").read_text()
 data = {}
-for name in ["REGIONS", "DATES", "NAMES", "ORDERS", "ROUTES", "BRIEF", "TASKS", "FRAMES", "HINTS", "TITLES"]:
+for name in ["REGIONS", "DATES", "NAMES", "ORDERS", "ROUTES", "BRIEF", "TASKS", "FRAMES", "HINTS", "TITLES", "NEWS"]:
     value = source.split("const " + name + " = ", 1)[1]
     data[name] = json.JSONDecoder().raw_decode(value)[0]
 data["PRINTS"] = []
@@ -53,10 +53,11 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <article aria-live="polite"><small id="date"></small><h2></h2><p id="brief"></p><ol></ol><b>DISTINCTIONS FACULTATIVES</b><p id="bonus"></p><b>ALBUM DE RECONNAISSANCE</b><p id="photo"></p><em>Cadrez à la lunette, à plus de 4 m. Lorsque les coins dorés apparaissent, utilisez Photo, A sur la manette ou P au clavier. Ouvrez l’album en pause ou depuis le menu.</em>
 <details hidden><summary>Voir un exemple de cadrage</summary>
 <figure><img alt="" width="480" height="360"><figcaption>Vue de test du moteur avec une caméra placée pour vérifier ce sujet. Le tirage dans le jeu dépend de votre position et du moment choisi.</figcaption></figure>
-</details></article></main>
-<footer>25 missions · 50 distinctions · 25 clichés · Version 0.18.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+</details>
+<details id="return"><summary>Révéler le message de fin de mission</summary><p id="news"></p></details></article></main>
+<footer>25 missions · 50 distinctions · 25 clichés · Version 0.19.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
-const {REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS}=DATASET;
+const {REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');
 const hint={A:"Attendre l’atterrissage puis s’approcher de la caisse pour porter la réserve à 35.",H:"Rester 3,4 secondes près du récepteur à bande jaune, sans obstacle entre lui et vous.",X:"Rester 4 secondes au point de repli sans soupçon ni contact visuel.",V:"Maintenir le poste dans la lunette pendant 1,3 seconde."};
 let selected=0;
@@ -67,6 +68,8 @@ function render(i){
  one('ol').replaceChildren(...ROUTES[i].split(' ').map(code=>{
  const li=document.createElement('li');li.textContent=ORDERS[code[0]];
  if(hint[code[0]]){let e=document.createElement('em');e.textContent=hint[code[0]];li.append(e)}return li}));
+ one('#return').open=false;
+ one('#news').textContent=NEWS[i];
  const [task,value]=TASKS[i];
  const [kind,name]=FRAMES[i];
  if(PRINTS.length){

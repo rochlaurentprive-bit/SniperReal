@@ -11,7 +11,7 @@ from check_takes import decode
 from film_levels import cue_offset
 
 
-def verify(movie, folder, prefix, count, exposure, expected):
+def verify_picture(movie, folder, prefix, count, expected):
     streams = json.loads(subprocess.check_output([
         "ffprobe", "-v", "error", "-show_streams", "-of", "json", movie
     ]))["streams"]
@@ -37,6 +37,11 @@ def verify(movie, folder, prefix, count, exposure, expected):
     print(f"{movie.name} • {count} images • {len(errors)} témoins • écart maximal {max(errors):.2f}/255")
     log = [json.loads(row) for row in (folder / "sound.jsonl").read_text().splitlines()]
     assert len(log) == count
+    return log
+
+
+def verify(movie, folder, prefix, count, exposure, expected):
+    log = verify_picture(movie, folder, prefix, count, expected)
     assert next(frame for frame, _, _, events in log if any(e[1] == "shutter" for e in events)) == exposure
     assert not any(e[1] == "shot" for row in log for e in row[-1])
     for i, channels in enumerate([2, 6]):
