@@ -1,5 +1,36 @@
 # Journal de production
 
+## 0.9.0 • 21 décembre 2026
+
+### Optimisation des cinq cartes
+
+Les quinze gardes et les radios d’une région partagent trois modèles de base. Le torse et chaque jambe gardent leur propre mouvement. De loin, une surface colorée par pièce remplace plusieurs matériaux et les formes arrondies utilisent moins de triangles. Quand la caméra s’approche ou que la lunette grossit le sujet, le modèle détaillé revient. Deux seuils distincts évitent les changements répétés de détail près de la limite. Cette sélection graphique laisse les collisions, la perception et les objectifs inchangés.
+
+Les grands groupes de bâtiments et de cylindres sont répartis par cellules de 120 m. Les herbes utilisent des cellules de 88 m. Cela permet au moteur d’écarter les groupes invisibles pour la caméra ou une cascade d’ombres. Les cylindres statiques ont aussi perdu un anneau de sommets superflu.
+
+### Mesures et essais
+
+Godot 4.7.2 a rendu les ressources extraites des APK 0.8.0 et 0.9.0 avec Mesa llvmpipe sur ordinateur en 1 280 × 720. Chaque ligne additionne cinq images, une par front. Les vingt cadrages montrent une réduction des appels et des primitives. Le [tableau détaillé](docs/rendu-0.9.0.csv) permet de distinguer les cas où le gain est plus faible.
+
+| Cadrage | Appels 0.8.0 | Appels 0.9.0 | Baisse des appels | Baisse des primitives |
+| --- | ---: | ---: | ---: | ---: |
+| Vue libre | 3 356 | 1 534 | 54,3 % | 37,9 % |
+| Éco | 2 230 | 1 122 | 49,7 % | 27,6 % |
+| Lunette ×10 | 2 246 | 1 497 | 33,3 % | 52,2 % |
+| Cinématique | 1 635 | 954 | 41,7 % | 44,1 % |
+| Ensemble | 9 467 | 5 107 | 46,1 % | 41,6 % |
+
+- Les 225 vérifications du niveau de détail sont passées sur les sources et les ressources compilées. Elles couvrent le partage des maillages, les dimensions, le zoom ×6 et ×10, les articulations, la densité d’herbe et le renouvellement des radios.
+- Les suites ont validé les objectifs des 25 missions par simulation, 120 recherches de chemin, 96 cas de recharge et 52 contrôles des entrées. Les contrôles séparés couvrent 12 025 poses de caméra, 75 passages directs et 50 itinéraires de patrouille.
+- Sur les ressources de l’APK, 15 transitions d’entrée ont réussi. La sauvegarde, la reprise du largage et le déplacement d’un bruit de pas entre les deux canaux stéréo ont été vérifiés.
+- L’APK ARM64 porte le code 9 et le même certificat de test que la 0.8.0. Le manifeste indique une API minimale de 24, une cible de 36 et aucune permission demandée. Les signatures v2 et v3, l’alignement ZIP et les six segments de chargement ELF des deux bibliothèques natives passent les contrôles pour les pages de 16 Kio.
+
+### Film et limites
+
+Dans *Sur le fil*, 167 événements tactiles simulés pilotent l’approche, la visée ×6 puis ×10, la destruction du poste radio et le rechargement. Le script de capture connaît la position de l’objectif et reste exclu de l’APK. Le film dure 11 secondes à 24 images par seconde. Le moteur fournit la stéréo. La piste 5.1 est mixée après capture à partir de 23 sources.
+
+Les compteurs de rendu ne donnent aucune mesure de cadence sur téléphone. Aucun appareil Android ni contrôleur physique n’était connecté. L’installation, la fluidité pendant les transitions, les vibrations, la chauffe et l’autonomie restent à vérifier sur matériel. La présentation des visages, des uniformes et des mouvements à la lunette reste une priorité visuelle.
+
 ## 0.8.0 • 21 décembre 2026
 
 ### Commandes sur smartphone

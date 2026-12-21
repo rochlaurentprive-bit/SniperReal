@@ -1,5 +1,5 @@
 extends SceneTree
-## Reproducible 24 fps capture of mission 11. Inject only touch events once
+## Reproducible 24 fps capture of missions 11 and 16. Inject only touch events once
 ## deployed. Target tracking belongs to this test driver, never to gameplay.
 var g
 var fingers = {}
@@ -98,8 +98,8 @@ func run():
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
 	g.set_process(false)
-	if not g.exercise or g.mission != 10 or not g.touch:
-		push_error("Use -- exercise 10 touch")
+	if not g.exercise or g.mission not in [10, 15] or not g.touch:
+		push_error("Use -- exercise 10 touch or -- exercise 15 touch")
 		quit(2)
 		return
 	g.deploy()
@@ -132,7 +132,8 @@ func run():
 	if (
 		g.stage != 1
 		or g.shots != 1
-		or g.downs != 1
+		or g.downs != (1 if g.mission == 10 else 0)
+		or (g.mission == 15 and g.radios[0].visible)
 		or g.mag != 5
 		or g.reserve != 29
 		or g.zoom != 10

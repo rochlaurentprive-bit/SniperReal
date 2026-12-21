@@ -132,7 +132,30 @@ func box(parent, p, s, m, angles = Vector3.ZERO, solid = false):
 	inst.rotation = angles
 
 
+# Split only the largest batches. A single world-sized AABB would submit
+# every house and roadside verge even when looking through a narrow scope.
 func batch(mesh, m, transforms, shadows = true):
+	var grass = mesh is QuadMesh and not shadows and transforms.size() > 2000
+	var structures = (
+		(mesh is BoxMesh and transforms.size() >= 300)
+		or (mesh is CylinderMesh and transforms.size() >= 60)
+	)
+	if not (grass or structures):
+		submit(mesh, m, transforms, shadows)
+		return
+	var width = 88. if grass else 120.
+	var cells = {}
+	for transform in transforms:
+		var p = transform.origin
+		var cell = Vector2i(floori(p.x / width + .5), floori(p.z / width + .5))
+		if not cells.has(cell):
+			cells[cell] = []
+		cells[cell].append(transform)
+	for cell in cells.values():
+		submit(mesh, m, cell, shadows)
+
+
+func submit(mesh, m, transforms, shadows):
 	if transforms.is_empty():
 		return
 	var n = MultiMeshInstance3D.new()
@@ -149,6 +172,9 @@ func batch(mesh, m, transforms, shadows = true):
 		and m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	):
 		foliage.append(n)
+		if m.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED and not shadows:
+			# Grass rotates about Y, so also bound it edge-on at cell borders.
+			n.extra_cull_margin = .7
 	n.material_override = m
 	if not shadows:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -515,7 +541,7 @@ func make(id):
 	for key in cylinders:
 		var shape = CylinderMesh.new()
 		shape.radial_segments = key[1]
-		shape.rings = 1
+		shape.rings = 0
 		shape.bottom_radius = 1
 		shape.top_radius = key[2]
 		shape.height = 1

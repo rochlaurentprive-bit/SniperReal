@@ -3,6 +3,7 @@ var w
 var steel
 var walnut
 var rubber
+var actors = preload("res://assemblies.gd").new()
 var dial
 var fabric
 
@@ -40,7 +41,11 @@ func tube(n, z, y, r, length_, m, r2 = -1.):
 
 
 func soldier(p, officer):
-	var n = group(w, p)
+	return actors.build(group(w, p), "officer" if officer else "guard", soldier_parts.bind(officer))
+
+
+func soldier_parts(officer):
+	var n = Node3D.new()
 	var tunic = w.mat("525b51" if not officer else "404945", "damaged_plaster", .48)
 	var boots = w.mat("302720")
 	var skin = w.mat("c59370")
@@ -109,7 +114,11 @@ func tuning_scale():
 
 
 func radio(p):
-	var n = group(w, p)
+	return actors.build(group(w, p), "radio", radio_parts)
+
+
+func radio_parts():
+	var n = Node3D.new()
 	w.box(n, Vector3.UP * .45, Vector3(1.34, .9, .64), walnut)
 	w.box(n, Vector3.UP * 1.205, Vector3(.96, .62, .55), w.iron)
 	w.box(n, Vector3(0, 1.22, .28), Vector3(.85, .51, .04), steel)

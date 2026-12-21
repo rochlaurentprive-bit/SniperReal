@@ -1,0 +1,114 @@
+"""Static checks for the signed, offline ARM64 Godot package. Requires Android Build Tools."""
+import argparse
+import configparser
+import hashlib
+from pathlib import Path
+import re
+import struct
+import subprocess
+import zipfile
+
+
+def require(ok, message):
+    if not ok:
+        raise SystemExit("Échec du contrôle • " + message)
+
+
+def output(*cmd):
+    return subprocess.check_output(cmd, text=True)
+
+
+def signatures(apk):
+    log = output("apksigner", "verify", "--verbose", "--print-certs", apk)
+    for version in [2, 3]:
+        require(re.search(rf"Verified using v{version} scheme .*: true", log),
+                f"signature v{version}")
+    keys = re.findall(r"certificate SHA-256 digest: ([0-9a-f]+)", log)
+    require(len(keys) == 1, "certificat unique")
+    return keys[0]
+
+
+def native(data):
+    # ELF64 little endian. Check actual load segments, including congruence,
+    # even when the installer will extract a compressed library from the ZIP.
+    require(data[:6] == b"\x7fELF\x02\x01" and struct.unpack_from("<H", data, 18)[0] == 183,
+            "bibliothèque AArch64")
+    start = struct.unpack_from("<Q", data, 32)[0]
+    stride, count = struct.unpack_from("<HH", data, 54)
+    require(stride >= 56 and start + count * stride <= len(data), "table ELF")
+    loads = 0
+    for i in range(count):
+        kind, flags, offset, addr, _, length, size, alignment = struct.unpack_from(
+            "<II6Q", data, start + stride * i)
+        if kind != 1:
+            continue
+        require(alignment >= 16384 and alignment & (alignment - 1) == 0
+                and (addr - offset) % alignment == 0, "alignement ELF de 16 Kio")
+        require(offset + length <= len(data) and length <= size, "taille du segment")
+        loads += 1
+    require(loads > 0, "segments ELF")
+    return loads
+
+
+def package(apk):
+    info = output("aapt", "dump", "badging", apk)
+    match = re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", info)
+    require(match, "identité du paquet")
+    name, code, version = match.groups()
+    return name, int(code), version, info
+
+
+def run(apk, previous):
+    config = configparser.ConfigParser()
+    config.read(Path(__file__).resolve().parents[1] / "export_presets.cfg")
+    preset = config["preset.0.options"]
+    name, code, version, info = package(apk)
+    require(name == preset["package/unique_name"].strip('"')
+            and code == int(preset["version/code"])
+            and version == preset["version/name"].strip('"'), "version et nom Android")
+    for field in ["sdkVersion:'24'", "targetSdkVersion:'36'", "native-code: 'arm64-v8a'",
+                  "application-label:'Ligne de brume'", "android.hardware.screen.landscape"]:
+        require(field in info, field)
+    manifest = output("aapt", "dump", "xmltree", apk, "AndroidManifest.xml")
+    require("android.intent.action.MAIN" in manifest and "android.intent.category.LAUNCHER" in manifest,
+            "activité de lancement")
+    require("uses-permission" not in manifest, "permission Android inattendue")
+    require("application-debuggable" not in info, "paquet de débogage")
+    print(f"Ligne de brume {version} • code {code} • {name}")
+    print("Android API 24 à l’installation • cible 36 • paysage • aucune permission demandée")
+    signer = signatures(apk)
+    if previous:
+        old_name, old_code, old_version, _ = package(previous)
+        require(old_name == name and old_code < code and signatures(previous) == signer,
+                "continuité de la signature et du code de version")
+        print(f"Certificat identique à la version {old_version} • code supérieur")
+    output("zipalign", "-c", "-P", "16", "4", apk)
+    print("Signatures v2 et v3 vérifiées • alignement ZIP contrôlé")
+    with zipfile.ZipFile(apk) as z:
+        files = set(z.namelist())
+        require(len(files) == len(z.infolist()) and z.testzip() is None, "intégrité ZIP")
+        require({"assets/project.binary", "assets/main.tscn.remap", "classes.dex",
+                 "assets/sound/guet.ogg.import", "assets/sound/urgence.ogg.import",
+                 "assets/terrain.gdshader"} <= files, "ressources principales")
+        for script in ["main", "campaign", "assemblies", "models", "scenery", "world",
+                       "controls", "patrol", "cinema", "soundscape", "armory"]:
+            require(f"assets/{script}.gdc" in files, script)
+        for item in files:
+            require(not item.startswith("assets/tools/") and
+                    not item.lower().endswith((".keystore", ".jks", ".pem", ".p12", ".idsig", ".gd")),
+                    "fichier inattendu dans le paquet")
+        so = sorted(item for item in files if item.endswith(".so"))
+        require("lib/arm64-v8a/libgodot_android.so" in so, "bibliothèque Godot")
+        for item in so:
+            require(item.startswith("lib/arm64-v8a/"), "architecture native")
+            print(f"{Path(item).name} • {native(z.read(item))} segments ELF compatibles 16 Kio")
+    print("SHA-256", hashlib.sha256(apk.read_bytes()).hexdigest())
+    print("Contrôle statique terminé. L’installation et les essais matériels restent à faire.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("apk", type=Path)
+    parser.add_argument("--previous", type=Path)
+    args = parser.parse_args()
+    run(args.apk, args.previous)

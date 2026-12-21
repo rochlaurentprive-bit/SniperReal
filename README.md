@@ -1,8 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.8.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.9.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
 
 ![Approche du poste dans les Vosges en mode tactile](docs/vosges.jpg)
+
+## Rendu sur les cinq fronts
+
+![Approche de la radio dans les Ardennes](docs/hiver.jpg)
+
+En 0.9.0, les gardes et les radios partagent des maillages. Le moteur choisit leur niveau de détail en fonction de la profondeur dans le cadre et du champ de vision. Le cadran de la radio et les matériaux des uniformes redeviennent détaillés à la lunette. Les jambes restent articulées à toute distance. Le moteur peut écarter les groupes d’herbes et de bâtiments situés hors du champ de la caméra et des ombres.
+
+Dans les cinq vues de départ, le total des appels de dessin passe de 3 356 à 1 534. La réduction varie selon le décor et l’orientation de la caméra. Par exemple, en Provence, le joueur commence en regardant un parachute dans le ciel. Les [20 relevés](docs/rendu-0.9.0.csv) proviennent des ressources compilées des APK 0.8.0 et 0.9.0, chargées dans Godot sur ordinateur. La cadence, la latence et la consommation sur téléphone restent à mesurer.
 
 ## Régler le jeu sur son téléphone
 
@@ -144,7 +152,33 @@ adb install -r build/Ligne-de-brume.apk
 
 Pour la distribution, utiliser un certificat de production distinct et garder ses secrets hors du dépôt. Le paquet fourni pour les essais utilise une clé de test. Les mises à jour directes nécessitent la même signature.
 
-### Essai tactile dans les Vosges
+### Contrôler le paquet et comparer les versions
+
+Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
+
+```sh
+python3 tools/check_apk.py build/0.9.0.apk --previous build/0.8.0.apk
+godot --headless --script tools/check_detail.gd -- exercise 0 touch
+```
+
+Pour reproduire les mesures, utiliser les deux APK locaux de confiance, Godot 4.7.2 avec un affichage OpenGL, Python 3, zip, unzip et FFmpeg. La boucle charge les ressources de chaque APK dans le même moteur de bureau à résolution identique. Elle ne lance pas l’activité Android.
+
+```sh
+for version in 0.8.0 0.9.0; do
+    out="$PWD/build/$version"
+    mkdir -p "$out"
+    unzip -qo "$out.apk" 'assets/*' -d "$out"
+    (cd "$out/assets" && zip -q -0 -r "$out/pack.zip" .)
+    CAPTURE_DIR="$out" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/profile_fronts.gd" -- exercise 0 touch
+done
+python3 tools/compare_fronts.py build/0.8.0 build/0.9.0 build/Comparatif.html
+```
+
+Le rapport hors ligne réunit 40 images. Choisissez une carte et un cadrage, puis déplacez le curseur. Les compteurs sont relevés après trois images au même point de vue. Dans `profile.json`, chaque ligne contient le cadrage, les appels de dessin, les primitives, les objets rendus et les nœuds présents dans la scène.
+
+### Essais tactiles dans les Ardennes et les Vosges
+
+Pour filmer *Sur le fil* dans les Ardennes, utilisez `exercise 15 touch trace` et nommez les fichiers de sortie `hiver` dans les commandes ci-dessous. Le test vérifie la destruction du poste radio, le passage à la sacoche et le retour à cinq cartouches. Le parcours suivant reste disponible dans les Vosges.
 
 Avec un affichage OpenGL, le premier script vérifie les zones tactiles sur trois formats, en vue libre et à la lunette. Le deuxième joue le début de *Lisière noire*. Il simule des doigts sur les boutons et calcule ses glissements à partir de la position de la cible. Cette automatisation reste dans le script de test, exclu de l’APK. Le mode `exercise` utilise les réglages par défaut et laisse la sauvegarde intacte.
 
@@ -199,4 +233,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.8.0. Les personnages sont schématiques, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.9.0. Les personnages sont schématiques, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

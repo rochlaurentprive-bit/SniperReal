@@ -872,6 +872,7 @@ func _process(dt):
 	if testing:
 		return
 	tick(dt)
+	model.actors.detail(cam)
 	audio.update(self, minf(dt, .1))
 	audio.log_frame(self)
 
