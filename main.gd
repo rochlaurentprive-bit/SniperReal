@@ -165,11 +165,15 @@ func change(next):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next == "play" else Input.MOUSE_MODE_VISIBLE
 	if gun:
 		gun.visible = next == "play"
+		world.focus(0.)
 	music.volume_db = -20 if next == "play" else -12
 
 
 func quality():
 	world.sun.shadow_enabled = not economy
+	for lamp in get_tree().get_nodes_in_group("scenery_lights"):
+		lamp.visible = not economy
+	world.surface.set_shader_parameter("economy", economy)
 	Engine.max_fps = 30 if economy else 60
 	for vegetation in world.foliage:
 		vegetation.multimesh.visible_instance_count = (
@@ -259,9 +263,16 @@ func set_route():
 func briefing_camera():
 	var center = World.SITES[int(route[0][1])]
 	var k = clampf(phase / 4.5, 0, 1) if state == "intro" else 0.
-	var start = center + Vector3(-19 + sin(clock * .1) * 3, 16, 43)
+	# Fly down the actual approach. Keep the optical axis clear of the
+	# taller stands of trees added beside the Vosges road.
+	var forward = Vector3(spawn.x - center.x, 0, spawn.z - center.z).normalized()
+	var right = forward.cross(Vector3.UP)
+	var shift = [14., -9., 1.8, 2., -10.][zone] if mission % 5 == 0 else 2.
+	var altitude = [18., 18., 16., 15., 22.][zone]
+	var start = world.floor_at(center + forward * 39. + right * (shift + sin(clock * .1) * 1.2))
+	start.y += altitude
 	cam.position = start.lerp(spawn + Vector3.UP * 1.65, smoothstep(0, 1, k))
-	cam.look_at(center + Vector3(1, 3.8 - k * 2.35, 0))
+	cam.look_at(world.floor_at(center) + Vector3(1. - k, 4.7 - k * 3.35, 0))
 	cam.fov = lerpf(43, 54, k)
 
 
@@ -685,6 +696,8 @@ func _process(dt):
 		flakes.position = cam.position + Vector3.UP * 8
 	if replay:
 		director(dt)
+		if not is_processing():
+			return
 	hud.queue_redraw()
 	if state in ["menu", "intro"]:
 		briefing_camera()
@@ -760,6 +773,7 @@ func _process(dt):
 		pitch + kick * kick * .054 + sin(clock * 2.5) * sway, yaw + sin(clock * 1.4) * sway, 0
 	)
 	cam.fov = lerpf(cam.fov, 54. / zoom if scope else 54., minf(1, dt * 16))
+	world.focus(smoothstep(0., 1., (54. - cam.fov) / 45.))
 	gun.visible = not scope and cam.fov > 41
 	var mag_move = sin(PI * maxf(0, reload_time) / 1.92)
 	gun.position = (
@@ -779,7 +793,10 @@ func finish_recording():
 	for n in get_children():
 		if n is AudioStreamPlayer or n is AudioStreamPlayer3D:
 			n.stop()
-	for i in 4:
+			n.stream = null
+			n.queue_free()
+	# Allow the mixer to retire queued voices before quitting offline recording.
+	for i in 12:
 		await get_tree().process_frame
 	get_tree().quit()
 
@@ -795,6 +812,28 @@ func director(dt):
 			change("menu")
 			setup()
 			deploy()
+		return
+	if mission == 20:
+		# Record the scouting objective using the regular movement, zoom
+		# and breathing systems. Neither the objective nor the AI is bypassed.
+		if demo > 4.65 and demo < 7.2:
+			walk = Vector2(0, -1)
+			yaw = sin((demo - 4.65) * 2.46) * .16
+		else:
+			walk = Vector2.ZERO
+		scope = demo >= 7.2 and demo < 10.1
+		steady = scope
+		if scope and stage == 0:
+			var direction = target() - cam.position
+			yaw = lerp_angle(yaw, atan2(-direction.x, -direction.z), dt * 6.)
+			pitch = lerpf(
+				pitch, atan2(direction.y, Vector2(direction.x, direction.z).length()), dt * 6.
+			)
+		if demo >= 10.1:
+			walk = Vector2(.22, -1)
+			yaw = lerp_angle(yaw, -.28, dt * 1.55)
+		if demo > 12.6:
+			finish_recording()
 		return
 	if mission == 15:
 		if demo > 4.65 and demo < 6.25:
@@ -866,6 +905,26 @@ func check_campaign():
 		scope = true
 		if n % 5 == 0:
 			grid = test_grid()
+			var density = world.atmosphere.fog_density
+			world.focus(1.)
+			if world.atmosphere.fog_density >= density:
+				failures.append(["zoom", zone])
+			world.focus(0.)
+			if not is_equal_approx(world.atmosphere.fog_density, density):
+				failures.append(["reset", zone])
+			var masks = world.surface.get_shader_parameter("contact")
+			if not masks or masks.get_width() != 1024:
+				failures.append(["contact", zone])
+			for eco in [true, false]:
+				economy = eco
+				quality()
+				if (
+					world.sun.shadow_enabled == economy
+					or world.surface.get_shader_parameter("economy") != eco
+				):
+					failures.append(["lighting", zone, eco])
+			if goal() == "V" and not clear_path(spawn + Vector3.UP * 1.65, target()):
+				failures.append(["view", zone])
 		var last = cell(spawn)
 		var actions = 0
 		while state == "play" and actions < 14:

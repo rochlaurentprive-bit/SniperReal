@@ -1,19 +1,55 @@
 shader_type spatial;
 render_mode cull_disabled;
-uniform sampler2D earth: source_color,filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D track: source_color,filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec3 tint:source_color;
+
+// Both tiling layers use the same world coordinates as the road furniture.
+uniform sampler2D earth : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D track : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D field_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D road_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D contact : filter_linear_mipmap, repeat_disable;
+uniform vec3 tint : source_color;
+uniform vec3 wheel_colour : source_color;
+uniform float wet;
+uniform float scale;
+uniform float phase;
+uniform float curves;
+uniform bool economy;
 varying vec3 wp;
-void vertex(){ wp=VERTEX; }
-void fragment(){
- vec2 uv=wp.xz;
- vec3 grass=texture(earth,uv/5.).rgb;
- vec3 broad=texture(earth,uv/32.).rgb;
- vec3 road=texture(track,uv/4.).rgb;
- vec2 d=abs(mod(uv+60.,120.)-60.+sin(uv.yx*.055)*2.1);
- float w=min(d.x,d.y);
- float r=1.-smoothstep(2.1,3.8,w+grass.r*1.6);
- float rut=1.-smoothstep(.15,.55,abs(w-1.1));
- ALBEDO=mix(grass*(.64+broad*1.05)*tint,road*(1.-rut*.29),r)*(.88+.12*sin(uv.x*.3+uv.y*.16));
- ROUGHNESS=.95;
+
+void vertex() {
+	wp = VERTEX;
+}
+
+void fragment() {
+	vec2 uv = wp.xz;
+	vec2 dirt_uv = uv * 0.24;
+	vec2 field_uv = uv / scale;
+	vec3 grass = texture(earth, field_uv).rgb;
+	vec3 broad = texture(earth, vec2(uv.x-uv.y, uv.x+uv.y)/55.0).rgb;
+	vec3 mud = texture(track, dirt_uv).rgb;
+	vec2 lane = abs(mod(uv+60.,120.)-60. + sin(uv.yx*.055)*2.1
+		+ curves * sin(uv.yx*.104+phase));
+	float distance_to_road = min(lane.x,lane.y);
+	float irregular = 0.55*grass.r + 0.62*mud.g + 0.4*broad.r;
+	float road = 1.-smoothstep(1.92,3.17,distance_to_road+irregular);
+	vec2 ruts = 1.0 - smoothstep(vec2(.075),vec2(.32),abs(lane-1.01+(mud.g-.32)*.12));
+	float tyre = max(ruts.x,ruts.y);
+	float pools = smoothstep(.06,.44, .6*broad.g+.45*mud.g+.12*grass.r);
+	float moisture = wet * road * smoothstep(.15,.84,tyre+.4*broad.g) * pools;
+	// The tracks stop at the edge of the playable valley.
+	road *= 1.-smoothstep(193.,226.,max(abs(uv.x),abs(uv.y)));
+	vec3 vegetation = grass*tint*(.70+1.22*broad);
+	vec3 path = mud*mix(vec3(1.),wheel_colour,tyre*.85);
+	// Light occlusion baked from the actual foundations and tree footprints.
+	float exposure = texture(contact, wp.xz/512.+.5).r;
+	ALBEDO = mix(vegetation,path,road) * exposure * (1.-.23*moisture);
+	ROUGHNESS = mix(.94,.45,moisture);
+	SPECULAR = .2 + moisture*.13;
+	if (!economy && length(VERTEX)<65.) {
+		vec2 a = texture(field_normal,field_uv).rg*2.-1.;
+		vec2 b = texture(road_normal,dirt_uv).rg*2.-1.;
+		float fade = 1.-smoothstep(24.,65.,length(VERTEX));
+		vec2 detail = mix(a,b,road)*fade*(.87-.33*moisture);
+		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(detail.x,0.,-detail.y));
+	}
 }

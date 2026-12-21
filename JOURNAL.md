@@ -1,5 +1,41 @@
 # Journal de production
 
+## 0.2.0 • 21 décembre 2026
+
+### Décors et éclairage
+
+- La Normandie reçoit des haies, des vergers et des façades à colombages. En Provence, les rangs de vignes bordent les pistes claires. Les maisons ont des toits à faible pente et des volets verts.
+- Dans les Vosges, des troncs et des piles de grumes encadrent la route. La caméra d’introduction suit désormais l’axe d’arrivée pour éviter de traverser le nouveau rideau de sapins.
+- Dans les Ardennes, des lanternes éclairent la neige et les façades au crépuscule. En Rhénanie, la route passe sous des passerelles métalliques entre les cheminées. Les piles de bois, les piliers et les fûts ajoutés ont des volumes de collision simples.
+- Le relief extérieur, l’orientation du soleil, la lumière ambiante et la brume varient par région. Les chemins reçoivent des traces de roues, des reflets irréguliers et des normales de surface. Une texture calculée à la création de la région assombrit le sol sous les structures et les arbres.
+- La visée ajuste progressivement le contraste pour mieux distinguer les silhouettes dans la brume. La sortie de la lunette restaure les réglages de la région.
+
+### Vérifications
+
+Les tests sur les sources puis sur les données extraites de l’APK ont validé les 25 opérations, 105 segments de trajet et les commandes simulées. Ils contrôlent aussi les deux réglages graphiques, la génération des ombres au sol et la visibilité initiale des postes d’observation des missions 6, 11 et 21. Ce dernier contrôle utilise les volumes de collision et le relief.
+
+Le contrôle des trajectoires d’introduction a échantillonné 1 150 positions de caméra sur les 25 missions. Aucun passage dans le sol ou dans un volume solide n’a été détecté. Le contrôle ne couvre pas les plans de végétation.
+
+Le paquet Android ARM64 version 2 est signé avec le certificat de test de la 0.1.0. Signatures v2 et v3 et alignement 16 Kio contrôlés. Aucun matériel Android ou contrôleur physique n’a été utilisé.
+
+### Comparaison des rendus
+
+Le terrain est divisé en 25 morceaux pour que le moteur écarte les sections hors champ. Les cylindres fixes partagent leurs géométries par profil et par matériau. Le tableau reprend les compteurs Godot de la scène complète, au troisième rendu après l’entrée en jeu, avec interface tactile, mode normal et résolution de 1 280 × 720. Les valeurs de référence proviennent du commit bb2861b. Le script de mesure est dans `tools/survey.gd`.
+
+| Région | Appels 0.1 | Appels 0.2 | Primitives 0.1 | Primitives 0.2 |
+| --- | ---: | ---: | ---: | ---: |
+| Normandie | 927 | 872 | 454 961 | 323 559 |
+| Provence | 934 | 769 | 431 335 | 302 063 |
+| Vosges | 1 052 | 880 | 458 695 | 396 935 |
+| Ardennes | 829 | 770 | 438 819 | 310 099 |
+| Rhénanie | 995 | 870 | 532 489 | 431 739 |
+
+En moyenne sur ces cinq vues, les appels de rendu diminuent de 12,2 % et les primitives de 23,8 %. La capture utilise le rendu logiciel Mesa sous Linux. Le temps GPU, les images par seconde, la mémoire et la consommation doivent encore être mesurés sur smartphone. Les plantes utilisent toujours des plans texturés et la végétation décorative reste traversable.
+
+### Prochaine priorité
+
+Reprendre le fusil, les mains, la culasse et les transitions de visée, puis vérifier leur lisibilité en mouvement avec une manette.
+
 ## 0.1.0 • 21 décembre 2026
 
 Première version Godot 4.7.2 pour Android ARM64, paquet fr.lignedebrume.campagne. Le dépôt SniperReal contient la licence GPLv3 du commit initial.

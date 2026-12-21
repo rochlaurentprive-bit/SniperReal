@@ -18,6 +18,18 @@ var zone = 0
 var blocks: Array[AABB] = []
 var mats = {}
 var batches = {}
+var cylinders = {}
+var surface: ShaderMaterial
+var atmosphere: Environment
+var base_fog: float
+var focus_amount = 0.0
+var shade: Image
+var ridge_noise = FastNoiseLite.new()
+var scenery = preload("res://scenery.gd").new()
+const CURVES = [.35, 1.65, 1.15, .58, .12]
+const TRACKS = [
+	"brown_mud_rocks_01", "coast_sand_03", "brown_mud_rocks_01", "snow_02", "brown_mud_rocks_01"
+]
 var rng = RandomNumberGenerator.new()
 var wall
 var roof
@@ -30,25 +42,52 @@ var sky
 var sun
 
 
+# Region-specific relief. The playable villages stay level, and the horizon
+# picks up a wider band of hills beyond the mission area.
 func height(x, z):
 	var hills = sin(x * .039 + zone) * cos(z * .034) + sin(z * .05 + .1 * x) * .27
-	var ridge = smoothstep(12, 65, abs(fposmod(z + 60, 120) - 60))
-	var rim = smoothstep(170, 300, Vector2(x, z).length())
-	return (
-		hills * (1.15 + zone * .3)
-		+ ridge * (6 + zone * .6)
-		+ (
-			rim
-			* (
-				24
-				+ sin(x * .051 + z * .035) * 11
-				+ sin(x * .13) * 4
-				+ sin(z * .23 + x * .26) * 2
-				+ sin(x * .38 + z * .42) * 1.5
-				+ cos(x * .81 - z * .5)
-			)
-		)
-	)
+	var ridge = smoothstep(12, 65, absf(fposmod(z + 60, 120) - 60))
+	var rim = smoothstep(198, 297, maxf(absf(x), absf(z)))
+	var result = hills * (1.15 + zone * .3) + ridge * [6., 4.7, 9.4, 7.5, 5.][zone]
+	if rim > 0.:
+		var detail = ridge_noise.get_noise_2d(x, z)
+		result += rim * [16., 31., 58., 42., 18.][zone] * (1.0 + detail * .88)
+	return result
+
+
+func bend(v):
+	return 2.1 * sin(v * .055) + CURVES[zone] * sin(v * .104 + zone)
+
+
+# Soft shadows at ground contact, sampled once per fragment in the terrain
+# shader. This map is assembled only on loading a region.
+func shade_patch(p, width, depth, radius, strength):
+	var center = Vector2(p.x, p.z) * 2.0 + Vector2(512, 512)
+	var half = Vector2(width, depth)
+	var extent = half + Vector2.ONE * (2.0 * radius)
+	for y in range(maxi(0, floori(center.y - extent.y)), mini(1024, ceili(center.y + extent.y))):
+		var dy = maxf(0, absf(y + .5 - center.y) - half.y)
+		for x in range(
+			maxi(0, floori(center.x - extent.x)), mini(1024, ceili(center.x + extent.x))
+		):
+			var dx = maxf(0, absf(x + .5 - center.x) - half.x)
+			var d2 = (dx * dx + dy * dy) / (4. * radius * radius)
+			if d2 >= 1.:
+				continue
+			var darkness = 1. - strength * (1. - d2) * (1. - d2)
+			if darkness < shade.get_pixel(x, y).r:
+				shade.set_pixel(x, y, Color(darkness, 0, 0))
+
+
+# Blend a contrast correction into the scope without changing any occluders.
+func focus(amount: float):
+	var factor = clampf(amount, 0., 1.)
+	if factor == focus_amount:
+		return
+	focus_amount = factor
+	atmosphere.fog_density = base_fog * lerpf(1., .41, factor)
+	atmosphere.fog_sun_scatter = scenery.LIGHTS[zone][9] * lerpf(1., .15, factor)
+	atmosphere.ambient_light_energy = scenery.LIGHTS[zone][5] * lerpf(1., 1.24, factor)
 
 
 func floor_at(p):
@@ -103,7 +142,11 @@ func batch(mesh, m, transforms, shadows = true):
 	for i in transforms.size():
 		multi.set_instance_transform(i, transforms[i])
 	n.multimesh = multi
-	if mesh is QuadMesh:
+	if (
+		mesh is QuadMesh
+		and m is StandardMaterial3D
+		and m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	):
 		foliage.append(n)
 	n.material_override = m
 	if not shadows:
@@ -112,6 +155,16 @@ func batch(mesh, m, transforms, shadows = true):
 
 
 func round_part(parent, p, r, h, m, rot = Vector3.ZERO, top = -1.0, segments = 12):
+	# Static wheels, logs and trim share a mesh per material and profile.
+	if parent == self:
+		var ratio = 1. if top < 0 else top / r
+		var key = [m, segments, ratio]
+		if not cylinders.has(key):
+			cylinders[key] = []
+		cylinders[key].append(
+			Transform3D(Basis.from_euler(rot) * Basis.from_scale(Vector3(r, h, r)), p)
+		)
+		return null
 	var inst = MeshInstance3D.new()
 	var mesh = CylinderMesh.new()
 	mesh.radial_segments = segments
@@ -132,7 +185,7 @@ func house(p, floors, church = false):
 	var h = floors * 3.2
 	var w = 8.0
 	var l = 7.0
-	var fac = wall if rng.randf() > .35 else stone
+	var fac = wall if rng.randf() > .35 or zone == 1 else stone
 	box(self, p + Vector3.UP * (h / 2 - 1), Vector3(w, h + 2, l), fac, Vector3.ZERO, true)
 	box(self, p + Vector3.UP * .15, Vector3(w + .24, 1.1, l + .24), stone)
 	box(self, p + Vector3.UP * (h - .2), Vector3(w + .24, .25, l + .24), plank)
@@ -147,7 +200,20 @@ func house(p, floors, church = false):
 				Vector3(.51 * sign_, 0, 0)
 			)
 		else:
-			box(self, p + Vector3(0, h, sign_ * 3.5), Vector3(8.3, .75, .32), fac)
+			box(
+				self,
+				p + Vector3(0, h + .33, sign_ * 1.85),
+				Vector3(8.65, .23, 3.95),
+				roof,
+				Vector3(.22 * sign_, 0, 0)
+			)
+			for step in 5:
+				box(
+					self,
+					p + Vector3(0, h + step * .14, 0),
+					Vector3(8., .18, 6.8 - step * 1.22),
+					fac
+				)
 		for f in floors:
 			var y = 1.65 + 3.2 * f
 			for i in [-1, 0, 1]:
@@ -161,7 +227,12 @@ func house(p, floors, church = false):
 				box(self, p + Vector3(xx, y, z * 1.02), Vector3(.055, 1.55, .1), plank)
 				box(self, p + Vector3(xx, y + .15, z * 1.02), Vector3(1.15, .06, .1), plank)
 				for k in [-1, 1]:
-					box(self, p + Vector3(xx + k * .82, y, z), Vector3(.47, 1.63, .18), iron)
+					box(
+						self,
+						p + Vector3(xx + k * .82, y, z),
+						Vector3(.47, 1.63, .18),
+						scenery.shutter
+					)
 			for k in [-1, 1]:
 				box(self, p + Vector3(sign_ * 4.02, y, k * 1.8), Vector3(.1, 1.6, 1.1), dark)
 		if zone != 1:
@@ -174,6 +245,7 @@ func house(p, floors, church = false):
 				)
 	if zone != 1:
 		box(self, p + Vector3(2.9, h + 1.4, .9), Vector3(.77, 3.65, .83), stone)
+	scenery.facade(self, p, h, floors)
 	if church:
 		var b = p + Vector3(0, 0, 4)
 		box(self, b + Vector3.UP * 7, Vector3(4.7, 16, 4.7), wall, Vector3.ZERO, true)
@@ -250,6 +322,7 @@ func village(p, index):
 		if index == 4:
 			tower(p + Vector3(12 * flip, 0, -25))
 	landmark(p, index, flip)
+	scenery.local_detail(self, p, index, flip)
 	if index != 3:
 		tower(p + Vector3(-11 * flip, 0, 1))
 	else:
@@ -273,7 +346,8 @@ func village(p, index):
 		for a in [-1, 1]:
 			box(self, base + Vector3(a * .45, .45, 0), Vector3(.09, 1.2, 1.39), iron)
 	for k in [-1, 1]:
-		for j in 15 if index in [0, 3] else 4:
+		var fence_count = 15 if index in [0, 3] else 4
+		for j in fence_count if zone in [0, 3] else 0:
 			var base = floor_at(p + Vector3(k * 6, 0, 23 + j * 2.7))
 			box(self, base + Vector3.UP * .46, Vector3(.15, 1.65, .15), plank)
 			for y in [.48, 1.0]:
@@ -287,7 +361,7 @@ func village(p, index):
 		for j in 6:
 			var base = floor_at(p + Vector3(k * (10 + j * 3), 0, 5))
 			box(self, base + Vector3.UP * .29, Vector3(3.0, 1.28, .6), stone, Vector3.ZERO, true)
-	if index == 1 or index == 4:
+	if index in [1, 4] or zone in [1, 2, 4]:
 		return
 	for j in 5:
 		var b = floor_at(p + Vector3(-5, 0, -45 + j * 23))
@@ -309,13 +383,15 @@ func village(p, index):
 				)
 
 
-func ground():
+func terrain_tile(x0: int, z0: int):
+	# Independent bounding boxes allow frustum and shadow-cascade culling.
+	# Compute both sides of shared boundaries in the same world coordinates.
+	const N = 41
 	var surf = SurfaceTool.new()
 	surf.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const N = 201
 	for i in N:
 		for j in N:
-			var p = Vector3((i - 100) * 3, 0, (j - 100) * 3)
+			var p = Vector3(x0 + i * 3, 0, z0 + j * 3)
 			var n = Vector3(
 				height(p.x - 1, p.z) - height(p.x + 1, p.z),
 				2,
@@ -329,15 +405,29 @@ func ground():
 					surf.add_index(f)
 	var mesh = MeshInstance3D.new()
 	mesh.mesh = surf.commit()
+	mesh.material_override = surface
+	add_child(mesh)
+
+
+func ground():
 	var m = ShaderMaterial.new()
 	m.shader = load("res://terrain.gdshader")
-	m.set_shader_parameter("earth", load("res://art/" + EARTH[zone] + ".jpg"))
+	surface = m
+	for pair in [["earth", EARTH[zone]], ["track", TRACKS[zone]]]:
+		m.set_shader_parameter(pair[0], load("res://art/" + pair[1] + ".jpg"))
+		var slot = "road_normal" if pair[0] == "track" else "field_normal"
+		m.set_shader_parameter(slot, load("res://art/surface/" + pair[1] + "_normal.jpg"))
+	m.set_shader_parameter("tint", Color(["bad085", "edcc80", "b2a483", "c2d3ed", "a7958a"][zone]))
 	m.set_shader_parameter(
-		"track", load("res://art/" + ("snow_02" if zone == 3 else "brown_mud_rocks_01") + ".jpg")
+		"wheel_colour", Color(["856645", "967954", "68534b", "8794a7", "554639"][zone])
 	)
-	m.set_shader_parameter("tint", Color(["abb985", "edcf99", "bd9b78", "dbe8ff", "b5a098"][zone]))
-	mesh.material_override = m
-	add_child(mesh)
+	m.set_shader_parameter("wet", [.46, .05, .8, .17, .95][zone])
+	m.set_shader_parameter("scale", [5., 6., 4., 7., 4.][zone])
+	m.set_shader_parameter("curves", CURVES[zone])
+	m.set_shader_parameter("phase", float(zone))
+	for x in range(-300, 300, 120):
+		for z in range(-300, 300, 120):
+			terrain_tile(x, z)
 
 
 func forest(name_, count, low, high, grass = false):
@@ -356,9 +446,12 @@ func forest(name_, count, low, high, grass = false):
 		var z = rng.randf_range(-220, 220)
 		var dx = abs(fposmod(x + 60, 120) - 60)
 		var dz = abs(fposmod(z + 60, 120) - 60)
-		if dx < 3 or dz < 3:
+		if (
+			absf(fposmod(x + 60., 120.) - 60. + bend(z)) < 2.8
+			or absf(fposmod(z + 60., 120.) - 60. + bend(x)) < 2.8
+		):
 			continue
-		if not grass and dx < 9 and dz <= 60:
+		if not grass and dx < 9:
 			continue
 		if not grass and dx < 29 and abs(fposmod(z, 120) - 42) < 19:
 			continue
@@ -366,6 +459,8 @@ func forest(name_, count, low, high, grass = false):
 			continue
 		var h = rng.randf_range(low, high)
 		var pos = floor_at(Vector3(x, 0, z))
+		if not grass:
+			shade_patch(pos, .26, .26, clampf(h * .15, .8, 2.35), .44)
 		pos.y += h * (.34 if grass else .47)
 		transforms.append(Transform3D(Basis.from_scale(Vector3(h, h, h)), pos))
 	var quad = QuadMesh.new()
@@ -375,6 +470,11 @@ func forest(name_, count, low, high, grass = false):
 func make(id):
 	zone = id
 	rng.seed = 500 + id
+	ridge_noise.seed = 702 + id
+	ridge_noise.frequency = .017
+	ridge_noise.fractal_octaves = 4
+	shade = Image.create(1024, 1024, false, Image.FORMAT_R8)
+	shade.fill(Color.WHITE)
 	var env = Environment.new()
 	var we = WorldEnvironment.new()
 	env.background_mode = Environment.BG_SKY
@@ -383,42 +483,54 @@ func make(id):
 	sk.panorama = load("res://art/" + SKIES[id] + "_puresky.jpg")
 	sky.sky_material = sk
 	env.sky = sky
-	env.sky_rotation.y = [-.94, -1.7, -2.1, .3, -1.4][id]
-	env.background_energy_multiplier = 1.04
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("acc0d9")
-	env.ambient_light_energy = .47
-	env.fog_enabled = true
-	env.fog_light_color = Color(["c2b4a1", "d7e1df", "d3c1a8", "b2c2d2", "dfb490"][id])
-	env.fog_density = [.005, .0032, .006, .007, .005][id]
-	env.fog_sky_affect = .22
-	env.fog_sun_scatter = .075
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-23 if zone != 3 else -34, -142, 0)
-	sun.light_color = Color(["ffd395", "ffe8c9", "ffcd91", "dfefff", "ffb778"][id])
-	sun.light_energy = 1.55
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 105
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	scenery.light(env, sun, id)
+	atmosphere = env
+	base_fog = env.fog_density
 	add_child(sun)
 	ground()
 	plank = mat("937151", "wood_table_worn", .55)
-	roof = mat(["6c7278", "b45b35", "8b6555", "d9e3eb", "593c31"][id], "grey_roof_tiles", .54)
+	roof = mat(
+		["727881", "ed7745", "82695f", "ffffff", "583b36"][id],
+		"snow_02" if zone == 3 else "grey_roof_tiles",
+		.54
+	)
 	stone = mat("af9885", "brick_wall_04", .42)
-	wall = mat(["e6d5bd", "ffe0ac", "bfb2a6", "acafab", "ad978b"][id], "damaged_plaster", .72)
+	wall = mat(
+		["eadfc9", "ffe6bf", "a68469", "a4a8b1", "a48677"][id],
+		"wood_table_worn" if zone == 2 else "damaged_plaster",
+		.72
+	)
 	iron = mat("414738", "metal_plate", .65, .3)
 	dark = mat("181d1e")
+	scenery.prepare(self)
 	for index in SITES.size():
 		village(SITES[index], index)
+	scenery.finish(self)
+	for key in cylinders:
+		var shape = CylinderMesh.new()
+		shape.radial_segments = key[1]
+		shape.rings = 1
+		shape.bottom_radius = 1
+		shape.top_radius = key[2]
+		shape.height = 1
+		batch(shape, key[0], cylinders[key])
 	for m in batches:
 		batch(BoxMesh.new(), m, batches[m])
+	batches.clear()
+	cylinders.clear()
+	for block in blocks:
+		shade_patch(block.get_center(), block.size.x, block.size.z, 1.55, .54)
 	forest("tree_small_02", [650, 540, 220, 90, 160][zone], 5, 14)
 	forest("fir_tree_01_solo", [140, 35, 670, 900, 60][zone], 7, 20)
 	forest("pine_tree_01_solo", [190, 480, 500, 680, 200][id], 10, 23)
 	forest("grass_medium_01_solo", 3200 if id == 3 else 8500, .35, 1.3, true)
 	verge()
+	shade.generate_mipmaps()
+	surface.set_shader_parameter("contact", ImageTexture.create_from_image(shade))
+	shade = null
 
 
 func verge():
@@ -432,7 +544,7 @@ func verge():
 	for site in SITES:
 		for i in 1450:
 			var z = rng.randf_range(1, 72)
-			var x = rng.randf_range(2.4, 11) * (-1 if i % 2 else 1) - sin((site.z + z) * .055) * 2.1
+			var x = rng.randf_range(2.4, 11) * (-1 if i % 2 else 1) - bend(site.z + z)
 			var h = rng.randf_range(.24, .56 if zone == 3 else 1.28)
 			var p = floor_at(site + Vector3(x, 0, z)) + Vector3.UP * h * .36
 			ts.append(

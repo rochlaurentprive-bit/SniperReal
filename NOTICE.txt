@@ -18,6 +18,7 @@ kloofendal_48d_partly_cloudy_puresky
 metal_plate
 pine_tree_01
 qwantani_late_afternoon_puresky
+shrub_01
 snow_02
 snow_field_puresky
 sparse_grass

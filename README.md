@@ -1,6 +1,10 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. Cette première version jouable vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.2.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+![Passerelle et cheminées de Rhénanie](docs/rhenanie.jpg)
+
+Les cinq régions ont chacune un éclairage, un relief, une végétation et des abords de route spécifiques. Les ombres de contact au sol restent visibles en mode Éco.
 
 ![Vue du joueur dans les Ardennes](docs/ardennes.jpg)
 
@@ -37,7 +41,7 @@ Associez la manette Bluetooth à Android avant de lancer le jeu. La croix direct
 | Courir | Maintenir L3 | Courir | Ctrl |
 | Pause et carte | Start | II | Échap |
 
-Le mode Éco limite la cadence à 30 images par seconde, réduit la végétation et coupe les ombres dynamiques. La spatialisation des tirs adverses et du tonnerre utilise AudioStreamPlayer3D. Le rendu multicanal dépend de la sortie audio disponible. La piste 5.1 du film est un mixage séparé.
+Le mode Éco limite la cadence à 30 images par seconde, réduit la végétation et coupe les ombres dynamiques, les deux lumières locales de la route des Ardennes et les détails de relief du sol. La spatialisation des tirs adverses et du tonnerre utilise AudioStreamPlayer3D. Le rendu multicanal dépend de la sortie audio disponible. La piste 5.1 du film est un mixage séparé.
 
 ![Lunette en Normandie](docs/lunette.jpg)
 
@@ -48,6 +52,7 @@ Installer Godot 4.7.2 Standard. Les textures, modèles de végétation précalcu
 ```sh
 godot --headless --import
 godot --headless -- test 0
+godot --headless --script tools/check_flights.gd -- check 0
 godot
 ```
 
@@ -72,6 +77,8 @@ Dans une session avec affichage OpenGL, ces commandes produisent les plans du mo
 ```sh
 mkdir -p build
 CAPTURE_DIR="$PWD/build" godot --fixed-fps 30 -- stills 15 touch
+CAPTURE_DIR="$PWD/build" godot --audio-driver Dummy --fixed-fps 24 --script tools/survey.gd -- survey 0 touch
+godot --write-movie "$PWD/build/rhenanie.avi" --fixed-fps 24 -- film 20 touch
 godot --write-movie "$PWD/build/ardennes.avi" --fixed-fps 24 -- film 15 touch
 godot --write-movie "$PWD/build/fronts.avi" --fixed-fps 24 -- trailer 0
 python tools/mix.py build/fronts.wav
@@ -81,4 +88,4 @@ Les outils audio facultatifs nécessitent NumPy, SciPy et FFmpeg. Le thème orig
 
 ## État et crédits
 
-Prototype 0.1.0. Les personnages sont schématiques, les collisions simplifiées et les patrouilles suivent des trajectoires prédéfinies. Le tir emploie une intersection instantanée. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.2.0. Les personnages sont schématiques, les collisions simplifiées et les patrouilles suivent des trajectoires prédéfinies. Le tir emploie une intersection instantanée. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
