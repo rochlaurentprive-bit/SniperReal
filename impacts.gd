@@ -2,14 +2,16 @@ extends RefCounted
 ## Visual surface queries run once per missed shot. Movement, perception and the
 ## campaign's cover checks still use the original, coarser collision volumes.
 const LIMIT = 24
-const TYPES = ["wood", "steel", "stone", "soil", "snow"]
-const LABELS = ["Bois", "Métal", "Pierre", "Terre", "Neige"]
+const TYPES = ["wood", "steel", "stone", "soil", "snow", "glass"]
+const LABELS = ["Bois", "Métal", "Pierre", "Terre", "Neige", "Verre"]
 const WOOD = 0
 const STEEL = 1
 const STONE = 2
 const SOIL = 3
 const SNOW = 4
-const COLORS = ["e9b879", "ffbc4b", "c6b7a4", "946844", "eef6ff"]
+const GLASS = 5
+var fracture = preload("res://fracture.gd").new()
+const COLORS = ["e9b879", "ffbc4b", "c6b7a4", "946844", "eef6ff", "b3daeb"]
 const UNIT = AABB(-Vector3.ONE * .5, Vector3.ONE)
 var surfaces: Array[AABB] = []
 var inverse: Array[Transform3D] = []
@@ -111,6 +113,10 @@ func trace(world, a: Vector3, ray: Vector3, limit = 310.):
 				end = hit
 				limit = a.distance_to(end)
 				result = {"point": hit, "normal": (d - b).cross(c - b).normalized(), "kind": SNOW}
+	var vehicle = world.fleet.trace(world, a, end)
+	if vehicle:
+		result = vehicle
+		limit = a.distance_to(vehicle.point)
 	var terrain = ground(world, a, ray, limit)
 	return result if terrain.is_empty() else terrain
 
@@ -187,6 +193,10 @@ func stamp(world, hit):
 	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var angle = rng.randf_range(-.14, .14) if hit.kind == WOOD else rng.randf_range(-PI, PI)
 	mark.transform = Transform3D(basis.rotated(n, angle), hit.point + n * .004)
+	remember(world, mark)
+
+
+func remember(world, mark):
 	world.add_child(mark)
 	marks.append(mark)
 	if marks.size() > LIMIT:
@@ -228,19 +238,31 @@ func spray(world, hit, dust):
 		fx.gravity = Vector3.DOWN * 11.
 		fx.scale_amount_min = .008
 		fx.scale_amount_max = .021 if hot else .034
-		fx.mesh = BoxMesh.new()
-		fx.mesh.size = (
-			Vector3(.45, 4.8, .45)
-			if hot
-			else (Vector3(.58, 2.4, .4) if kind == WOOD else Vector3(1., .72, .88))
-		)
 		fx.particle_flag_align_y = true
-		var m = StandardMaterial3D.new()
-		m.albedo_color = Color(COLORS[kind])
-		if hot:
-			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		fx.mesh.material = m
+		if kind == GLASS:
+			fx.amount = 11 if world.surface.get_shader_parameter("economy") else 23
+			fx.mesh = fracture.sliver()
+			fx.scale_amount_min = .006
+			fx.scale_amount_max = .027
+			fx.particle_flag_rotate_y = true
+			fx.angle_min = -180.
+			fx.angle_max = 180.
+			fx.angular_velocity_min = -680.
+			fx.angular_velocity_max = 680.
+			fx.lifetime = .55
+		else:
+			fx.mesh = BoxMesh.new()
+			fx.mesh.size = (
+				Vector3(.45, 4.8, .45)
+				if hot
+				else (Vector3(.58, 2.4, .4) if kind == WOOD else Vector3(1., .72, .88))
+			)
+			var m = StandardMaterial3D.new()
+			m.albedo_color = Color(COLORS[kind])
+			if hot:
+				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			fx.mesh.material = m
 	world.add_child(fx)
 	fx.finished.connect(fx.queue_free)
 	fx.emitting = true
@@ -249,8 +271,11 @@ func spray(world, hit, dust):
 func play(g, hit):
 	if hit.is_empty():
 		return
-	stamp(g.world, hit)
+	if hit.kind == GLASS:
+		remember(g.world, fracture.create(hit))
+	else:
+		stamp(g.world, hit)
 	spray(g.world, hit, false)
-	if hit.kind != STEEL:
+	if hit.kind not in [STEEL, GLASS]:
 		spray(g.world, hit, true)
 	g.sound("impact_" + TYPES[hit.kind], -11 if hit.kind == STEEL else -14, hit.point)

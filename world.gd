@@ -14,6 +14,7 @@ const SITES = [
 	Vector3(0, 0, 120),
 	Vector3(120, 0, -120)
 ]
+var fleet = preload("res://transport.gd").new()
 var impacts = preload("res://impacts.gd").new()
 var zone = 0
 var blocks: Array[AABB] = []
@@ -344,23 +345,9 @@ func tower(p):
 
 func truck(p):
 	p = floor_at(p)
-	box(self, p + Vector3.UP * .84, Vector3(2.32, .56, 6.4), iron, Vector3.ZERO, true)
-	box(self, p + Vector3(0, 1.47, 2.19), Vector3(2, 1, 1.85), iron)
-	box(self, p + Vector3(0, 1.88, .85), Vector3(2.32, 1.8, 1.54), iron)
-	box(self, p + Vector3(0, 2.34, 1.66), Vector3(2.08, .64, .04), dark)
-	box(
-		self,
-		p + Vector3(0, 1.95, -1.62),
-		Vector3(2.23, 1.92, 3.45),
-		mat("5b604a", "damaged_plaster", .42)
-	)
-	for k in [-1, 1]:
-		for z in [-2.32, -1.18, 2.15]:
-			round_part(self, p + Vector3(k * 1.13, .53, z), .54, .36, dark, Vector3(0, 0, PI / 2))
-			round_part(self, p + Vector3(k * 1.32, .53, z), .29, .05, iron, Vector3(0, 0, PI / 2))
-		box(self, p + Vector3(k * .88, 1.52, 3.15), Vector3(.27, .27, .15), mat("ffe2a8"))
-	for j in 9:
-		box(self, p + Vector3((j - 4) * .13, 1.49, 3.14), Vector3(.067, .71, .06), dark)
+	fleet.place(self, p)
+	# Keep the original cover and navigation volumes for existing routes.
+	blocks.append(AABB(p + Vector3(-1.16, .56, -3.2), Vector3(2.32, .56, 6.4)))
 	blocks.append(AABB(p - Vector3(1, 0, 3), Vector3(2, 2.7, 5)))
 
 

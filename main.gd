@@ -124,6 +124,7 @@ func _ready():
 		"arc",
 		"impact_wood",
 		"impact_steel",
+		"impact_glass",
 		"impact_stone",
 		"impact_snow",
 		"impact_soil",
@@ -260,6 +261,7 @@ func change(next):
 
 func quality():
 	world.sun.shadow_enabled = not economy
+	world.fleet.economy = economy
 	for lamp in get_tree().get_nodes_in_group("scenery_lights"):
 		lamp.visible = not economy
 	world.surface.set_shader_parameter("economy", economy)

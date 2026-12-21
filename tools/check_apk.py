@@ -92,16 +92,16 @@ def run(apk, previous):
                  "assets/terrain.gdshader", "assets/uniform.gdshader", "assets/contact.gdshader"} <= files, "ressources principales")
         for script in ["main", "campaign", "assemblies", "models", "scenery", "world",
                        "controls", "patrol", "cinema", "soundscape", "armory", "sentry", "impacts",
-                       "field_radio", "short_circuit", "gait", "contact"]:
+                       "field_radio", "short_circuit", "gait", "contact", "transport", "fracture"]:
             require(f"assets/{script}.gdc" in files, script)
-        for surface in ("wood", "steel", "stone", "soil", "snow"):
+        for surface in ("wood", "steel", "stone", "soil", "snow", "glass"):
             path = f"assets/sound/impact_{surface}.ogg.import"
             require(path in files, path)
             clip = re.search(rb'path="res://([^"]+)"', z.read(path))
             require(clip and "assets/" + clip[1].decode() in files, surface)
         kit = re.search(rb'path="res://([^"]+)"', z.read("assets/sound/kit.ogg.import"))
         require(kit and "assets/" + kit[1].decode() in files, "bruitage de chute")
-        print("Cinq sons d’impact et leurs ressources importées présents")
+        print("Six sons d’impact et leurs ressources importées présents")
         for name in ["panel.jpg", "dial.png", "flare.png", "soot.png", "arc.ogg"]:
             folder = "sound" if name.endswith(".ogg") else "art/relay"
             path = f"assets/{folder}/{name}.import"
@@ -109,6 +109,9 @@ def run(apk, previous):
             resources = re.findall(rb'path(?:\.\w+)?="res://([^"]+)"', z.read(path))
             require(any("assets/" + x.decode() in files for x in resources), name)
         print("Façade, cadran, textures d’effets et son du poste radio présents")
+        require({"assets/coachwork.gdshader", "assets/art/lorry_near.res",
+                 "assets/art/lorry_middle.res", "assets/art/lorry_far.res"} <= files, "camion et matériaux")
+        print("Maillages et matériau du camion présents")
         for actor in ["guard", "officer"]:
             for level in ["near", "far"]:
                 require(f"assets/art/{actor}_{level}.res" in files, "maillage de patrouille")

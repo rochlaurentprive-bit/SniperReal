@@ -1,6 +1,18 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.13.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.14.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Le camion de ravitaillement
+
+![Début de la mission 01, à droite de la route du clocher](docs/convoi.jpg)
+
+En Normandie, le premier camion attend à droite de la route du clocher. Approchez-vous pour voir les tringles des rétroviseurs, les attaches de la bâche et les boulons des roues. Dans les Ardennes, de la neige se dépose sur le capot. Les modèles des cinq fronts partagent la même géométrie et prennent la teinte et les reflets de leur région.
+
+![Fissures visibles à la lunette après un tir sur le pare-brise](docs/fissure.jpg)
+
+À la lunette, un tir sur une vitre dessine des fissures autour de l’impact. Les joints arrêtent la trace. Une gerbe de verre et un bruit sec suivent le tir. La vitre reste en place et le tir alerte les gardes. Le camion est un élément de couverture fixe. Le toucher compte comme un tir manqué pour la précision.
+
+Les [mesures des 258 roues](docs/roues-0.14.0.csv) couvrent les 43 camions. La hauteur et l’inclinaison sont calculées en quatre points du relief. Les essieux restent rigides. Pour chaque roue, la valeur indique l’écart vertical estimé en millimètres entre l’enveloppe du pneu et le terrain. Une valeur négative correspond à un léger enfoncement.
 
 ## Sur les traces de la patrouille
 
@@ -28,9 +40,9 @@ Le modèle de proximité comporte 5 080 triangles. Le modèle éloigné en conse
 
 Les caisses des 25 postes ont des planches, des sangles, des fermoirs et un marquage au pochoir. Dans les Ardennes, la neige couvre aussi les couvercles et forme des congères sur les bas-côtés. Les lampes éclairent les abords du premier poste en qualité normale.
 
-Un tir dans le décor laisse une trace orientée sur la surface. Le bois produit des échardes, le métal des étincelles, la pierre une poussière claire, la terre des mottes et la neige des flocons. Cinq sons courts sont spatialisés au point d’impact. Le jeu indique brièvement la matière rencontrée et garde les 24 dernières traces jusqu’au redéploiement.
+Un tir dans le décor laisse une trace orientée sur la surface. Le bois produit des échardes, le métal des étincelles, la pierre une poussière claire, la terre des mottes, la neige des flocons et le verre des éclats. Six sons courts sont spatialisés au point d’impact. Le jeu indique brièvement la matière rencontrée et garde les 24 dernières traces jusqu’au redéploiement.
 
-Le test de surface porte sur le terrain, les principales pièces rectangulaires fixes et la neige des Ardennes. Les petits accessoires, les arbres et les cylindres ne sont pas tous couverts. Ces effets sont visuels et sonores. Les collisions de déplacement et les règles de réussite des 25 missions restent inchangées.
+Le test de surface porte sur le terrain, les principales pièces rectangulaires fixes, la neige des Ardennes et les triangles des camions. Les petits accessoires, les arbres et les cylindres ne sont pas tous couverts. Ces effets sont visuels et sonores. Les collisions de déplacement et les règles de réussite des 25 missions restent inchangées.
 
 ## À la lunette
 
@@ -55,6 +67,8 @@ Les [20 cadrages de la 0.11.0](docs/rendu-0.11.0.csv) montrent le coût des ajou
 Les [20 mesures de la 0.12.0](docs/rendu-0.12.0.csv) montrent une hausse de 0,3 % des appels de dessin et de 1,6 % des primitives par rapport à la 0.11.0. À la lunette ×10, la géométrie augmente de 5,8 %. La vue libre conserve le même nombre d’appels de dessin.
 
 Les [20 cadrages de la 0.13.0](docs/rendu-0.13.0.csv) ajoutent sept appels de dessin au total, dont cinq pour les cinq vues à la lunette ×10. Le nombre de primitives augmente de 0,13 %. Les résultats des deux vitesses de marche figurent dans le [journal de production](JOURNAL.md).
+
+Sur les [20 vues de la 0.14.0](docs/rendu-0.14.0.csv), le total passe de 4 737 à 4 615 appels de dessin et de 3 797 656 à 3 702 020 primitives. La scène initiale en Normandie contient cependant davantage de géométrie. Les camions ont trois niveaux de détail et une silhouette simplifiée pour calculer les ombres.
 
 ## Régler le jeu sur son téléphone
 
@@ -201,7 +215,8 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.13.0.apk --previous build/0.12.0.apk
+python3 tools/check_apk.py build/0.14.0.apk --previous build/0.13.0.apk
+godot --headless --script tools/check_convoy.gd -- exercise 0 touch
 godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
@@ -210,20 +225,47 @@ godot --headless --script tools/check_routes.gd -- check 0
 Pour reproduire les mesures, utiliser les deux APK locaux de confiance, Godot 4.7.2 avec un affichage OpenGL, Python 3, zip, unzip et FFmpeg. La boucle charge les ressources de chaque APK dans le même moteur de bureau à résolution identique. Elle ne lance pas l’activité Android.
 
 ```sh
-for version in 0.12.0 0.13.0; do
+for version in 0.13.0 0.14.0; do
     out="$PWD/build/$version"
     mkdir -p "$out"
     unzip -qo "$out.apk" 'assets/*' -d "$out"
     (cd "$out/assets" && zip -q -0 -r "$out/pack.zip" .)
     CAPTURE_DIR="$out" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/profile_fronts.gd" -- exercise 0 touch
-    mkdir -p "$out/marche"
+    mkdir -p "$out/camions" "$out/marche"
+    CAPTURE_DIR="$out/camions" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/convoy.gd" -- exercise 0 touch
     CAPTURE_DIR="$out/marche" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/stride_view.gd" -- exercise 15 touch proof
     godot --headless --main-pack "$out/pack.zip" --script "$PWD/tools/check_gait.gd" -- exercise 0 touch
 done
-python3 tools/compare_fronts.py build/0.12.0 build/0.13.0 build/Comparatif.html --versions 0.12.0 0.13.0 --steps build/0.12.0/marche build/0.13.0/marche
+python3 tools/compare_fronts.py build/0.13.0 build/0.14.0 build/Comparatif.html --versions 0.13.0 0.14.0 --convoy build/0.13.0/camions build/0.14.0/camions
 ```
 
-Le rapport hors ligne réunit les 40 vues mesurées et 15 paires d’images de la marche et de la chute. Dans le premier menu, sélectionnez « Patrouille • Ardennes ». Le premier curseur compare les versions. Le second parcourt les poses. Les compteurs sont relevés après trois images au même point de vue. Dans `profile.json`, chaque ligne contient le cadrage, les appels de dessin, les primitives, les objets rendus et les nœuds présents dans la scène.
+Le rapport hors ligne réunit les 40 vues mesurées et 15 paires de vues des camions. Dans « Camions • Cinq fronts », choisissez le front et le cadrage puis déplacez le curseur. Pour ajouter aussi la marche et la chute, passer l’option `--steps build/0.13.0/marche build/0.14.0/marche` à la commande du rapport. Les compteurs sont relevés après trois images au même point de vue. Dans `profile.json`, chaque ligne contient le cadrage, les appels de dessin, les primitives, les objets rendus et les nœuds présents dans la scène.
+
+### Refaire les camions et le verre
+
+Les ressources sont incluses dans le dépôt. Pour les reconstruire, utiliser NumPy, SciPy, FFmpeg et Godot 4.7.2. Le générateur dessine la carrosserie en mètres, calcule l’occlusion de proximité et enregistre les trois maillages intermédiaires dans `build/`. Le second script les convertit au format Godot. Les impacts utilisent le modèle détaillé quelle que soit la distance.
+
+```sh
+python3 tools/lorry.py
+godot --headless --script tools/pack_lorry.gd
+python3 tools/splinter.py
+godot --headless --import
+CAPTURE_DIR="$PWD/build" godot --headless --script tools/check_convoy.gd -- exercise 0 touch
+```
+
+### Filmer le pare-brise et les cinq fronts
+
+La première prise part de la mission 01 et reproduit les entrées tactiles. La seconde utilise une caméra de tournage au voisinage de cinq véhicules déjà en place. Les commandes suivantes utilisent le paquet extrait plus haut. Chaque vidéo propose la stéréo du jeu et une piste 5.1 calculée hors ligne.
+
+```sh
+out="$PWD/build/0.14.0"
+mkdir -p "$out/verre" "$out/colonne"
+CAPTURE_DIR="$out/verre" godot --fixed-fps 24 --write-movie "$out/verre/play.avi" --main-pack "$out/pack.zip" --script "$PWD/tools/road_take.gd" -- exercise 0 touch trace
+python3 tools/film_surround.py "$out/verre/sound.jsonl" "$out/verre/surround.wav"
+ffmpeg -i "$out/verre/play.avi" -i "$out/verre/surround.wav" -map 0:v -map 0:a -map 1:a -t 9 -vf fade=out:st=8.58:d=0.42 -af afade=t=out:st=8.58:d=0.42,volume=-4.2dB -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a:0 192k -b:a:1 448k "$out/Pare-brise.mp4"
+CAPTURE_DIR="$out/colonne" godot --fixed-fps 24 --write-movie "$out/colonne/cut.avi" --main-pack "$out/pack.zip" --script "$PWD/tools/column.gd" -- exercise 0 touch trace
+python3 tools/cut_column.py "$out/colonne" "$out/Cinq-fronts.mp4"
+```
 
 ### Filmer la mission 17
 
@@ -358,4 +400,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.13.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.14.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

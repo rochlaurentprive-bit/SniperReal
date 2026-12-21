@@ -10,6 +10,7 @@ const Sentry = preload("res://sentry.gd")
 
 func _init(world):
 	w = world
+	actors.fleet = w.fleet
 	field = preload("res://field_radio.gd").new(w)
 	field.prepare(actors)
 	steel = w.mat("4b5155", "metal_plate", .16, .65)

@@ -1,5 +1,47 @@
 # Journal de production
 
+## 0.14.0 • 21 décembre 2026
+
+### Le camion de ravitaillement
+
+En mission 01, le premier camion se trouve à droite de la route du clocher. La cabine a un pare-brise en deux parties, des essuie-glaces, des rétroviseurs et des ouïes de ventilation. Les arceaux déforment la bâche entre les sangles. Les six roues portent des crampons et des moyeux. La poussière, la peinture, la réflexion du ciel et la neige varient selon la région.
+
+![La route du clocher en vue subjective](docs/convoi.jpg)
+
+Le placement des 43 véhicules s’appuie sur quatre points du terrain. La hauteur des six roues a été comparée aux triangles du sol. Sur les [258 contrôles](docs/roues-0.14.0.csv), l’écart estimé va de −15,2 à +15,1 mm. Les roues ne disposent pas d’une suspension indépendante.
+
+### Impacts sur les vitres
+
+Le jeu recherche le triangle touché sur le modèle détaillé. L’impact sur une vitre génère un réseau de fissures limité aux deux triangles du carreau. Les éclats sont au nombre de 23 en mode normal et de 11 en mode Éco. Le bruitage mono original combine une impulsion, des résonances et des tintements décroissants. Le son vient du point de contact. La trace rejoint les 24 dernières marques du niveau.
+
+![Fissure sur le carreau gauche du pare-brise](docs/fissure.jpg)
+
+Les premiers tests ont révélé que les miroirs étaient compris dans les vitres. Ils ont désormais une finition distincte. Les quatre vitres de chaque camion sont contrôlées, ainsi que le métal de la calandre, le bois des panneaux et la neige sur le toit dans les Ardennes. Les anciens volumes de déplacement et de couverture sont conservés. Une vitre fissurée ne s’ouvre pas et les camions restent immobiles. La toile et les pneus ne disposent pas de réaction spécifique.
+
+### Coût du rendu
+
+Les trois maillages partagés comptent 16 956, 3 156 et 1 084 triangles. Un matériau par niveau regroupe les surfaces. La taille apparente dans la caméra détermine le modèle à afficher. Des seuils distincts à l’approche et à l’éloignement évitent les basculements répétés. La silhouette lointaine sert aussi à calculer les ombres.
+
+Les [20 vues des deux versions](docs/rendu-0.14.0.csv) sont rendues sur ordinateur avec Godot 4.7.2 et Mesa llvmpipe en 1 280 × 720 à partir des ressources des APK. Les chiffres additionnent les cinq régions pour chaque cadrage.
+
+| Cadrage | Appels 0.13.0 | Appels 0.14.0 | Primitives 0.13.0 | Primitives 0.14.0 |
+|---|---:|---:|---:|---:|
+| Introduction | 925 | 885 | 988 572 | 952 856 |
+| Vue libre | 1 486 | 1 455 | 1 178 965 | 1 166 325 |
+| Éco | 1 083 | 1 077 | 657 455 | 655 475 |
+| Lunette ×10 | 1 243 | 1 198 | 972 664 | 927 364 |
+| Total | 4 737 | 4 615 | 3 797 656 | 3 702 020 |
+
+Le total diminue de 2,6 % pour les appels et de 2,5 % pour les primitives. La vue libre du début en Normandie augmente localement de 7,4 % pour les primitives, de 228 229 à 245 033. Le nombre cumulé de nœuds des 20 scènes augmente de 3,6 %. Ces compteurs ne mesurent ni la cadence ni la consommation sur Android.
+
+### Validation et films
+
+- Les sources et les ressources de l’APK passent les 2 423 contrôles des véhicules. Les simulations valident les 25 missions, 120 chemins, 50 distinctions, 96 situations de recharge et 52 contrôles des commandes. Les tests complémentaires couvrent 36 configurations tactiles et 15 essais de commandes simulées.
+- La régression vérifie aussi les 50 circuits des gardes, 20 420 assertions de marche, 390 contrôles de modèles, 927 contrôles d’impacts, 341 contrôles des radios avec affichage et 12 025 échantillons de caméra.
+- Le film *Pare-brise* dure neuf secondes. Le pilote reproduit 215 événements tactiles depuis le départ de la mission 01. Il vise, tire sur le verre, avance de 6,93 m et recharge. Il ne termine pas la mission. *Cinq fronts* dure dix secondes et utilise cinq travellings réalisés dans les cartes avec une caméra de tournage sans interface. Les deux films proposent une piste stéréo du moteur et un mixage 5.1 reconstruit hors ligne.
+- Le comparatif rassemble 15 paires de vues des véhicules et 20 paires de vues de référence. Les images à la lunette en Normandie, en Provence et en Rhénanie sont identiques entre les versions.
+- L’APK ARM64 de code 14 conserve le certificat de test de la 0.13.0. Aucune permission demandée. Signatures v2 et v3 et alignements ZIP et ELF pour pages de 16 Kio vérifiés. L’installation, la chauffe, la fluidité et la latence sur appareil et manette physiques restent à vérifier.
+
 ## 0.13.0 • 21 décembre 2026
 
 ### La patrouille perdue
