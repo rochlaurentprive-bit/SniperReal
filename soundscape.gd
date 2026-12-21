@@ -50,7 +50,11 @@ func start(g):
 		voice.max_distance = 145. if i == 0 else 91.
 		voice.max_db = 0.
 		voices.append(voice)
-	if g.replay and "trace" in g.args and not OS.get_environment("CAPTURE_DIR").is_empty():
+	if (
+		(g.replay or g.exercise)
+		and "trace" in g.args
+		and not OS.get_environment("CAPTURE_DIR").is_empty()
+	):
 		trace = FileAccess.open(
 			OS.get_environment("CAPTURE_DIR").path_join("sound.jsonl"), FileAccess.WRITE
 		)

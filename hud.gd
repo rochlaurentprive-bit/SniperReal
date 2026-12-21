@@ -71,12 +71,19 @@ func button(k, txt, x, y, width = 80, height = 56, active = false):
 	buttons[k] = rect
 
 
-func tap(p):
+func at_point(p):
 	for k in buttons:
 		if buttons[k].has_point(p):
-			g.action(k)
-			return true
-	return false
+			return k
+	return ""
+
+
+func tap(p):
+	var key = at_point(p)
+	if key == "":
+		return false
+	g.action(key)
+	return true
 
 
 func _draw():
@@ -86,6 +93,9 @@ func _draw():
 	grain.size = Vector2(w, h)
 	grain.material.set_shader_parameter("hurt", maxf(0, g.pain * 1.6))
 	buttons.clear()
+	if g.controls.editing:
+		controls_panel()
+		return
 	match g.state:
 		"menu":
 			menu()
@@ -137,6 +147,7 @@ func menu():
 	button("music", "MUSIQUE   " + ("OUI" if g.music_on else "NON"), w - 224, 45, 165, 48)
 	button("eco", "ÉCO   " + ("OUI" if g.economy else "NON"), w - 224, 104, 165, 48)
 	button("sens", "VISÉE   %d %%" % roundi(100 * g.sensitivity), w - 224, 163, 165, 48)
+	button("controls", "COMMANDES" if g.touch else "X   COMMANDES", w - 256, 222, 197, 56)
 	record_panel(w - 435, h - 312, false)
 	label("%02d   /   25    MISSIONS RÉUSSIES" % g.cleared.size(), w - 60, h - 53, 21, WHITE, 2)
 
@@ -397,20 +408,221 @@ func awareness():
 
 
 func mobile():
-	var joy = g.origin if g.left_id >= 0 else Vector2(158, h - 215)
-	draw_circle(joy, 80, Color("0b161a45"))
-	ring(joy, 80, Color("ffffff80"), 2)
-	draw_circle(joy + g.walk * 57, 33, Color("ffffff73"))
-	button("back", "II", w - 110, 35, 64, 58)
-	button("fire", "TIR", w - 153, h - 270, 101, 93, true)
-	button("scope", "VISER", w - 274, h - 225, 104, 72, g.scope)
-	button("reload", "R", w - 139, h - 359, 72, 65)
-	button("crouch", "BAS", w - 380, h - 180, 88, 66, g.crouch)
+	var scale_ = g.controls.option(5)
+	var left = g.controls.option(4)
+	var joy = g.origin if g.left_id >= 0 else Vector2(w - 154 if left else 154, h - 215)
+	var r = 75. * scale_
+	draw_circle(joy, r, Color("0b151f50"))
+	ring(joy, r, Color("f0e8d081"), 1.6)
+	for j in 4:
+		var dir = Vector2.UP.rotated(j * PI / 2.)
+		line(joy + dir * (r - 7), joy + dir * (r + 4), Color("f0e8d09f"), 2.)
+	var thumb = joy + g.walk * r * .71
+	draw_circle(thumb, r * .39, Color("0911179c"))
+	ring(thumb, r * .39, GOLD if g.left_id >= 0 else Color("eae4cfbb"), 2.)
+	draw_circle(thumb, r * .28, Color("f3e5bc69"))
+	control_disc("back", Vector2(w - 78, 66), 30., "", false)
+	var side = -1. if left else 1.
+	var edge = w if left else 0.
+	control_disc(
+		"fire", Vector2(edge + side * (w - 105), h - 244), 55. * scale_, "TIR", g.kick > .52
+	)
+	control_disc("scope", Vector2(edge + side * (w - 251), h - 209), 46. * scale_, "VISÉE", g.scope)
+	control_disc(
+		"reload",
+		Vector2(edge + side * (w - 110), h - 397),
+		40. * scale_,
+		"RECHARGER",
+		g.reload_time > 0.
+	)
+	control_disc(
+		"crouch",
+		Vector2(edge + side * (w - 376), h - 171),
+		39. * scale_,
+		"DEBOUT" if g.crouch else "BAS",
+		g.crouch
+	)
+	var aux = Vector2(edge + side * 150, h - 393)
 	if g.scope:
-		button("hold", "SOUFFLE", 52, h - 365, 122, 64, g.steady)
-		button("zoom", "×%d" % g.zoom, w - 243, h - 330, 75, 66)
+		control_disc("hold", aux, 42. * scale_, "SOUFFLE", g.steady)
+		control_disc("zoom", Vector2(edge + side * (w - 251), h - 351), 39. * scale_, "ZOOM", false)
 	else:
-		button("run", "COURIR", 52, h - 385, 122, 64, g.sprint)
+		control_disc("run", aux, 42. * scale_, "COURIR", g.sprint)
+
+
+func control_disc(key, p, r, caption, active):
+	var down = key in g.controls.pressed.values()
+	var accented = key == "fire" or active or down
+	var ink = GOLD if accented else WHITE
+	var tint = Color("674d28b5") if accented else Color("1019209c")
+	if down or active:
+		tint = GOLD
+		ink = INK
+	draw_circle(p, r, tint)
+	ring(p, r, GOLD if accented else Color("f0eddf99"), 2. if accented else 1.4)
+	if key == "fire":
+		ring(p, r - 6, Color(ink, .52), 1.5)
+	if caption != "":
+		label(caption, p.x, p.y + r + 21, 16, GOLD if accented else WHITE, 1)
+	var extent = maxf(r + 6., 36.)
+	buttons[key] = Rect2(p - Vector2.ONE * extent, Vector2.ONE * extent * 2)
+	var s = r / 42.
+	draw_set_transform(p, 0., Vector2.ONE * s)
+	var zero = Vector2.ZERO
+	match key:
+		"fire", "scope":
+			ring(zero, 16. if key == "scope" else 13., ink, 2.)
+			for j in 4:
+				var dir = Vector2.RIGHT.rotated(j * PI / 2)
+				line(dir * 7., dir * 22., ink, 2.4)
+			draw_circle(zero, 3.2 if key == "fire" else 1.6, ink)
+		"back":
+			for x in [-8, 8]:
+				line(Vector2(x, -15), Vector2(x, 15), ink, 5.)
+		"reload":
+			draw_arc(zero, 17., -.72, 4.35, 42, ink, 3., true)
+			draw_polyline(
+				PackedVector2Array([Vector2(12, -23), Vector2(14, -10), Vector2(1, -12)]),
+				ink,
+				3.,
+				true
+			)
+			line(Vector2(0, -5), Vector2(0, 8), ink, 4.)
+		"zoom":
+			label("×%d" % g.zoom, 0, 9, 26, ink, 1)
+		"hold":
+			draw_polyline(
+				PackedVector2Array(
+					[
+						Vector2(-25, 0),
+						Vector2(-14, 0),
+						Vector2(-8, -12),
+						Vector2(-1, 16),
+						Vector2(7, -19),
+						Vector2(13, 0),
+						Vector2(25, 0)
+					]
+				),
+				ink,
+				2.7,
+				true
+			)
+		"run", "crouch":
+			var run = key == "run"
+			draw_circle(Vector2(9, -17), 5.5, ink)
+			var hip = Vector2(-5, 3 if run else 7)
+			var chest = Vector2(4, -9)
+			line(hip, chest, ink, 5.)
+			draw_polyline(
+				PackedVector2Array(
+					[Vector2(-17, -4), Vector2(-7, -12), chest, Vector2(11, -1), Vector2(21, -5)]
+				),
+				ink,
+				3.5,
+				true
+			)
+			draw_polyline(
+				PackedVector2Array(
+					[
+						Vector2(-23, 15 if run else 21),
+						Vector2(-12, 14),
+						hip,
+						Vector2(9, 6),
+						Vector2(12, 22)
+					]
+				),
+				ink,
+				4.,
+				true
+			)
+	draw_set_transform(Vector2.ZERO)
+
+
+func stick_meter(p, axis, look):
+	var ctrl = g.controls
+	draw_circle(p, 54, Color("0a1116"))
+	ring(p, 54, Color("556465"), 1.5)
+	for dir in [Vector2.RIGHT, Vector2.DOWN]:
+		line(p - dir * 52, p + dir * 52, Color("38464b"))
+	draw_circle(p, 54 * ctrl.option(2), Color("efc17d40"))
+	ring(p, 54 * ctrl.option(2), GOLD, 1.)
+	var raw = (
+		Vector2(Input.get_joy_axis(g.pad, axis), Input.get_joy_axis(g.pad, axis + 1))
+		if g.pad >= 0
+		else Vector2.ZERO
+	)
+	draw_circle(p + raw.limit_length() * 54, 6, WHITE)
+	ring(p + ctrl.stick(raw, look) * 54, 10, GOLD, 2.)
+
+
+func controls_panel():
+	var ctrl = g.controls
+	draw_rect(Rect2(0, 0, w, h), Color("081116ec"))
+	var base = c - Vector2(551, 322)
+	var x = base.x
+	var y = base.y
+	label("L I G N E   D E   B R U M E     /     R É G L A G E S", x, y + 23, 16, GOLD)
+	label("COMMANDES", x - 2, y + 84, 53)
+	line(Vector2(x, y + 105), Vector2(x + 1102, y + 105), Color("c6ceca65"))
+	for i in ctrl.KEYS.size():
+		var top = y + 122 + 56 * i
+		if i == ctrl.row:
+			draw_rect(Rect2(x, top, 608, 52), Color("efc17d19"))
+			draw_rect(Rect2(x, top, 3, 52), GOLD)
+		label(ctrl.TITLES[i], x + 17, top + 34, 22, WHITE)
+		for step in [-1, 1]:
+			var left = x + (330 if step < 0 else 550)
+			button("opt_%d_%d" % [i, step], "‹" if step < 0 else "›", left, top, 58, 52)
+		label(ctrl.title(i), x + 469, top + 34, 23, GOLD, 1)
+	var dx = x + 669
+	var live = g.pad >= 0 and g.pad in Input.get_connected_joypads()
+	label("MANETTE CONNECTÉE" if live else "MANETTE NON CONNECTÉE", dx, y + 156, 23, GOLD)
+	for i in 2:
+		var mid = dx + 94 + i * 226
+		stick_meter(Vector2(mid, y + 250), i * 2, i == 1)
+		label("DÉPLACEMENT" if i == 0 else "CAMÉRA", mid, y + 337, 17, WHITE, 1)
+		var trigger = Input.get_joy_axis(g.pad, JOY_AXIS_TRIGGER_LEFT + i) if live else 0.
+		draw_rect(Rect2(mid - 75, y + 366, 150, 6), Color("586160"))
+		draw_rect(Rect2(mid - 75, y + 366, 150 * clampf(trigger, 0., 1.), 6), GOLD)
+		label("LT    VISÉE" if i == 0 else "RT    TIR", mid, y + 402, 18, WHITE, 1)
+	line(Vector2(dx, y + 430), Vector2(dx + 425, y + 430), Color("c6ceca65"))
+	var help = [
+		"Règle la vitesse de rotation de la caméra.",
+		"Affinez le mouvement à la lunette sans ralentir la vue normale.",
+		"Augmentez la zone dorée si la caméra dérive au repos.",
+		"Inverse la visée verticale au doigt, à la souris et au stick.",
+		"En mode gaucher, déplacez-vous à droite et visez à gauche.",
+		"Modifie le diamètre du joystick et des boutons tactiles.",
+		"En maintien, glissez depuis Visée pour ajuster le tir. Relâchez pour quitter.",
+		"Retour de la manette au tir sur les appareils compatibles."
+	]
+	draw_multiline_string(
+		plain,
+		Vector2(dx, y + 472),
+		help[ctrl.row],
+		HORIZONTAL_ALIGNMENT_LEFT,
+		424,
+		19,
+		4,
+		Color("dde2df")
+	)
+	label(
+		"Réglages enregistrés" if not g.write_failed else "Échec de la sauvegarde",
+		x,
+		y + 625,
+		18,
+		GOLD
+	)
+	button("defaults", "PAR DÉFAUT", dx, y + 574, 191, 60)
+	button("controls", "RETOUR", dx + 207, y + 574, 218, 60, true)
+	label(
+		"↑ ↓   Choisir     /     ← →   Modifier     /     B ou Échap   Retour",
+		x + 1102,
+		y + 73,
+		18,
+		WHITE,
+		2
+	)
 
 
 func overlay():
@@ -441,8 +653,13 @@ func overlay():
 		if w >= 1230:
 			record_panel(29, 402, true)
 		map_view()
+		button("controls", "COMMANDES" if g.touch else "RB   COMMANDES", w - 269, 42, 212, 56)
 		label(
-			"LT    Visée     •     RT    Tir     •     LB    Souffle     •     Y    Zoom     •     X    Recharge     •     B    Accroupi     •     L3    Course",
+			(
+				"Glissez pour regarder     •     Touchez Visée pour utiliser la lunette"
+				if g.touch
+				else "LT    Visée     •     RT    Tir     •     LB    Souffle     •     Y    Zoom     •     X    Recharge     •     B    Accroupi     •     L3    Course"
+			),
 			c.x,
 			355,
 			19,

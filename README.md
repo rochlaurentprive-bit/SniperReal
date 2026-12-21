@@ -1,6 +1,19 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.7.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.8.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+![Approche du poste dans les Vosges en mode tactile](docs/vosges.jpg)
+
+## Régler le jeu sur son téléphone
+
+Touchez **Commandes** dans la sélection de mission ou en pause. Sur manette, appuyez sur **X** dans la sélection ou **RB** en pause. Sur ordinateur, utilisez **K**. La croix directionnelle ou les flèches permettent de choisir une ligne et de modifier sa valeur. Revenez avec B ou Échap. Les changements sont enregistrés localement.
+
+![Réglages et test des sticks et des gâchettes](docs/commandes.jpg)
+
+- Si la caméra dérive au repos, augmentez la zone morte. Les deux disques et les jauges LT et RT permettent de vérifier la réponse de la manette. Les vibrations sont facultatives.
+- Réglez séparément la vitesse générale et la sensibilité à la lunette. Le jeu réduit la vitesse de rotation selon le grossissement. L’inversion verticale concerne la caméra.
+- Sur écran tactile, choisissez une des trois tailles et la disposition droitier ou gaucher. Posez un pouce du côté du déplacement et glissez avec l’autre pour regarder. Le bouton **Visée** reconnaît aussi les glissements. En mode **Maintien**, relâchez-le pour quitter la lunette.
+- Si la manette active se déconnecte en jeu, la partie se met en pause. Sur Android, les commandes tactiles réapparaissent si aucune autre manette n’est connectée. Relâchez RT avant de tirer à la reprise.
 
 ![Survol du clocher en Normandie](docs/clocher.jpg)
 
@@ -66,11 +79,11 @@ Associez la manette Bluetooth à Android avant de lancer le jeu. La croix direct
 
 | Action | Manette | Écran tactile | Ordinateur |
 | --- | --- | --- | --- |
-| Marcher et regarder | Sticks gauche et droit | Glisser à gauche et à droite | ZQSD ou WASD et souris |
-| Viser et tirer | Maintenir LT puis appuyer sur RT | Viser puis Tir | Clic droit puis gauche |
+| Marcher et regarder | Sticks gauche et droit | Deux glissements indépendants | ZQSD ou WASD et souris |
+| Viser et tirer | Maintenir LT puis appuyer sur RT | Visée puis Tir | Clic droit puis gauche |
 | Changer de grossissement | Y | ×6 / ×10 | F |
 | Retenir son souffle | Maintenir LB | Souffle | Maj |
-| Recharger | X | R | R |
+| Recharger | X | Recharger | R |
 | S’accroupir | B | Bas | C |
 | Courir | Maintenir L3 | Courir | Ctrl |
 | Pause et carte | Start | II | Échap |
@@ -109,6 +122,16 @@ Le contrôle de caméra dans `check_flights.gd` suit les trois plans des 25 miss
 
 Le test de perception couvre la détection, le bruit, la transmission des alertes, la perte de contact et le retour au poste. Le script `check_routes.gd` vérifie les déplacements de 50 gardes sur cinq cartes. Le test contrôle aussi la recharge, l’éjection, la transition de visée, la pause et le redémarrage. Il simule des boutons et gestes, vérifie les transitions d’objectifs et recherche des chemins sur une grille d’un mètre. Il place le personnage aux points de contrôle pour tester les actions. Il ne mesure ni les performances du GPU mobile ni la compatibilité des pilotes de manette.
 
+### Vérifier une mise à jour sous Linux
+
+Utiliser un dossier temporaire vide pour le test suivant. Le premier lancement crée une sauvegarde au format antérieur et modifie sept options en gardant la sensibilité générale à 65 %. Le deuxième lancement vérifie la campagne et les réglages après redémarrage.
+
+```sh
+save_test=$(mktemp -d)
+XDG_DATA_HOME="$save_test" godot --headless --script tools/check_settings.gd -- write
+XDG_DATA_HOME="$save_test" godot --headless --script tools/check_settings.gd -- read
+```
+
 ### Export Android
 
 Installer les modèles d’export Godot de même version, le SDK Android et un JDK pris en charge par Godot. Configurer les chemins du SDK, de Java et du certificat de test dans les paramètres de l’éditeur. Pour une version de développement locale, exécuter les commandes suivantes.
@@ -120,6 +143,21 @@ adb install -r build/Ligne-de-brume.apk
 ```
 
 Pour la distribution, utiliser un certificat de production distinct et garder ses secrets hors du dépôt. Le paquet fourni pour les essais utilise une clé de test. Les mises à jour directes nécessitent la même signature.
+
+### Essai tactile dans les Vosges
+
+Avec un affichage OpenGL, le premier script vérifie les zones tactiles sur trois formats, en vue libre et à la lunette. Le deuxième joue le début de *Lisière noire*. Il simule des doigts sur les boutons et calcule ses glissements à partir de la position de la cible. Cette automatisation reste dans le script de test, exclu de l’APK. Le mode `exercise` utilise les réglages par défaut et laisse la sauvegarde intacte.
+
+```sh
+mkdir -p build
+CAPTURE_DIR="$PWD/build" godot --fixed-fps 24 --audio-driver Dummy --script tools/check_layout.gd -- exercise 10 touch
+CAPTURE_DIR="$PWD/build" godot --write-movie "$PWD/build/vosges.avi" --fixed-fps 24 --script tools/touch_run.gd -- exercise 10 touch trace
+python3 tools/film_surround.py build/sound.jsonl build/vosges.wav
+ffmpeg -i build/vosges.avi -t 11 -vf 'fade=out:st=10.62:d=0.38' -af 'volume=-2dB,afade=t=out:st=10.62:d=0.38' -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart build/Vosges.mp4
+ffmpeg -i build/Vosges.mp4 -i build/vosges.wav -map 0:v -map 1:a -t 11 -c:v copy -af volume=-2dB -c:a aac -b:a 448k -movflags +faststart build/Vosges-5.1.mp4
+```
+
+Le premier MP4 conserve le son stéréo du moteur. Le second emploie le mixage 5.1 calculé après capture. Chaque enregistrement avec `trace` remplace le fichier `sound.jsonl` dans le dossier de sortie.
 
 ### Captures reproductibles
 
@@ -161,4 +199,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.7.0. Les personnages sont schématiques, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.8.0. Les personnages sont schématiques, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

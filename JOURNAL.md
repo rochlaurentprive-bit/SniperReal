@@ -1,5 +1,27 @@
 # Journal de production
 
+## 0.8.0 • 21 décembre 2026
+
+### Commandes sur smartphone
+
+La mission 11, *Lisière noire*, sert de parcours d’essai. Le joueur peut avancer et regarder avec deux doigts indépendants. Un troisième contact peut actionner les boutons sans déplacer le point de départ du premier pouce. Un geste annulé relâche sa commande. En mode Maintien, on peut faire glisser le pouce depuis Visée et quitter la lunette en le relevant. L’interface propose trois tailles et une disposition gaucher qui échange les côtés.
+
+Le panneau **Commandes** affiche les deux sticks et les gâchettes en direct. Il mémorise huit réglages. La zone morte radiale est réglable de 8 à 25 %. La courbe du stick droit facilite les petits mouvements. À ×6 et ×10, la rotation dépend du champ de vision et d’un réglage propre à la lunette. La perte de la manette active met le jeu en pause. Il faut relâcher RT avant de tirer à la reprise.
+
+### Vérifications
+
+- Les sources et les ressources compilées extraites de l’APK ont passé les 52 contrôles des entrées, les 96 cas de recharge, les scénarios des 25 missions et les 120 recherches de chemin. Les tests de campagne déplacent le joueur aux points de contrôle.
+- Le moteur a vérifié les zones tactiles de 36 dispositions en 1 280 × 720, 1 600 × 720 et 1 280 × 960. Aucun bouton de jeu hors écran ou superposé dans ces essais. Les 15 transitions entre cinématique et jeu ont réussi sur les ressources de l’APK.
+- La simulation des cinq fronts couvre 12 025 positions de caméra, 75 passages directs et 15 000 pas de simulation sur 50 circuits de patrouille. Le contrôle stéréo retrouve 10 dB d’écart entre les deux côtés pour le pas isolé et une atténuation derrière l’obstacle.
+- Un essai sur disque avec une ancienne sauvegarde vérifie la sensibilité à 65 %, les sept autres réglages, les missions réussies et les options de musique et d’économie après relance. Un second scénario vérifie le meilleur temps, deux distinctions, la pause et la reprise du largage.
+- APK de test ARM64, code 8, Android 7 minimum, cible API 36. Signatures v2 et v3, certificat identique aux versions précédentes et alignement ZIP vérifié pour les pages de 16 Kio.
+
+### Film et limites
+
+Le film des Vosges dure 11 secondes. Un script envoie 167 événements tactiles au jeu, en utilisant la position de la cible pour calculer les glissements. L’observation est validée, un garde est touché et le magasin retrouve cinq cartouches après rechargement. Ce pilote de capture est exclu de l’APK. La version stéréo utilise la sortie du moteur et la version 5.1 est mixée après la capture.
+
+Les rendus proviennent de Godot sur ordinateur. Aucun téléphone ou contrôleur physique n’a servi pendant ces essais. Les vibrations, la latence Bluetooth, les découpes d’écran, la chauffe et les performances sur GPU mobile restent à mesurer. La prochaine étape porte sur l’optimisation des cinq cartes et la validation Android.
+
 ## 0.7.0 • 21 décembre 2026
 
 ### Musique et spatialisation

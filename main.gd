@@ -69,8 +69,8 @@ var left_id = -1
 var right_id = -1
 var origin = Vector2.ZERO
 var walk = Vector2.ZERO
-var pad = 0
-var trig = false
+var pad = -1
+var controls = preload("res://controls.gd").new()
 var touch = false
 var replay = false
 var demo = 0.
@@ -79,9 +79,12 @@ var notify = ""
 var ttl = 0.0
 var args = OS.get_cmdline_user_args()
 var testing = false
+var exercise = "exercise" in args
 var music_on = true
 var tips = true
-var sensitivity = 1.0
+var sensitivity:
+	get:
+		return controls.option(0)
 var economy = false
 
 
@@ -93,10 +96,16 @@ func _ready():
 	testing = "test" in args
 	trailer = "trailer" in args
 	replay = "film" in args or trailer
-	if not testing and not replay and not "stills" in args and conf.load(SAVE) == OK:
+	if (
+		not exercise
+		and not testing
+		and not replay
+		and not "stills" in args
+		and conf.load(SAVE) == OK
+	):
 		read_progress(conf)
 		music_on = conf.get_value("jeu", "musique", true)
-		sensitivity = conf.get_value("jeu", "sensitivity", 1.0)
+		controls.read(conf)
 		economy = conf.get_value("jeu", "eco", false)
 	if args.size() > 1:
 		mission = clampi(int(args[1]), 0, 24)
@@ -136,11 +145,25 @@ func _ready():
 
 
 func controller(device, on):
-	pad = device if on else 0
-	touch = OS.has_feature("mobile") and not on
-	trig = false
-	if not on and state == "play":
-		change("pause")
+	if on:
+		if pad < 0:
+			pad = device
+			if state != "play":
+				controls.select_device(self, false, device)
+		return
+	if device != pad:
+		return
+	var active = not touch
+	pad = -1
+	for id in Input.get_connected_joypads():
+		if id != device:
+			pad = id
+			break
+	if active:
+		controls.reset_input(self)
+		touch = pad < 0 and (OS.has_feature("mobile") or "touch" in args)
+		if state == "play":
+			change("pause")
 
 
 func sound(key, vol, at = null):
@@ -186,11 +209,11 @@ func store_progress(data):
 
 
 func save():
-	if replay or testing or "stills" in args:
+	if exercise or replay or testing or "stills" in args:
 		return
 	store_progress(conf)
 	conf.set_value("jeu", "musique", music_on)
-	conf.set_value("jeu", "sensitivity", sensitivity)
+	controls.write(conf)
 	conf.set_value("jeu", "eco", economy)
 	write_failed = conf.save(SAVE) != OK
 
@@ -207,19 +230,15 @@ func change(next):
 	if is_instance_valid(signal_player):
 		signal_player.stream_paused = next != "play"
 	phase = 0
-	walk = Vector2.ZERO
-	left_id = -1
-	right_id = -1
-	steady = false
-	sprint = false
-	scope = false
+	controls.editing = false
+	controls.reset_input(self)
 	ads = 0.
 	turn_delta = Vector2.ZERO
 	if next == "play":
 		cam.fov = 54.
 	elif next == "menu":
 		pain = 0.
-	if not OS.has_feature("mobile") and not replay and not testing:
+	if not OS.has_feature("mobile") and not exercise and not replay and not testing:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next == "play" else Input.MOUSE_MODE_VISIBLE
 	if gun:
 		gun.visible = next == "play"
@@ -539,6 +558,7 @@ func reload_gun():
 		msg("Retournez au départ pour vous ravitailler")
 		return
 	scope = false
+	steady = false
 	reload_pending = cool > 0.
 	if reload_pending:
 		return
@@ -593,7 +613,10 @@ func present_weapon(dt, speed):
 func aim(delta):
 	if state != "play":
 		return
-	var scale_ = cam.fov / 54. * sensitivity
+	var optical = tan(deg_to_rad(cam.fov) * .5) / tan(deg_to_rad(27.))
+	var scale_ = optical * sensitivity * lerpf(1., controls.option(1), ads)
+	if controls.option(3):
+		delta.y = -delta.y
 	turn_delta += delta * scale_
 	yaw -= delta.x * scale_
 	pitch = clampf(pitch - delta.y * scale_, -1.32, 1.32)
@@ -612,7 +635,14 @@ func shoot():
 	patrol.noise(self, pos, 98., 8.)
 	audio.shot_dip = 1.
 	sound("shot", -2)
-	if not replay and not testing:
+	if (
+		controls.option(7)
+		and pad >= 0
+		and not touch
+		and not exercise
+		and not replay
+		and not testing
+	):
 		Input.start_joy_vibration(pad, .42, .8, .17)
 	var a = cam.position
 	var ray = -cam.global_basis.z
@@ -665,14 +695,18 @@ func shoot():
 			world.sparks(a + ray * (distance - .15))
 
 
-func stick(ax, ay):
-	var v = Vector2(Input.get_joy_axis(pad, ax), Input.get_joy_axis(pad, ay))
-	if v.length() < .16:
-		return Vector2.ZERO
-	return v.normalized() * pow(clampf((v.length() - .16) / .84, 0, 1), 1.6)
-
-
 func action(a):
+	if a == "controls" or (controls.editing and a == "back"):
+		controls.editing = not controls.editing
+		hud.buttons.clear()
+		return
+	if controls.editing:
+		if a.begins_with("opt_"):
+			controls.adjust(self, int(a.get_slice("_", 1)), int(a.get_slice("_", 2)))
+		elif a == "defaults":
+			controls.values = controls.DEFAULTS.duplicate()
+			save()
+		return
 	match a:
 		"prev", "next", "west", "east":
 			mission = posmod(mission + {"prev": -1, "next": 1, "west": -5, "east": 5}[a], 25)
@@ -705,8 +739,7 @@ func action(a):
 			quality()
 			save()
 		"sens":
-			sensitivity = 1.25 if sensitivity == 1.0 else (.65 if sensitivity == 1.25 else 1.0)
-			save()
+			controls.adjust(self, 0, 1)
 		"music":
 			music_on = not music_on
 			audio.music.stream_paused = not music_on
@@ -722,6 +755,8 @@ func action(a):
 		"scope":
 			if reload_time <= 0 and not reload_pending:
 				scope = not scope
+				if not scope:
+					steady = false
 		"crouch":
 			crouch = not crouch
 		"hold":
@@ -733,14 +768,35 @@ func action(a):
 func _notification(what):
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		action("back")
-	if what == NOTIFICATION_APPLICATION_PAUSED and state == "play":
+	if (
+		what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]
+		and state == "play"
+		and not (testing or replay or exercise)
+	):
 		change("pause")
 
 
 func _input(e):
 	if replay or not hud:
 		return
+	if e is InputEventJoypadMotion:
+		controls.use_pad(self, e)
+		return
+	if e is InputEventJoypadButton and e.pressed:
+		controls.use_pad(self, e)
+	if controls.editing:
+		if (
+			(e is InputEventJoypadButton and e.pressed)
+			or (e is InputEventKey and e.pressed and not e.echo)
+		):
+			controls.navigate(self, e)
+		elif (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
+			hud.tap(e.position)
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
+		if state in ["pause", "menu"] and e.keycode == KEY_K:
+			action("controls")
+			return
 		var binding = {
 			KEY_ESCAPE: "back",
 			KEY_ENTER: "accept",
@@ -760,7 +816,6 @@ func _input(e):
 		if e.keycode in binding:
 			action(binding[e.keycode])
 	elif e is InputEventJoypadButton and e.pressed:
-		touch = false
 		var binding = {
 			JOY_BUTTON_A: "accept",
 			JOY_BUTTON_B: "back",
@@ -785,9 +840,11 @@ func _input(e):
 				JOY_BUTTON_B: "back",
 				JOY_BUTTON_START: "back",
 				JOY_BUTTON_X: "menu",
+				JOY_BUTTON_RIGHT_SHOULDER: "controls",
 				JOY_BUTTON_Y: "restart"
 			}
 		elif state == "menu":
+			binding[JOY_BUTTON_X] = "controls"
 			binding[JOY_BUTTON_LEFT_SHOULDER] = "eco"
 			binding[JOY_BUTTON_RIGHT_SHOULDER] = "sens"
 		elif state != "menu":
@@ -806,24 +863,9 @@ func _input(e):
 		else:
 			action("zoom")
 	elif e is InputEventScreenTouch:
-		touch = true
-		if not e.pressed:
-			if e.index == left_id:
-				left_id = -1
-				walk = Vector2.ZERO
-			if e.index == right_id:
-				right_id = -1
-		elif not hud.tap(e.position) and state == "play":
-			if e.position.x < get_viewport().get_visible_rect().size.x * .39:
-				left_id = e.index
-				origin = e.position
-			else:
-				right_id = e.index
+		controls.finger(self, e)
 	elif e is InputEventScreenDrag:
-		if e.index == left_id:
-			walk = ((e.position - origin) / 76.).limit_length()
-		elif e.index == right_id:
-			aim(e.relative * .0033)
+		controls.drag(self, e)
 
 
 func _process(dt):
@@ -869,32 +911,18 @@ func tick(dt):
 		reserve = 30
 	var v = walk
 	if not replay:
-		v += (
-			stick(0, 1)
-			+ Vector2(
-				(
-					int(Input.is_key_pressed(KEY_D))
-					- int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_Q))
-				),
-				(
-					int(Input.is_key_pressed(KEY_S))
-					- int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_Z))
-				)
+		v += (Vector2(
+			(
+				int(Input.is_key_pressed(KEY_D))
+				- int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_Q))
+			),
+			(
+				int(Input.is_key_pressed(KEY_S))
+				- int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_Z))
 			)
-		)
-		aim(stick(2, 3) * dt * 2.35)
-		if not Input.get_connected_joypads().is_empty() and not touch:
-			scope = (
-				Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) > .37
-				and reload_time <= 0
-				and not reload_pending
-			)
-			var pressed = Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > .38
-			if pressed and not trig:
-				shoot()
-			trig = pressed
-			steady = Input.is_joy_button_pressed(pad, JOY_BUTTON_LEFT_SHOULDER)
-			sprint = Input.is_joy_button_pressed(pad, JOY_BUTTON_LEFT_STICK)
+		))
+		if not touch and pad >= 0 and pad in Input.get_connected_joypads():
+			v += controls.sample(self, dt)
 		elif not touch:
 			steady = Input.is_key_pressed(KEY_SHIFT)
 			sprint = Input.is_key_pressed(KEY_CTRL)
@@ -1106,6 +1134,7 @@ func capture():
 
 func check_campaign():
 	var failures = input_test()
+	failures.append_array(preload("res://check_controls.gd").new().run(self))
 	print("INPUT ERRORS ", failures)
 	failures.append_array(preload("res://check_weapon.gd").run(self))
 	failures.append_array(preload("res://check_patrol.gd").run(self))
