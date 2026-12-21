@@ -1,0 +1,107 @@
+extends RefCounted
+## First distinction rewards an intact return. The other is operation-specific.
+## Store the two flags separately from mission completion for legacy saves.
+const TASKS = [
+	["shots", 1],
+	["quiet", 0],
+	["hits", 0],
+	["time", 100],
+	["shots", 2],
+	["time", 80],
+	["hits", 0],
+	["shots", 1],
+	["time", 90],
+	["hits", 0],
+	["shots", 2],
+	["time", 95],
+	["hits", 0],
+	["shots", 3],
+	["time", 130],
+	["shots", 1],
+	["hits", 0],
+	["time", 105],
+	["shots", 2],
+	["hits", 0],
+	["time", 90],
+	["shots", 2],
+	["hits", 0],
+	["time", 155],
+	["shots", 5]
+]
+var awards = {}
+var best = {}
+var last = 0
+var new_best = false
+var wounded = false
+var misses = 0
+
+
+func begin():
+	last = 0
+	new_best = false
+	wounded = false
+	misses = 0
+
+
+func read(config):
+	awards = config.get_value("campagne", "distinctions", {}).duplicate()
+	best = config.get_value("campagne", "temps", {}).duplicate()
+
+
+func write(config):
+	config.set_value("campagne", "distinctions", awards.duplicate())
+	config.set_value("campagne", "temps", best.duplicate())
+
+
+static func next_open(index, cleared):
+	for delta in range(1, 26):
+		var n = (index + delta) % 25
+		if n not in cleared:
+			return n
+	return index
+
+
+static func duration(seconds):
+	return "%02d:%02d" % [int(seconds) / 60, int(seconds) % 60]
+
+
+func description(index):
+	var t = TASKS[index]
+	match t[0]:
+		"shots":
+			return "Un seul tir maximum" if t[1] == 1 else "%d tirs maximum" % t[1]
+		"quiet":
+			return "Aucune détection"
+		"time":
+			return "Finir en " + duration(t[1]) + " ou moins"
+	return "Aucun tir manqué"
+
+
+func flags(index, seconds, shots, contacts):
+	var task = TASKS[index]
+	var passed = false
+	match task[0]:
+		"shots":
+			passed = shots <= task[1]
+		"quiet":
+			passed = contacts == 0
+		"time":
+			passed = seconds <= task[1]
+		"hits":
+			passed = misses == 0
+	return (0 if wounded else 1) | (2 if passed else 0)
+
+
+func complete(index, seconds, shots, contacts):
+	last = flags(index, seconds, shots, contacts)
+	awards[index] = awards.get(index, 0) | last
+	new_best = not best.has(index) or seconds < best[index]
+	if new_best:
+		best[index] = seconds
+
+
+func count():
+	var n = 0
+	for bits in awards.values():
+		n += (bits & 1) + ((bits >> 1) & 1)
+	return n

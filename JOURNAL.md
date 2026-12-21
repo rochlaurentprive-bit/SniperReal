@@ -1,5 +1,28 @@
 # Journal de production
 
+## 0.5.0 • 21 décembre 2026
+
+### Campagne et progression
+
+Les 25 opérations totalisent 108 étapes et neuf types d’objectifs. Cinq largages mettent en scène un bimoteur, une voilure à vingt panneaux et une caisse. La caméra accompagne la descente à la fin du survol. Il faut attendre l’atterrissage pour récupérer le ravitaillement. Le survol, le choc au sol et les impulsions radio ont leurs propres sons spatialisés.
+
+Dix opérations demandent une écoute continue au récepteur allié. La progression s’interrompt et repart de zéro si le joueur quitte la zone ou perd la vue du poste. Douze opérations se terminent par quatre secondes de discrétion au point de repli. Une recherche ennemie reste compatible avec le départ tant qu’aucun garde ne soupçonne ou n’identifie le joueur.
+
+Chaque victoire peut rapporter deux distinctions indépendantes. L’une récompense l’absence de blessure, l’autre fixe une condition de temps, de détection, de précision ou de nombre de tirs. Le jeu conserve les distinctions gagnées sur plusieurs tentatives et le meilleur temps par mission. Les anciennes victoires restent acquises. Les records et distinctions ne sont pas attribués rétroactivement. Les missions sont libres d’accès et « Continuer » propose la prochaine opération inachevée.
+
+### Vérifications
+
+- Tests des sources puis des scripts et ressources extraits de l’APK sous Godot 4.7.2 sur Linux. Les 25 simulations et les 120 segments passent. Le décompte des segments inclut le second membre des 12 patrouilles. Le contrôle des missions positionne le joueur près des objectifs.
+- 255 positions de descente des cinq colis vérifiées. Contrôle de la collecte, du redémarrage, des interruptions de l’écoute et du repli, des limites des 50 distinctions et de la conservation du meilleur résultat.
+- Sauvegarde isolée de test au format précédent, lue puis réécrite sur disque avec les données du paquet. Trois victoires et la sensibilité sont conservées. Une quatrième victoire simulée ajoute deux distinctions et un temps de 71,3 secondes. La quatrième mission est proposée après la troisième. Pause et reprise de la descente vérifiées.
+- Régression des commandes, des 96 cas de recharge, des 50 circuits avec 15 000 pas de simulation et des 1 150 positions des caméras. La fermeture du mode de capture accéléré sans affichage laisse maintenant le temps au mélangeur audio de libérer les pistes.
+- Film de la mission 6 sous Linux à 24 images par seconde. Le scénario automatisé « Sous les oliviers » ramasse le colis puis valide l’observation. Les données extraites du paquet reproduisent ces deux étapes. Carnet HTML contrôlé aux largeurs de 360 et 1 080 pixels.
+- Android ARM64, version 5, API minimale 24, cible 36. Signatures v2 et v3, alignement 16 Kio et certificat de test inchangé contrôlés.
+
+### Limites et suite
+
+La voilure suit une animation paramétrique. Les suspentes et la toile ne simulent pas les collisions avec le vent ou les arbres. La sauvegarde porte sur les résultats des missions terminées. Les captures proviennent du moteur sur ordinateur et le film est stéréo. La jouabilité des défis, les performances Android et la manette physique restent à tester sur appareil. Prochaine priorité, diversifier les cinématiques et les transitions de campagne.
+
 ## 0.4.0 • 21 décembre 2026
 
 ### Patrouilles et infiltration

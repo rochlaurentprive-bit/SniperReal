@@ -137,7 +137,88 @@ func menu():
 	button("music", "MUSIQUE   " + ("OUI" if g.music_on else "NON"), w - 224, 45, 165, 48)
 	button("eco", "ÉCO   " + ("OUI" if g.economy else "NON"), w - 224, 104, 165, 48)
 	button("sens", "VISÉE   %d %%" % roundi(100 * g.sensitivity), w - 224, 163, 165, 48)
+	record_panel(w - 435, h - 312, false)
 	label("%02d   /   25    MISSIONS RÉUSSIES" % g.cleared.size(), w - 60, h - 53, 21, WHITE, 2)
+
+
+func ribbon(p, earned):
+	var color = GOLD if earned else Color("899394")
+	draw_colored_polygon(
+		PackedVector2Array(
+			[
+				p + Vector2(-7, -10),
+				p + Vector2(7, -10),
+				p + Vector2(7, 2),
+				p + Vector2(0, 7),
+				p + Vector2(-7, 2)
+			]
+		),
+		Color("8d4636") if earned else Color("3d4c50")
+	)
+	line(p + Vector2(0, -10), p + Vector2(0, 4), color, 2)
+	draw_circle(p + Vector2.DOWN * 6, 6, color)
+	draw_circle(p + Vector2.DOWN * 6, 4, INK)
+	if earned:
+		draw_circle(p + Vector2.DOWN * 6, 2.8, color)
+
+
+func record_panel(x, y, live):
+	var index = g.mission
+	var book = g.record
+	var flags = book.awards.get(index, 0)
+	if live:
+		flags = book.flags(index, g.elapsed, g.shots, g.patrol.contacts)
+	var heading = "OBJECTIFS FACULTATIFS" if live else "DISTINCTIONS"
+	draw_rect(Rect2(x, y, 376, 190), Color("0e171cea"))
+	draw_rect(Rect2(x, y, 376, 3), GOLD)
+	label(heading, x + 22, y + 34, 18, GOLD)
+	if not live:
+		label("%02d   /   50" % book.count(), x + 351, y + 34, 18, GOLD, 2)
+	for n in 2:
+		var py = y + 65 + 36 * n
+		var earned = flags & (1 << n)
+		ribbon(Vector2(x + 30, py), earned)
+		label(
+			"Aucune blessure" if not n else book.description(index),
+			x + 55,
+			py + 7,
+			21,
+			WHITE if earned or not live else Color("9da8a8")
+		)
+	line(Vector2(x + 22, y + 129), Vector2(x + 352, y + 129), Color("ffffff33"))
+	label("MEILLEUR TEMPS", x + 22, y + 164, 17, Color("c1cdcc"))
+	label(
+		book.duration(book.best[index]) if book.best.has(index) else "—",
+		x + 351,
+		y + 166,
+		24,
+		WHITE,
+		2
+	)
+
+
+func awards_line():
+	var rec = g.record
+	var mid = c.x
+	for j in 2:
+		var x = mid - 217 + 226 * j
+		var won = rec.last & (1 << j)
+		ribbon(Vector2(x, 337), won)
+		label(
+			"Aucune blessure" if not j else rec.description(g.mission),
+			x + 22,
+			344,
+			19,
+			GOLD if won else Color("abb8bc")
+		)
+	var result = (
+		("NOUVEAU RECORD   " if rec.new_best else "MEILLEUR TEMPS   ")
+		+ rec.duration(rec.best[g.mission])
+	)
+	if g.write_failed:
+		result = "ÉCHEC DE LA SAUVEGARDE"
+	label(result, c.x, 380, 18, WHITE, 1)
+	label("%02d DISTINCTIONS SUR 50" % rec.count(), c.x, 605, 19, GOLD, 1)
 
 
 func intro():
@@ -213,7 +294,8 @@ func play():
 		var marker = g.cam.unproject_position(pt)
 		if g.cam.is_position_behind(pt):
 			marker = Vector2(w - 100 if (pt - g.cam.position).dot(g.cam.basis.x) > 0 else 100, c.y)
-		marker = (marker - Vector2(0, 42)).clamp(Vector2(95, 125), Vector2(w - 95, h - 165))
+		var offset = Vector2(-102, 0) if g.goal() == "A" else Vector2(0, 42)
+		marker = (marker - offset).clamp(Vector2(95, 125), Vector2(w - 95, h - 165))
 		for j in 4:
 			line(
 				marker + Vector2.RIGHT.rotated(j * PI / 2) * 10,
@@ -238,6 +320,17 @@ func play():
 		GOLD
 	)
 	label(Campaign.ORDERS[g.goal()], 55, 91, 24)
+	if g.goal() in ["H", "X", "A"]:
+		var note = (
+			"Rester proche   •   3,4 s" if g.goal() == "H" else "Éviter la détection   •   4 s"
+		)
+		var fill = g.hold_time / g.objective_time()
+		if g.goal() == "A":
+			fill = clampf(g.delivery.clock / g.delivery.LAND, 0., 1.)
+			note = "En approche" if not g.delivery.landed else "Au sol   •   Approchez du colis"
+		draw_rect(Rect2(24, 114, 318, 43), Color("0c151abd"))
+		label(note, 55, 141, 18, GOLD)
+		draw_rect(Rect2(24, 154, 318 * fill, 3), GOLD)
 	awareness()
 	if g.ttl > 0:
 		label(g.notify, c.x, h - 127, 23, GOLD, 1)
@@ -327,7 +420,11 @@ func overlay():
 		WHITE,
 		1
 	)
-	if g.state == "pause":
+	if g.state == "win":
+		awards_line()
+	elif g.state == "pause":
+		if w >= 1230:
+			record_panel(29, 402, true)
 		map_view()
 		label(
 			"LT    Visée     •     RT    Tir     •     LB    Souffle     •     Y    Zoom     •     X    Recharge     •     B    Accroupi     •     L3    Course",
@@ -339,7 +436,11 @@ func overlay():
 		)
 	button(
 		"accept",
-		{"pause": "REPRENDRE", "win": "CONTINUER", "lost": "RÉESSAYER"}[g.state],
+		{
+			"pause": "REPRENDRE",
+			"win": "CAMPAGNE TERMINÉE" if g.cleared.size() == 25 else "CONTINUER",
+			"lost": "RÉESSAYER"
+		}[g.state],
 		c.x - 200,
 		402,
 		400,

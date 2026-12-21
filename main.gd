@@ -23,6 +23,12 @@ var zone = -1
 var flakes
 var trailer = false
 var cleared = []
+var record = preload("res://service_record.gd").new()
+var delivery
+var receiver
+var hold_time = 0.
+var signal_player
+var write_failed = false
 var conf = ConfigFile.new()
 var route
 var stage = 0
@@ -86,8 +92,7 @@ func _ready():
 	trailer = "trailer" in args
 	replay = "film" in args or trailer
 	if not testing and not replay and not "stills" in args and conf.load(SAVE) == OK:
-		cleared = conf.get_value("campagne", "missions", [])
-		mission = clampi(conf.get_value("campagne", "next", 0), 0, 24)
+		read_progress(conf)
 		music_on = conf.get_value("jeu", "musique", true)
 		sensitivity = conf.get_value("jeu", "sensitivity", 1.0)
 		economy = conf.get_value("jeu", "eco", false)
@@ -102,7 +107,21 @@ func _ready():
 	hud = HUD.new()
 	hud.g = self
 	add_child(hud)
-	for n in ["shot", "bolt", "lift", "seat", "latch", "step", "thunder", "hit", "veille", "air"]:
+	for n in [
+		"transport",
+		"landing",
+		"signal",
+		"shot",
+		"bolt",
+		"lift",
+		"seat",
+		"latch",
+		"step",
+		"thunder",
+		"hit",
+		"veille",
+		"air"
+	]:
 		clips[n] = load("res://sound/" + n + ".ogg")
 	music = sound("veille", -13)
 	music.stream_paused = not music_on
@@ -145,20 +164,37 @@ func sound(key, vol, at = null):
 	return s
 
 
+func read_progress(data):
+	cleared = data.get_value("campagne", "missions", []).duplicate()
+	mission = clampi(data.get_value("campagne", "next", 0), 0, 24)
+	record.read(data)
+
+
+func store_progress(data):
+	data.set_value("campagne", "missions", cleared.duplicate())
+	data.set_value(
+		"campagne", "next", record.next_open(mission, cleared) if mission in cleared else mission
+	)
+	record.write(data)
+
+
 func save():
 	if replay or testing or "stills" in args:
 		return
-	conf.set_value("campagne", "missions", cleared)
-	conf.set_value("campagne", "next", mini(mission + 1, 24) if mission in cleared else mission)
+	store_progress(conf)
 	conf.set_value("jeu", "musique", music_on)
 	conf.set_value("jeu", "sensitivity", sensitivity)
 	conf.set_value("jeu", "eco", economy)
-	conf.save(SAVE)
+	write_failed = conf.save(SAVE) != OK
 
 
 func change(next):
 	hud.buttons.clear()
 	state = next
+	if is_instance_valid(delivery) and is_instance_valid(delivery.engine):
+		delivery.engine.stream_paused = next != "play"
+	if is_instance_valid(signal_player):
+		signal_player.stream_paused = next != "play"
 	phase = 0
 	walk = Vector2.ZERO
 	left_id = -1
@@ -170,6 +206,8 @@ func change(next):
 	turn_delta = Vector2.ZERO
 	if next == "play":
 		cam.fov = 54.
+	elif next == "menu":
+		pain = 0.
 	if not OS.has_feature("mobile") and not replay and not testing:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next == "play" else Input.MOUSE_MODE_VISIBLE
 	if gun:
@@ -191,6 +229,17 @@ func quality():
 
 
 func setup():
+	if is_instance_valid(delivery):
+		delivery.quiet()
+		delivery.free()
+		delivery = null
+	if is_instance_valid(receiver):
+		receiver.free()
+		receiver = null
+	if is_instance_valid(signal_player):
+		signal_player.stop()
+		signal_player.queue_free()
+		signal_player = null
 	if world and zone == int(mission / 5):
 		for e in enemies:
 			e.alive = true
@@ -266,6 +315,16 @@ func set_route():
 	][mission % 5]
 	spawn = world.floor_at(World.SITES[int(route[0][1])] + approach)
 	pos = spawn
+	for step in route:
+		var center = World.SITES[int(step[1])]
+		if step[0] == "A":
+			delivery = preload("res://airlift.gd").new(model, center)
+			world.add_child(delivery)
+			delivery.hide()
+		if step[0] == "H":
+			receiver = model.radio(world.floor_at(center + Vector3(-2.45, 0, 1.8)))
+			receiver.rotation.y = .51
+			world.box(receiver, Vector3(0, 1.57, 0), Vector3(.92, .08, .47), world.mat("ebbf58"))
 	briefing_camera()
 
 
@@ -283,12 +342,22 @@ func briefing_camera():
 	cam.position = start.lerp(spawn + Vector3.UP * 1.65, smoothstep(0, 1, k))
 	cam.look_at(world.floor_at(center) + Vector3(1. - k, 4.7 - k * 3.35, 0))
 	cam.fov = lerpf(43, 54, k)
+	if delivery and state == "intro" and phase > 3.05:
+		# Pan from the village to the descending cargo before handing over control.
+		var tilt = smoothstep(3.05, 4.5, phase)
+		delivery.show()
+		delivery.preview(phase - 4.5)
+		cam.rotation.x = lerp_angle(cam.rotation.x, pitch, tilt)
+		cam.rotation.y = lerp_angle(cam.rotation.y, yaw, tilt)
 
 
 func deploy():
 	if state != "menu":
 		setup()
 	hp = 100
+	record.begin()
+	hold_time = 0.
+	foot = 0.
 	patrol.reset(enemies)
 	kick = 0
 	ttl = 0
@@ -311,6 +380,9 @@ func deploy():
 	var delta = target() - (pos + Vector3.UP * 1.65)
 	yaw = atan2(-delta.x, -delta.z)
 	pitch = atan2(delta.y, Vector2(delta.x, delta.z).length())
+	if goal() == "A":
+		pitch += .06
+		yaw -= .135
 	if zone == 3 and mission % 5 == 0:
 		yaw = 0.
 		pitch = atan2(world.height(pos.x, pos.z - 51) + 1.3 - pos.y - 1.65, 51)
@@ -328,11 +400,15 @@ func site():
 func target():
 	var i = site()
 	match goal():
+		"A":
+			return delivery.position + delivery.load_box.position + Vector3.UP * .6
+		"H":
+			return receiver.position + Vector3.UP * 1.25
 		"R":
 			return radios[i].position + Vector3.UP * 1.21
 		"D":
 			return bags[i].position + Vector3.UP * .45
-		"E":
+		"E", "X":
 			return (
 				world.floor_at(World.SITES[i] + Vector3(-34 if site() % 2 == 0 else 34, 0, 36))
 				+ Vector3.UP * .45
@@ -351,10 +427,37 @@ func msg(s):
 	ttl = 2.1
 
 
+func objective_time():
+	return 3.4 if goal() == "H" else 4.
+
+
 func objectives(dt):
+	if delivery and delivery.clock < delivery.LAND + 1.81:
+		delivery.show()
+		delivery.advance(self, dt)
 	var dist = cam.position.distance_to(target())
 	var done = false
 	match goal():
+		"A":
+			done = delivery.landed and dist < 2.65
+			if done:
+				delivery.collect()
+				reserve = 35
+				sound("seat", -6)
+		"H", "X":
+			var valid = dist < 3.6
+			if goal() == "H":
+				valid = valid and clear_path(cam.position, target())
+				if (
+					valid
+					and (hold_time == 0. or int((hold_time + dt) / .92) > int(hold_time / .92))
+					and hold_time + dt < objective_time()
+				):
+					signal_player = sound("signal", -9, receiver.position + Vector3.UP)
+			else:
+				valid = valid and patrol.status not in [patrol.CONTACT, patrol.CURIOUS]
+			hold_time = hold_time + dt if valid else 0.
+			done = hold_time >= objective_time()
 		"S":
 			done = not enemies[3 * site()].alive
 		"P":
@@ -379,14 +482,19 @@ func objectives(dt):
 	if not done:
 		return
 	scan = 0
+	hold_time = 0.
+	var message = {"A": "Colis récupéré   •   Réserve 35", "H": "Message intercepté"}.get(
+		goal(), "Objectif atteint"
+	)
 	if stage + 1 == route.size():
 		if mission not in cleared:
 			cleared.append(mission)
+		record.complete(mission, elapsed, shots, patrol.contacts)
 		save()
 		change("win")
 	else:
 		stage += 1
-		msg("Objectif atteint")
+		msg(message)
 		sound("bolt", -18)
 
 
@@ -529,6 +637,7 @@ func shoot():
 			sound("thunder", -4, target_obj.position)
 		sound("hit", -10)
 	else:
+		record.misses += 1
 		msg("Tir manqué")
 		var distance = 310.
 		for blocker in world.blocks:
@@ -572,7 +681,7 @@ func action(a):
 			elif state in ["pause", "intro"]:
 				change("play")
 			elif state == "win":
-				mission = (mission + 1) % 25
+				mission = record.next_open(mission, cleared)
 				change("menu")
 				setup()
 			else:
@@ -789,6 +898,8 @@ func _process(dt):
 	)
 	present_weapon(dt, actual_speed)
 	patrol.step(self, dt, actual_speed)
+	if hp < 100.:
+		record.wounded = true
 	if state == "play":
 		objectives(dt)
 
@@ -802,6 +913,10 @@ func finish_recording():
 			n.queue_free()
 	# Allow the mixer to retire queued voices before quitting offline recording.
 	for i in 12:
+		# A fixed-fps simulation can finish these frames before the dummy
+		# driver mixes a single buffer. Yield wall time only without a display.
+		if DisplayServer.get_name() == "headless":
+			OS.delay_msec(10)
 		await get_tree().process_frame
 	get_tree().quit()
 
@@ -817,6 +932,33 @@ func director(dt):
 			change("menu")
 			setup()
 			deploy()
+		return
+	if mission == 5:
+		if demo > 15.:
+			finish_recording()
+			return
+		if state == "play":
+			var vec = target() - cam.position
+			if stage == 0:
+				var look = vec + Vector3.UP * lerpf(2.5, .05, smoothstep(2., 5.6, elapsed))
+				yaw = lerp_angle(
+					yaw,
+					atan2(-look.x, -look.z) - .16 * (1. - smoothstep(2.5, 5.2, elapsed)),
+					dt * 3.2
+				)
+				pitch = lerpf(pitch, atan2(look.y, Vector2(look.x, look.z).length()), dt * 3.5)
+				walk = Vector2(0, -1) if elapsed > 1.64 else Vector2.ZERO
+			else:
+				walk = Vector2.ZERO
+				yaw = lerp_angle(yaw, atan2(-vec.x, -vec.z), dt * 4.)
+				pitch = lerpf(pitch, atan2(vec.y, Vector2(vec.x, vec.z).length()), dt * 4.)
+				crouch = true
+				if elapsed > 7.34:
+					scope = true
+					steady = true
+			if elapsed > 9.5:
+				print("AIRLIFT picked ", delivery.picked, " stage ", stage, " health ", hp)
+				finish_recording()
 		return
 	if mission == 0:
 		# Exercise the same scope, shot and one-round reload used by players.
@@ -977,11 +1119,16 @@ func check_campaign():
 		var actions = 0
 		while state == "play" and actions < 14:
 			actions += 1
+			if goal() == "A":
+				for tick in 54:
+					objectives(.1)
+				if stage != 0 or not delivery.landed:
+					failures.append(["drop", n])
 			var t = target()
 			var old = stage
 			var order = goal()
 			var start = world.floor_at(t + Vector3(0, 0, 10))
-			if order in ["D", "E"]:
+			if order in ["D", "E", "X", "A", "H"]:
 				start = world.floor_at(t + Vector3.BACK)
 			var next = cell(start)
 			if grid.get_id_path(last, next).is_empty():
@@ -996,7 +1143,13 @@ func check_campaign():
 				if mag <= 0:
 					mag = 5
 				shoot()
-			objectives(1.4)
+			if order in ["X", "H"]:
+				for tick in 43:
+					objectives(.1)
+					if stage != old or state != "play":
+						break
+			else:
+				objectives(1.4)
 			if order != "P" and stage == old and state == "play":
 				break
 		if state != "win":
@@ -1004,6 +1157,7 @@ func check_campaign():
 		print("TEST ", n + 1, " ", state, " ", actions, " actions")
 		change("menu")
 		await get_tree().process_frame
+	failures.append_array(preload("res://check_operations.gd").run(self))
 	print("PATHS ", paths)
 	print("FAILURES ", failures)
 	get_tree().quit(0 if failures.is_empty() else 1)
