@@ -7,6 +7,8 @@ const SAVE = "user://campagne.cfg"
 var world
 var model
 var gun
+const Cinema = preload("res://cinema.gd")
+var cinema = Cinema.new()
 const Rifle = preload("res://rifle.gd")
 var ads = 0.
 var turn_delta = Vector2.ZERO
@@ -71,7 +73,7 @@ var pad = 0
 var trig = false
 var touch = false
 var replay = false
-var demo = 0.0
+var demo = 0.
 var took_shot = false
 var notify = ""
 var ttl = 0.0
@@ -189,6 +191,10 @@ func save():
 
 
 func change(next):
+	if state == "intro":
+		if next == "play":
+			cinema.sample(self, Cinema.DURATION)
+		cinema.clear()
 	hud.buttons.clear()
 	state = next
 	if is_instance_valid(delivery) and is_instance_valid(delivery.engine):
@@ -213,6 +219,8 @@ func change(next):
 	if gun:
 		gun.visible = next == "play"
 		world.focus(0.)
+		if next == "play" and elapsed == 0.:
+			present_weapon(0., 0.)
 	music.volume_db = -20 if next == "play" else -12
 
 
@@ -329,26 +337,18 @@ func set_route():
 
 
 func briefing_camera():
+	if state == "intro":
+		cinema.sample(self, phase)
+		return
 	var center = World.SITES[int(route[0][1])]
-	var k = clampf(phase / 4.5, 0, 1) if state == "intro" else 0.
-	# Fly down the actual approach. Keep the optical axis clear of the
-	# taller stands of trees added beside the Vosges road.
 	var forward = Vector3(spawn.x - center.x, 0, spawn.z - center.z).normalized()
 	var right = forward.cross(Vector3.UP)
 	var shift = [14., -9., 1.8, 2., -10.][zone] if mission % 5 == 0 else 2.
 	var altitude = [18., 18., 16., 15., 22.][zone]
 	var start = world.floor_at(center + forward * 39. + right * (shift + sin(clock * .1) * 1.2))
-	start.y += altitude
-	cam.position = start.lerp(spawn + Vector3.UP * 1.65, smoothstep(0, 1, k))
-	cam.look_at(world.floor_at(center) + Vector3(1. - k, 4.7 - k * 3.35, 0))
-	cam.fov = lerpf(43, 54, k)
-	if delivery and state == "intro" and phase > 3.05:
-		# Pan from the village to the descending cargo before handing over control.
-		var tilt = smoothstep(3.05, 4.5, phase)
-		delivery.show()
-		delivery.preview(phase - 4.5)
-		cam.rotation.x = lerp_angle(cam.rotation.x, pitch, tilt)
-		cam.rotation.y = lerp_angle(cam.rotation.y, yaw, tilt)
+	cam.position = start + Vector3.UP * altitude
+	cam.look_at(world.floor_at(center) + Vector3(1., 4.7, 0))
+	cam.fov = 43.
 
 
 func deploy():
@@ -387,6 +387,8 @@ func deploy():
 		yaw = 0.
 		pitch = atan2(world.height(pos.x, pos.z - 51) + 1.3 - pos.y - 1.65, 51)
 	change("intro")
+	cinema.begin(self)
+	briefing_camera()
 
 
 func goal():
@@ -577,6 +579,9 @@ func present_weapon(dt, speed):
 	gun.follow(dt, turn_delta, speed)
 	turn_delta = Vector2.ZERO
 	gun.pose(clock, kick, blend, cool, reload_total - reload_time, reload_time, reload_total)
+	var lift = 1. - smoothstep(0., .38, elapsed)
+	gun.position.y -= .31 * lift
+	gun.rotation.x -= .26 * lift
 
 
 func aim(delta):
@@ -819,6 +824,8 @@ func _process(dt):
 		return
 	clock += dt
 	phase += dt
+	for sails in world.mills:
+		sails.rotation.z -= dt * .36
 	if flakes:
 		flakes.position = cam.position + Vector3.UP * 8
 	if replay:
@@ -828,7 +835,9 @@ func _process(dt):
 	hud.queue_redraw()
 	if state in ["menu", "intro"]:
 		briefing_camera()
-		if state == "intro" and phase >= 4.5:
+		if flakes:
+			flakes.position = cam.position + Vector3.UP * 8
+		if state == "intro" and phase >= Cinema.DURATION:
 			change("play")
 		return
 	if state != "play":
@@ -922,9 +931,8 @@ func finish_recording():
 
 
 func director(dt):
-	demo += dt
 	if trailer:
-		if phase >= 3.95:
+		if phase >= Cinema.REVEAL:
 			if mission >= 20:
 				finish_recording()
 				return
@@ -933,8 +941,12 @@ func director(dt):
 			setup()
 			deploy()
 		return
+	if state == "intro":
+		return
+	# The film cues are relative to control being handed to the player.
+	demo += dt
 	if mission == 5:
-		if demo > 15.:
+		if demo > 10.5:
 			finish_recording()
 			return
 		if state == "play":
@@ -962,52 +974,52 @@ func director(dt):
 		return
 	if mission == 0:
 		# Exercise the same scope, shot and one-round reload used by players.
-		walk = Vector2(0, -1) if demo > 4.62 and demo < 5.91 else Vector2.ZERO
-		scope = demo >= 6.05 and demo < 7.92
+		walk = Vector2(0, -1) if demo > 0.12 and demo < 1.41 else Vector2.ZERO
+		scope = demo >= 1.55 and demo < 3.42
 		steady = scope
 		if scope and not took_shot:
 			var vec = target() - (pos + Vector3.UP * 1.65)
 			yaw = lerp_angle(yaw, atan2(-vec.x, -vec.z), dt * 4.)
 			pitch = lerpf(pitch, atan2(vec.y, Vector2(vec.x, vec.z).length()), dt * 4.)
-			if demo > 7.76:
+			if demo > 3.26:
 				action("fire")
 				took_shot = true
 		if "cover" in args:
-			if demo > 9.14 and demo < 9.91:
+			if demo > 4.64 and demo < 5.41:
 				sprint = true
 				walk = Vector2(1, 0)
-			elif demo >= 9.91:
+			elif demo >= 5.41:
 				sprint = false
 				crouch = true
 				yaw = lerp_angle(yaw, .23, dt * 1.65)
-				if demo > 10.35 and demo < 10.55 and reload_time == 0.:
+				if demo > 5.85 and demo < 6.05 and reload_time == 0.:
 					action("reload")
 			if int(demo * 4) != int((demo - dt) * 4):
 				print("COVER ", snappedf(demo, .01), " mode ", patrol.status, " ", pos, " hp ", hp)
-			if demo > 13.:
+			if demo > 8.5:
 				print(
 					"CONTACTS ", patrol.contacts, " SEARCH ", patrol.search_time, " stage ", stage
 				)
 				finish_recording()
 			return
-		if demo > 9.27 and demo < 9.5 and reload_time == 0:
+		if demo > 4.77 and demo < 5.0 and reload_time == 0:
 			action("reload")
-		if demo > 11.38:
+		if demo > 6.88:
 			yaw = lerp_angle(yaw, .84, dt * 1.8)
 			walk = Vector2(0, -1)
-		if demo > 12.9:
+		if demo > 8.4:
 			print("FILM stage ", stage, " shots ", shots, " mag ", mag, " reserve ", reserve)
 			finish_recording()
 		return
 	if mission == 20:
 		# Record the scouting objective using the regular movement, zoom
 		# and breathing systems. Neither the objective nor the AI is bypassed.
-		if demo > 4.65 and demo < 7.2:
+		if demo > 0.15 and demo < 2.7:
 			walk = Vector2(0, -1)
-			yaw = sin((demo - 4.65) * 2.46) * .16
+			yaw = sin((demo - 0.15) * 2.46) * .16
 		else:
 			walk = Vector2.ZERO
-		scope = demo >= 7.2 and demo < 10.1
+		scope = demo >= 2.7 and demo < 5.6
 		steady = scope
 		if scope and stage == 0:
 			var direction = target() - cam.position
@@ -1015,46 +1027,47 @@ func director(dt):
 			pitch = lerpf(
 				pitch, atan2(direction.y, Vector2(direction.x, direction.z).length()), dt * 6.
 			)
-		if demo >= 10.1:
+		if demo >= 5.6:
 			walk = Vector2(.22, -1)
 			yaw = lerp_angle(yaw, -.28, dt * 1.55)
-		if demo > 12.6:
+		if demo > 8.1:
 			finish_recording()
 		return
 	if mission == 15:
-		if demo > 4.65 and demo < 6.25:
+		if demo > 0.15 and demo < 1.75:
 			walk = Vector2(0, -1)
 		else:
 			walk = Vector2.ZERO
-		if demo > 6.25 and demo < 10.28:
+		if demo > 1.75 and demo < 5.78:
 			scope = true
 			steady = true
 			if not took_shot:
 				var vec = target() - (pos + Vector3.UP * 1.65)
 				yaw = lerp_angle(yaw, atan2(-vec.x, -vec.z), dt * 3.1)
 				pitch = lerpf(pitch, atan2(vec.y, Vector2(vec.x, vec.z).length()), dt * 3.1)
-				if demo > 8.54:
+				if demo > 4.04:
 					shoot()
 					took_shot = true
-		elif demo > 10.28:
+		elif demo > 5.78:
 			scope = false
-			if demo < 10.7 and reload_time <= 0:
+			if demo < 6.2 and reload_time <= 0:
 				reload_gun()
 			walk = Vector2(0, -1)
-		if demo > 13:
+		if demo > 8.5:
+			print("RADIO stage ", stage, " shots ", shots, " mag ", mag, " health ", hp)
 			finish_recording()
 		return
-	if demo > 5.4 and demo < 8.5:
+	if demo > 0.9 and demo < 4.0:
 		scope = true
 		steady = true
-		if demo > 7.45 and not took_shot:
+		if demo > 2.95 and not took_shot:
 			shoot()
 			took_shot = true
-	elif demo >= 8.5:
+	elif demo >= 4.0:
 		scope = false
 		yaw = lerp_angle(yaw, .99, dt * 1.9)
 		walk = Vector2(0, -1)
-	if demo > 12.0:
+	if demo > 7.5:
 		finish_recording()
 
 

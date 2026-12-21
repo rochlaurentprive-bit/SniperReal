@@ -39,6 +39,7 @@ var stone
 var dark
 var foliage = []
 var sky
+var mills = []
 var sun
 
 
@@ -509,7 +510,7 @@ func make(id):
 	for index in SITES.size():
 		village(SITES[index], index)
 	if zone == 0:
-		truck(Vector3(4.3,0,45))
+		truck(Vector3(4.3, 0, 45))
 	scenery.finish(self)
 	for key in cylinders:
 		var shape = CylinderMesh.new()
@@ -582,19 +583,24 @@ func landmark(center, index, flip):
 			round_part(self, p + Vector3.UP * 5, 3.55, 12, wall, Vector3.ZERO, 2.67, 18)
 			round_part(self, p + Vector3.UP * 12.7, 3.2, 3.9, roof, Vector3.ZERO, .14, 18)
 			blocks.append(AABB(p - Vector3(2.6, 0, 2.6), Vector3(5.2, 11, 5.2)))
+			var sails = Node3D.new()
+			add_child(sails)
+			sails.position = p + Vector3(0, 9.3, 3.6)
+			mills.append(sails)
+			sails.rotation.z = index * .57
+			round_part(sails, Vector3.ZERO, .47, .65, iron, Vector3(PI / 2, 0, 0))
 			for a in 4:
 				var angle = a * PI / 2 + .39
-				var hub = p + Vector3(0, 9.3, 3.6)
 				box(
-					self,
-					hub + Vector3(0, 3.4, 0).rotated(Vector3.BACK, angle),
+					sails,
+					Vector3(0, 3.4, 0).rotated(Vector3.BACK, angle),
 					Vector3(.22, 7, .21),
 					plank,
 					Vector3(0, 0, angle)
 				)
 				box(
-					self,
-					hub + Vector3(.61, 4.35, 0).rotated(Vector3.BACK, angle),
+					sails,
+					Vector3(.61, 4.35, 0).rotated(Vector3.BACK, angle),
 					Vector3(1.05, 4.7, .12),
 					wall,
 					Vector3(0, 0, angle)

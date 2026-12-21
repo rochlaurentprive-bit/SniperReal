@@ -22,7 +22,7 @@ func _init(model, site):
 	terrain = world
 	position = world.floor_at(site + Vector3(0, 0, 38))
 	plane = model.group(self, Vector3.ZERO)
-	build_plane(model)
+	build_plane(model, plane, rotors)
 	load_box = model.group(self, Vector3.ZERO)
 	var straps = world.mat("52452c", "damaged_plaster", .15)
 	var boards = world.mat("cb945a", "wood_table_worn", .32)
@@ -50,7 +50,7 @@ func _init(model, site):
 	pose()
 
 
-func build_plane(m):
+static func build_plane(m, plane, rotors):
 	var w = m.w
 	var paint = w.mat("606752", "damaged_plaster", .32)
 	var silver = w.mat("a9aa94", "metal_plate", .34, .2)
@@ -137,7 +137,7 @@ func preview(seconds):
 
 
 func pose():
-	var u = clampf(clock / LAND, -.3, 1.)
+	var u = clampf(clock / LAND, -1., 1.)
 	var rest = smoothstep(0., 1.37, clock - LAND)
 	var t = maxf(0., clock - LAND)
 	plane.position = Vector3(-39. + clock * 36., 53. + clock * 1.2, -44. - clock * 4.)

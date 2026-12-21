@@ -222,18 +222,33 @@ func awards_line():
 
 
 func intro():
-	for y in [0, h - 67]:
-		draw_rect(Rect2(0, y, w, 67), Color.BLACK)
-	var fade = clampf(minf(g.phase * 2, (4.5 - g.phase) * 2), 0, 1)
-	label(
-		Campaign.REGIONS[g.zone].to_upper() + "     /     " + Campaign.DATES[g.zone],
-		65,
-		h - 175,
-		22,
-		Color(GOLD, fade)
+	var t = g.phase
+	var open = 1. - smoothstep(g.Cinema.DURATION - .88, g.Cinema.DURATION, t)
+	var bar = roundf(h * .118 * open)
+	for y in [0, h - bar]:
+		draw_rect(Rect2(0, y, w, bar), Color.BLACK)
+	var finish = 1. - smoothstep(g.Cinema.DURATION - .98, g.Cinema.DURATION - .76, t)
+	var alpha = (
+		smoothstep(.14, .72, t) * (1. - smoothstep(g.Cinema.REVEAL - .6, g.Cinema.REVEAL - .11, t))
 	)
-	label(Campaign.NAMES[g.mission].to_upper(), 63, h - 111, 56, Color(WHITE, fade))
-	label("PASSER     ›", w - 62, h - 27, 19, WHITE, 2)
+	if alpha > 0.:
+		var x = 66. - 14. * (1. - alpha)
+		var region = Campaign.REGIONS[g.zone].to_upper() + "     /     " + Campaign.DATES[g.zone]
+		draw_texture_rect(gradient, Rect2(0, h - 255, 715, 166), false, Color(1, 1, 1, alpha * .4))
+		line(Vector2(x, h - 206), Vector2(x + 55 * alpha, h - 206), Color(GOLD, alpha), 3.)
+		label(region, x + 74, h - 199, 22, Color(GOLD, alpha))
+		label(Campaign.NAMES[g.mission].to_upper(), x - 2, h - 125, 61, Color(WHITE, alpha))
+	var cue = smoothstep(g.Cinema.REVEAL, g.Cinema.REVEAL + .38, t) * finish
+	if cue > 0.:
+		label(Campaign.ORDERS[g.goal()], c.x, h - 33, 26, Color(WHITE, cue), 1, plain)
+	label("OPÉRATION   %02d" % (g.mission + 1), 66, 50, 18, Color(GOLD, finish))
+	if not g.trailer:
+		label("PASSER     ›", w - 62, h - 34, 19, Color(WHITE, finish), 2)
+	var blackout = 1. - smoothstep(0., .33, t)
+	for cut in [g.Cinema.REVEAL, g.Cinema.RETURN]:
+		blackout = maxf(blackout, 1. - smoothstep(.022, .21, absf(t - cut)))
+	if blackout > 0.:
+		draw_rect(Rect2(0, 0, w, h), Color(0, 0, 0, blackout))
 	buttons["accept"] = Rect2(0, 0, w, h)
 
 

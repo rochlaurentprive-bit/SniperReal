@@ -1,5 +1,29 @@
 # Journal de production
 
+## 0.6.0 • 21 décembre 2026
+
+### Ouvertures des 25 opérations
+
+Le survol unique de 4,5 secondes devient une séquence de huit secondes calculée dans chaque carte. Les cinq plans d’ouverture suivent un bimoteur derrière le clocher normand, les ailes des moulins provençaux, un envol d’oiseaux dans les Vosges, la route éclairée des Ardennes et les cheminées de Rhénanie. Les moulins continuent de tourner pendant la partie.
+
+Le plan suivant présente le premier objectif avec sa consigne en français. Les radios ont un cadran gradué rétroéclairé. Pendant les cinq largages, la caméra suit le colis en altitude. La descente se poursuit au début de la partie sans consommer de temps de jeu pendant le film.
+
+La dernière trajectoire suit une courbe de Bézier et rejoint la position, les angles de visée et le champ de vision du joueur. Les bandes noires se rétractent et le fusil monte à l’épaule. Passer la scène amène au même point et retire les éléments réservés au film. Les repères des scénarios de capture sont désormais relatifs au début du jeu.
+
+### Vérifications
+
+- 12 025 positions de caméra contrôlées à 60 Hz sur 25 opérations et 75 passages directs. Le premier essai avait révélé une trajectoire sous le relief vosgien. Le deuxième ne signale plus d’intersection avec les volumes solides ni d’occultation du sujet du plan rapproché.
+- Tests de campagne sous Godot 4.7.2 sur Linux avec les sources et les données extraites du paquet Android. Les 25 simulations placent le personnage aux points de contrôle. Les 120 segments, les 96 scénarios de recharge, les 255 positions des colis et les 50 distinctions sont vérifiés.
+- 15 essais supplémentaires avec les ressources de l’APK et le HUD affiché. Un appui tactile, le bouton A et la barre d’espace sont simulés successivement sur les cinq fronts. La reprise de la sauvegarde de test, la mise en pause du largage et les deux premières étapes de la mission 6 passent également.
+- Le premier rendu surexposait le cadran de la radio. Les graduations utilisent à présent une texture indépendante de l’éclairage ambiant. Le nouveau gros plan a été vérifié avec les données extraites de l’APK.
+- Contrôle des 50 circuits de patrouille sur 15 000 pas de simulation.
+- Android ARM64, version 6, API minimale 24, cible 36. Contrôle des signatures v2 et v3, du certificat de test et de l’alignement 16 Kio.
+- Deux rendus Godot sous Linux en 1 280 × 720 à 24 images par seconde. « Sur le fil » montre l’ouverture, l’approche, le tir sur la radio et la recharge. Le montage des cinq fronts regroupe les premiers plans. Son mixage 5.1 distinct suit le passage de l’avion de gauche à droite.
+
+### Limites et suite
+
+Les séquences réutilisent cinq trajectoires régionales et des cadrages par type d’objectif. Le contrôle automatique ne couvre pas tout le feuillage décoratif ni les bords de l’image. Les personnages et les interactions restent schématiques. Le gameplay enregistré est stéréo. La prochaine étape concerne la musique et la spatialisation en jeu. Les performances, les sorties audio et les commandes restent à valider sur un téléphone accompagné d’une manette physique.
+
 ## 0.5.0 • 21 décembre 2026
 
 ### Campagne et progression
