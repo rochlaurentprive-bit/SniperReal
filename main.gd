@@ -1,0 +1,971 @@
+extends Node3D
+const Campaign = preload("res://campaign.gd")
+const World = preload("res://world.gd")
+const Models = preload("res://models.gd")
+const HUD = preload("res://hud.gd")
+const SAVE = "user://campagne.cfg"
+var world
+var model
+var gun
+var bolt
+var cam = Camera3D.new()
+var hud
+var music
+var clips = {}
+var state = "menu"
+var mission = 0
+var zone = -1
+var flakes
+var trailer = false
+var cleared = []
+var conf = ConfigFile.new()
+var route
+var stage = 0
+var enemies = []
+var radios = {}
+var bags = {}
+var spawn
+var pos
+var yaw = 0.0
+var pitch = 0.0
+var scope = false
+var crouch = false
+var sprint = false
+var steady = false
+var breath = 1.0
+var zoom = 6
+var elapsed = 0.0
+var phase = 0.0
+var clock = 0.0
+var mag = 5
+var reserve = 30
+var reload_time = 0.0
+var cool = 0.0
+var kick = 0.0
+var hp = 100.0
+var alarm = 0.0
+var danger = 0.0
+var hit = 0.0
+var pain = 0.0
+var scan = 0.0
+var foot = 0.0
+var amb = 6.0
+var shots = 0
+var downs = 0
+var left_id = -1
+var right_id = -1
+var origin = Vector2.ZERO
+var walk = Vector2.ZERO
+var pad = 0
+var trig = false
+var touch = false
+var replay = false
+var demo = 0.0
+var took_shot = false
+var notify = ""
+var ttl = 0.0
+var args = OS.get_cmdline_user_args()
+var testing = false
+var music_on = true
+var tips = true
+var sensitivity = 1.0
+var economy = false
+
+
+func _ready():
+	Engine.max_fps = 60
+	add_child(cam)
+	cam.near = .025
+	cam.far = 480
+	testing = "test" in args
+	trailer = "trailer" in args
+	replay = "film" in args or trailer
+	if not testing and not replay and not "stills" in args and conf.load(SAVE) == OK:
+		cleared = conf.get_value("campagne", "missions", [])
+		mission = clampi(conf.get_value("campagne", "next", 0), 0, 24)
+		music_on = conf.get_value("jeu", "musique", true)
+		sensitivity = conf.get_value("jeu", "sensitivity", 1.0)
+		economy = conf.get_value("jeu", "eco", false)
+	if args.size() > 1:
+		mission = clampi(int(args[1]), 0, 24)
+	touch = (
+		(OS.has_feature("mobile") or "touch" in args) and Input.get_connected_joypads().is_empty()
+	)
+	Input.joy_connection_changed.connect(controller)
+	if not Input.get_connected_joypads().is_empty():
+		pad = Input.get_connected_joypads()[0]
+	hud = HUD.new()
+	hud.g = self
+	add_child(hud)
+	for n in ["shot", "bolt", "clip", "step", "thunder", "hit", "veille", "air"]:
+		clips[n] = load("res://sound/" + n + ".ogg")
+	music = sound("veille", -13)
+	music.stream_paused = not music_on
+	sound("air", -23)
+	setup()
+	if replay or testing:
+		deploy()
+	if testing:
+		call_deferred("check_campaign")
+	if "stills" in args:
+		call_deferred("capture")
+
+
+func controller(device, on):
+	pad = device if on else 0
+	touch = OS.has_feature("mobile") and not on
+	trig = false
+	if not on and state == "play":
+		change("pause")
+
+
+func sound(key, vol, at = null):
+	var s
+	if testing and key != "veille":
+		return null
+	if at == null:
+		s = AudioStreamPlayer.new()
+	else:
+		s = AudioStreamPlayer3D.new()
+		s.position = at
+		s.unit_size = 18
+		s.max_distance = 225
+		s.panning_strength = 1.4
+	add_child(s)
+	s.stream = clips[key]
+	s.volume_db = vol
+	s.finished.connect(s.queue_free)
+	if not testing:
+		s.play()
+	return s
+
+
+func save():
+	if replay or testing or "stills" in args:
+		return
+	conf.set_value("campagne", "missions", cleared)
+	conf.set_value("campagne", "next", mini(mission + 1, 24) if mission in cleared else mission)
+	conf.set_value("jeu", "musique", music_on)
+	conf.set_value("jeu", "sensitivity", sensitivity)
+	conf.set_value("jeu", "eco", economy)
+	conf.save(SAVE)
+
+
+func change(next):
+	hud.buttons.clear()
+	state = next
+	phase = 0
+	walk = Vector2.ZERO
+	left_id = -1
+	right_id = -1
+	steady = false
+	sprint = false
+	scope = false
+	if not OS.has_feature("mobile") and not replay and not testing:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next == "play" else Input.MOUSE_MODE_VISIBLE
+	if gun:
+		gun.visible = next == "play"
+	music.volume_db = -20 if next == "play" else -12
+
+
+func quality():
+	world.sun.shadow_enabled = not economy
+	Engine.max_fps = 30 if economy else 60
+	for vegetation in world.foliage:
+		vegetation.multimesh.visible_instance_count = (
+			int(vegetation.multimesh.instance_count * .58) if economy else -1
+		)
+
+
+func setup():
+	if world and zone == int(mission / 5):
+		for e in enemies:
+			e.alive = true
+			e.body.position = e.start
+			e.body.rotation = Vector3.ZERO
+			e.fall = 0.
+			e.next = 2.5 + e.rank
+			for i in 2:
+				e.body.get_child(i).rotation.x = 0.
+		for r in radios.values():
+			r.show()
+		for b in bags.values():
+			b.show()
+		set_route()
+		return
+	if world:
+		remove_child(world)
+		world.queue_free()
+		cam.remove_child(gun)
+		gun.queue_free()
+	zone = int(mission / 5)
+	world = World.new()
+	add_child(world)
+	world.make(zone)
+	quality()
+	flakes = world.snow(cam) if zone == 3 else null
+	model = Models.new(world)
+	var parts = model.rifle(cam)
+	gun = parts[0]
+	bolt = parts[1]
+	gun.visible = false
+	enemies.clear()
+	bags.clear()
+	radios.clear()
+	for i in 5:
+		var b = World.SITES[i]
+		var point = world.floor_at(b + Vector3(2.64, 0, 3))
+		radios[i] = model.radio(point)
+		var bag = model.group(world, world.floor_at(b + Vector3(-2.2, 0, -5)))
+		world.box(bag, Vector3.UP * .285, Vector3(.74, .52, .33), model.walnut)
+		for a in [-1, 1]:
+			world.box(bag, Vector3(a * .235, .28, 0), Vector3(.064, .55, .37), model.rubber)
+		bags[i] = bag
+		for j in 3:
+			var start = world.floor_at(
+				b + [Vector3(0, 0, 7), Vector3(-2, 0, 14), Vector3(3.1, 0, -9)][j]
+			)
+			var soldier = model.soldier(start, j == 0)
+			enemies.append(
+				{
+					"body": soldier,
+					"site": i,
+					"rank": j,
+					"start": start,
+					"alive": true,
+					"next": 2.5 + j,
+					"fall": 0.0,
+					"seen": false
+				}
+			)
+	set_route()
+
+
+func set_route():
+	route = Campaign.ROUTES[mission].split(" ")
+	stage = 0
+	var approach = [
+		Vector3(0, 0, 58),
+		Vector3(-46, 0, 4),
+		Vector3(1, 0, -64),
+		Vector3(0, 0, 68),
+		Vector3(42, 0, -2)
+	][mission % 5]
+	spawn = world.floor_at(World.SITES[int(route[0][1])] + approach)
+	pos = spawn
+	briefing_camera()
+
+
+func briefing_camera():
+	var center = World.SITES[int(route[0][1])]
+	var k = clampf(phase / 4.5, 0, 1) if state == "intro" else 0.
+	var start = center + Vector3(-19 + sin(clock * .1) * 3, 16, 43)
+	cam.position = start.lerp(spawn + Vector3.UP * 1.65, smoothstep(0, 1, k))
+	cam.look_at(center + Vector3(1, 3.8 - k * 2.35, 0))
+	cam.fov = lerpf(43, 54, k)
+
+
+func deploy():
+	if state != "menu":
+		setup()
+	hp = 100
+	alarm = 0
+	kick = 0
+	danger = 0
+	ttl = 0
+	hit = 0
+	pain = 0
+	elapsed = 0
+	mag = 5
+	reserve = 30
+	reload_time = 0
+	cool = 0
+	shots = 0
+	downs = 0
+	breath = 1
+	scan = 0
+	zoom = 6
+	crouch = false
+	var delta = target() - (pos + Vector3.UP * 1.65)
+	yaw = atan2(-delta.x, -delta.z)
+	pitch = atan2(delta.y, Vector2(delta.x, delta.z).length())
+	if zone == 3 and mission % 5 == 0:
+		yaw = 0.
+		pitch = atan2(world.height(pos.x, pos.z - 51) + 1.3 - pos.y - 1.65, 51)
+	change("intro")
+
+
+func goal():
+	return route[stage][0]
+
+
+func site():
+	return int(route[stage][1])
+
+
+func target():
+	var i = site()
+	match goal():
+		"R":
+			return radios[i].position + Vector3.UP * 1.21
+		"D":
+			return bags[i].position + Vector3.UP * .45
+		"E":
+			return (
+				world.floor_at(World.SITES[i] + Vector3(-34 if site() % 2 == 0 else 34, 0, 36))
+				+ Vector3.UP * .45
+			)
+		"V":
+			return world.floor_at(World.SITES[i]) + Vector3.UP * 1.35
+		"P":
+			for e in enemies:
+				if e.site == i and e.rank > 0 and e.alive:
+					return e.body.position + Vector3.UP * 1.28
+	return enemies[3 * i].body.position + Vector3.UP * 1.34
+
+
+func msg(s):
+	notify = s
+	ttl = 2.1
+
+
+func objectives(dt):
+	var dist = cam.position.distance_to(target())
+	var done = false
+	match goal():
+		"S":
+			done = not enemies[3 * site()].alive
+		"P":
+			done = not enemies[3 * site() + 1].alive and not enemies[3 * site() + 2].alive
+		"R":
+			done = not radios[site()].visible
+		"D", "E":
+			done = dist < 3.6
+			if done and goal() == "D":
+				bags[site()].hide()
+		"V":
+			if (
+				scope
+				and cam.is_position_in_frustum(target())
+				and clear_path(cam.position, target())
+			):
+				scan += dt
+			else:
+				scan = 0
+			done = scan > 1.3
+	if not done:
+		return
+	scan = 0
+	if stage + 1 == route.size():
+		if mission not in cleared:
+			cleared.append(mission)
+		save()
+		change("win")
+	else:
+		stage += 1
+		msg("Objectif atteint")
+		sound("bolt", -18)
+
+
+func clear_path(a, b):
+	for block in world.blocks:
+		if block.intersects_segment(a, b) != null:
+			return false
+	var l = a.distance_to(b)
+	for j in range(2, int(l), 3):
+		var p = a.lerp(b, j / l)
+		if p.y < world.height(p.x, p.z) - .05:
+			return false
+	return true
+
+
+func move_player(dir, amount):
+	for offset in [Vector3(dir.x, 0, 0), Vector3(0, 0, dir.z)]:
+		var p = pos + offset * amount
+		if abs(p.x) > 195 or abs(p.z) > 195:
+			continue
+		var ok = true
+		for block in world.blocks:
+			if block.grow(.33).has_point(p + Vector3.UP * .64):
+				ok = false
+				break
+		if ok:
+			pos = world.floor_at(p)
+
+
+func reload_gun():
+	if mag >= 5 or reload_time > 0:
+		return
+	if reserve <= 0:
+		msg("Retournez au départ pour vous ravitailler")
+		return
+	scope = false
+	reload_time = 1.92
+	sound("clip", -7)
+
+
+func aim(delta):
+	if state != "play":
+		return
+	var scale_ = cam.fov / 54. * sensitivity
+	yaw -= delta.x * scale_
+	pitch = clampf(pitch - delta.y * scale_, -1.32, 1.32)
+
+
+func shoot():
+	if state != "play" or cool > 0 or reload_time > 0:
+		return
+	if mag <= 0:
+		reload_gun()
+		return
+	mag -= 1
+	shots += 1
+	cool = 1.16
+	kick = 1
+	alarm = 8
+	sound("shot", -2)
+	if not replay and not testing:
+		Input.start_joy_vibration(pad, .42, .8, .17)
+	var a = cam.position
+	var ray = -cam.global_basis.z
+	var end = a + ray * 310
+	var nearest = 311.
+	var target_obj = null
+	for e in enemies:
+		if not e.alive:
+			continue
+		var p = e.body.position
+		var pt = AABB(p + Vector3(-.32, 0, -.25), Vector3(.64, 1.87, .5)).intersects_segment(a, end)
+		if pt != null and a.distance_to(pt) < nearest:
+			nearest = a.distance_to(pt)
+			target_obj = e
+	for r in radios.values():
+		if not r.visible:
+			continue
+		var pt = (
+			AABB(r.position + Vector3(-.55, .8, -.4), Vector3(1.1, .84, .8))
+			. intersects_segment(a, end)
+		)
+		if pt != null and a.distance_to(pt) < nearest:
+			nearest = a.distance_to(pt)
+			target_obj = r
+	if target_obj != null and clear_path(a, a + ray * nearest):
+		hit = .33
+		if target_obj is Dictionary:
+			target_obj.alive = false
+			downs += 1
+		else:
+			target_obj.hide()
+			if not testing:
+				world.sparks(target_obj.position + Vector3.UP * 1.3, true)
+			sound("thunder", -4, target_obj.position)
+		sound("hit", -10)
+	else:
+		msg("Tir manqué")
+		var distance = 310.
+		for blocker in world.blocks:
+			var impact = blocker.intersects_segment(a, end)
+			if impact != null:
+				distance = minf(distance, a.distance_to(impact))
+		for k in range(1, ceili(distance)):
+			var spot = a + ray * k
+			if spot.y <= world.height(spot.x, spot.z):
+				distance = k
+				break
+		if distance < 300:
+			world.sparks(a + ray * (distance - .15))
+
+
+func enemy_step(dt):
+	danger = 0
+	for e in enemies:
+		var b = e.body
+		if not e.alive:
+			e.fall = minf(e.fall + dt * 2, 1.)
+			b.rotation.x = e.fall * 1.54
+			b.position.y = e.start.y + e.fall * .15
+			continue
+		var l = b.position.distance_to(pos)
+		if l > 110:
+			continue
+		if e.rank > 0 and alarm <= 0:
+			var a = elapsed * .61 + e.rank * PI
+			b.position = world.floor_at(e.start + Vector3(sin(a) * 1.95, 0, cos(a) * 1.1))
+			b.rotation.y = atan2(cos(a) * 1.95, -sin(a) * 1.1)
+			for j in 2:
+				b.get_child(j).rotation.x = .39 * sin(elapsed * 5 + j * PI)
+		else:
+			b.rotation.y = atan2(pos.x - b.position.x, pos.z - b.position.z)
+		var range_ = 95 if alarm > 0 else (18 if crouch else (51 if sprint else 33))
+		if l > range_:
+			continue
+		if not clear_path(b.position + Vector3.UP * 1.57, cam.position):
+			continue
+		danger = 1
+		e.next -= dt
+		if e.next <= 0:
+			e.next = 3.1 + e.rank * .4
+			sound("shot", -9, b.position)
+			hp -= 10 + zone * 1.2
+			pain = .52
+			if hp <= 0:
+				change("lost")
+				return
+	if danger == 0:
+		hp = minf(100, hp + dt * 4.)
+
+
+func stick(ax, ay):
+	var v = Vector2(Input.get_joy_axis(pad, ax), Input.get_joy_axis(pad, ay))
+	if v.length() < .16:
+		return Vector2.ZERO
+	return v.normalized() * pow(clampf((v.length() - .16) / .84, 0, 1), 1.6)
+
+
+func action(a):
+	match a:
+		"prev", "next", "west", "east":
+			mission = posmod(mission + {"prev": -1, "next": 1, "west": -5, "east": 5}[a], 25)
+			setup()
+		"back":
+			if state == "play":
+				change("pause")
+			elif state == "pause" or state == "intro":
+				change("play")
+			elif state != "menu":
+				action("menu")
+		"menu":
+			change("menu")
+			setup()
+		"accept":
+			if state == "menu":
+				deploy()
+			elif state in ["pause", "intro"]:
+				change("play")
+			elif state == "win":
+				mission = (mission + 1) % 25
+				change("menu")
+				setup()
+			else:
+				deploy()
+		"restart":
+			deploy()
+		"eco":
+			economy = not economy
+			quality()
+			save()
+		"sens":
+			sensitivity = 1.25 if sensitivity == 1.0 else (.65 if sensitivity == 1.25 else 1.0)
+			save()
+		"music":
+			music_on = not music_on
+			music.stream_paused = not music_on
+			save()
+		"tips":
+			tips = not tips
+		"zoom":
+			zoom = 10 if zoom == 6 else 6
+		"reload":
+			reload_gun()
+		"fire":
+			shoot()
+		"scope":
+			if reload_time <= 0:
+				scope = not scope
+		"crouch":
+			crouch = not crouch
+		"hold":
+			steady = not steady
+		"run":
+			sprint = not sprint
+
+
+func _notification(what):
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		action("back")
+	if what == NOTIFICATION_APPLICATION_PAUSED and state == "play":
+		change("pause")
+
+
+func _input(e):
+	if replay or not hud:
+		return
+	if e is InputEventKey and e.pressed and not e.echo:
+		var binding = {
+			KEY_ESCAPE: "back",
+			KEY_ENTER: "accept",
+			KEY_SPACE: "accept",
+			KEY_LEFT: "prev",
+			KEY_RIGHT: "next",
+			KEY_UP: "west",
+			KEY_DOWN: "east",
+			KEY_M: "music"
+		}
+		if state != "menu":
+			binding = {KEY_ESCAPE: "back", KEY_SPACE: "accept", KEY_ENTER: "accept"}
+		if state == "play":
+			binding = {
+				KEY_ESCAPE: "back", KEY_R: "reload", KEY_C: "crouch", KEY_F: "zoom", KEY_TAB: "tips"
+			}
+		if e.keycode in binding:
+			action(binding[e.keycode])
+	elif e is InputEventJoypadButton and e.pressed:
+		touch = false
+		var binding = {
+			JOY_BUTTON_A: "accept",
+			JOY_BUTTON_B: "back",
+			JOY_BUTTON_START: "back",
+			JOY_BUTTON_DPAD_RIGHT: "next",
+			JOY_BUTTON_DPAD_LEFT: "prev",
+			JOY_BUTTON_DPAD_UP: "west",
+			JOY_BUTTON_DPAD_DOWN: "east",
+			JOY_BUTTON_Y: "music"
+		}
+		if state == "play":
+			binding = {
+				JOY_BUTTON_START: "back",
+				JOY_BUTTON_X: "reload",
+				JOY_BUTTON_B: "crouch",
+				JOY_BUTTON_Y: "zoom",
+				JOY_BUTTON_BACK: "tips"
+			}
+		elif state == "pause":
+			binding = {
+				JOY_BUTTON_A: "accept",
+				JOY_BUTTON_B: "back",
+				JOY_BUTTON_START: "back",
+				JOY_BUTTON_X: "menu",
+				JOY_BUTTON_Y: "restart"
+			}
+		elif state == "menu":
+			binding[JOY_BUTTON_LEFT_SHOULDER] = "eco"
+			binding[JOY_BUTTON_RIGHT_SHOULDER] = "sens"
+		elif state != "menu":
+			binding = {JOY_BUTTON_A: "accept", JOY_BUTTON_B: "back", JOY_BUTTON_START: "accept"}
+		if e.button_index in binding:
+			action(binding[e.button_index])
+	elif e is InputEventMouseMotion and state == "play":
+		aim(e.relative * .0022)
+	elif e is InputEventMouseButton and e.pressed:
+		if state != "play":
+			hud.tap(e.position)
+		elif e.button_index == 1:
+			shoot()
+		elif e.button_index == 2:
+			action("scope")
+		else:
+			action("zoom")
+	elif e is InputEventScreenTouch:
+		touch = true
+		if not e.pressed:
+			if e.index == left_id:
+				left_id = -1
+				walk = Vector2.ZERO
+			if e.index == right_id:
+				right_id = -1
+		elif not hud.tap(e.position) and state == "play":
+			if e.position.x < get_viewport().get_visible_rect().size.x * .39:
+				left_id = e.index
+				origin = e.position
+			else:
+				right_id = e.index
+	elif e is InputEventScreenDrag:
+		if e.index == left_id:
+			walk = ((e.position - origin) / 76.).limit_length()
+		elif e.index == right_id:
+			aim(e.relative * .0033)
+
+
+func _process(dt):
+	if testing:
+		return
+	clock += dt
+	phase += dt
+	if flakes:
+		flakes.position = cam.position + Vector3.UP * 8
+	if replay:
+		director(dt)
+	hud.queue_redraw()
+	if state in ["menu", "intro"]:
+		briefing_camera()
+		if state == "intro" and phase >= 4.5:
+			change("play")
+		return
+	if state != "play":
+		return
+	dt = minf(dt, .1)
+	elapsed += dt
+	ttl -= dt
+	alarm -= dt
+	hit -= dt
+	pain -= dt
+	amb -= dt
+	if amb <= 0:
+		amb = 9.7
+		sound("thunder", -8, pos + Vector3(48 * cos(clock), 0, -62))
+	if cool > .79 and cool - dt <= .79:
+		sound("bolt", -4)
+	cool = maxf(0, cool - dt)
+	kick = maxf(0, kick - dt * 3.4)
+	if reload_time > 0:
+		reload_time -= dt
+		if reload_time <= 0:
+			var n = mini(5 - mag, reserve)
+			reserve -= n
+			mag += n
+	if reserve < 5 and pos.distance_to(spawn) < 4:
+		reserve = 30
+	var v = walk
+	if not replay:
+		v += (
+			stick(0, 1)
+			+ Vector2(
+				(
+					int(Input.is_key_pressed(KEY_D))
+					- int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_Q))
+				),
+				(
+					int(Input.is_key_pressed(KEY_S))
+					- int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_Z))
+				)
+			)
+		)
+		aim(stick(2, 3) * dt * 2.35)
+		if not Input.get_connected_joypads().is_empty() and not touch:
+			scope = Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) > .37 and reload_time <= 0
+			var pressed = Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > .38
+			if pressed and not trig:
+				shoot()
+			trig = pressed
+			steady = Input.is_joy_button_pressed(pad, JOY_BUTTON_LEFT_SHOULDER)
+			sprint = Input.is_joy_button_pressed(pad, JOY_BUTTON_LEFT_STICK)
+		elif not touch:
+			steady = Input.is_key_pressed(KEY_SHIFT)
+			sprint = Input.is_key_pressed(KEY_CTRL)
+	var speed = 1.6 if crouch or scope else (6.6 if sprint else 3.65)
+	v = v.limit_length()
+	var moving = v.length()
+	move_player(Vector3(v.x, 0, v.y).rotated(Vector3.UP, yaw), speed * dt)
+	foot -= dt * moving * speed
+	if foot <= 0 and moving > .1:
+		foot = 1.64
+		sound("step", -14)
+	var held = steady and scope and breath > 0
+	breath = clampf(breath + dt * (-.2 if steady and scope else .12), 0, 1)
+	var sway = (.00023 if held else .0024) * (1 + moving)
+	cam.position = (
+		pos + Vector3.UP * ((1.07 if crouch else 1.65) + sin(elapsed * speed * 2) * .028 * moving)
+	)
+	cam.rotation = Vector3(
+		pitch + kick * kick * .054 + sin(clock * 2.5) * sway, yaw + sin(clock * 1.4) * sway, 0
+	)
+	cam.fov = lerpf(cam.fov, 54. / zoom if scope else 54., minf(1, dt * 16))
+	gun.visible = not scope and cam.fov > 41
+	var mag_move = sin(PI * maxf(0, reload_time) / 1.92)
+	gun.position = (
+		Vector3(.155, -.178, -.315)
+		+ Vector3(sin(clock * 1.9) * .003, -.093 * mag_move + sin(clock * 2.5) * .003, .064 * kick)
+	)
+	gun.rotation = Vector3(.061 + kick * .08 - mag_move * .4, .155, -.074 - mag_move * .56)
+	bolt.rotation.z = clampf(sin((.9 - cool) * 6.8), 0, 1) * 1.06 if cool > .3 else 0
+	bolt.position.z = -.032 + bolt.rotation.z * .095
+	enemy_step(dt)
+	if state == "play":
+		objectives(dt)
+
+
+func finish_recording():
+	set_process(false)
+	for n in get_children():
+		if n is AudioStreamPlayer or n is AudioStreamPlayer3D:
+			n.stop()
+	for i in 4:
+		await get_tree().process_frame
+	get_tree().quit()
+
+
+func director(dt):
+	demo += dt
+	if trailer:
+		if phase >= 3.95:
+			if mission >= 20:
+				finish_recording()
+				return
+			mission += 5
+			change("menu")
+			setup()
+			deploy()
+		return
+	if mission == 15:
+		if demo > 4.65 and demo < 6.25:
+			walk = Vector2(0, -1)
+		else:
+			walk = Vector2.ZERO
+		if demo > 6.25 and demo < 10.28:
+			scope = true
+			steady = true
+			if not took_shot:
+				var vec = target() - (pos + Vector3.UP * 1.65)
+				yaw = lerp_angle(yaw, atan2(-vec.x, -vec.z), dt * 3.1)
+				pitch = lerpf(pitch, atan2(vec.y, Vector2(vec.x, vec.z).length()), dt * 3.1)
+				if demo > 8.54:
+					shoot()
+					took_shot = true
+		elif demo > 10.28:
+			scope = false
+			if demo < 10.7 and reload_time <= 0:
+				reload_gun()
+			walk = Vector2(0, -1)
+		if demo > 13:
+			finish_recording()
+		return
+	if demo > 5.4 and demo < 8.5:
+		scope = true
+		steady = true
+		if demo > 7.45 and not took_shot:
+			shoot()
+			took_shot = true
+	elif demo >= 8.5:
+		scope = false
+		yaw = lerp_angle(yaw, .99, dt * 1.9)
+		walk = Vector2(0, -1)
+	if demo > 12.0:
+		finish_recording()
+
+
+func capture():
+	for state_ in ["menu", "play", "scope", "pause"]:
+		if state_ == "play":
+			deploy()
+			change("play")
+		if state_ == "scope":
+			scope = true
+			cam.fov = 9
+		if state_ == "pause":
+			change("pause")
+		for i in 4:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(
+			OS.get_environment("CAPTURE_DIR") + "/" + str(mission) + "-" + state_ + ".png"
+		)
+	finish_recording()
+
+
+func check_campaign():
+	var failures = input_test()
+	print("INPUT ERRORS ", failures)
+	var grid
+	var paths = 0
+	for n in 25:
+		mission = n
+		if n > 0:
+			setup()
+			deploy()
+		change("play")
+		cam.fov = 9
+		scope = true
+		if n % 5 == 0:
+			grid = test_grid()
+		var last = cell(spawn)
+		var actions = 0
+		while state == "play" and actions < 14:
+			actions += 1
+			var t = target()
+			var old = stage
+			var order = goal()
+			var start = world.floor_at(t + Vector3(0, 0, 10))
+			if order in ["D", "E"]:
+				start = world.floor_at(t + Vector3.BACK)
+			var next = cell(start)
+			if grid.get_id_path(last, next).is_empty():
+				failures.append(["path", n + 1, stage, last, next])
+			paths += 1
+			last = next
+			pos = start
+			cam.position = pos + Vector3.UP * 1.65
+			cam.look_at(t)
+			if order in ["S", "R", "P"]:
+				cool = 0
+				if mag <= 0:
+					mag = 5
+				shoot()
+			objectives(1.4)
+			if order != "P" and stage == old and state == "play":
+				break
+		if state != "win":
+			failures.append([mission + 1, stage, goal()])
+		print("TEST ", n + 1, " ", state, " ", actions, " actions")
+		change("menu")
+		await get_tree().process_frame
+	print("PATHS ", paths)
+	print("FAILURES ", failures)
+	get_tree().quit(0 if failures.is_empty() else 1)
+
+
+# A one-metre grid expanded by the player's radius. The path check is
+# independent from the objective simulation to keep failures reproducible.
+func test_grid():
+	var grid = AStarGrid2D.new()
+	grid.region = Rect2i(-195, -195, 391, 391)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.update()
+	for b in world.blocks:
+		var low = Vector2i(floori(b.position.x - .35), floori(b.position.z - .35))
+		var high = Vector2i(ceili(b.end.x + .35), ceili(b.end.z + .35))
+		for x in range(low.x, high.x + 1):
+			for z in range(low.y, high.y + 1):
+				var v = Vector3(x, world.height(x, z) + .64, z)
+				if b.grow(.35).has_point(v) and grid.is_in_bounds(x, z):
+					grid.set_point_solid(Vector2i(x, z))
+	return grid
+
+
+func cell(point):
+	return Vector2i(roundi(point.x), roundi(point.z))
+
+
+func input_test():
+	var errors = []
+	var event = InputEventJoypadButton.new()
+	event.pressed = true
+	change("menu")
+	for pair in [
+		[JOY_BUTTON_A, "intro"],
+		[JOY_BUTTON_A, "play"],
+		[JOY_BUTTON_START, "pause"],
+		[JOY_BUTTON_A, "play"]
+	]:
+		event.button_index = pair[0]
+		_input(event)
+		if state != pair[1]:
+			errors.append(pair)
+	event.button_index = JOY_BUTTON_B
+	_input(event)
+	if not crouch:
+		errors.append("B")
+	event.button_index = JOY_BUTTON_Y
+	_input(event)
+	if zoom != 10:
+		errors.append("Y")
+	mag = 2
+	event.button_index = JOY_BUTTON_X
+	_input(event)
+	if reload_time <= 0:
+		errors.append("X")
+	var finger = InputEventScreenTouch.new()
+	finger.pressed = true
+	finger.position = Vector2(120, 320)
+	_input(finger)
+	var drag = InputEventScreenDrag.new()
+	drag.position = Vector2(120, 237)
+	_input(drag)
+	if walk.y > -.95:
+		errors.append("touch stick")
+	finger.pressed = false
+	_input(finger)
+	if walk.length() > 0:
+		errors.append("touch release")
+	change("menu")
+	setup()
+	deploy()
+	return errors

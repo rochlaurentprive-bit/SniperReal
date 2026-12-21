@@ -1,0 +1,362 @@
+extends Node2D
+const Campaign = preload("res://campaign.gd")
+const bold = preload("res://art/OpenSans-CondBold.ttf")
+const plain = preload("res://art/OpenSans-Regular.ttf")
+const WHITE = Color("f7f3e7")
+const GOLD = Color("efc17d")
+const INK = Color("121819")
+const PANEL = Color("0c1419df")
+var g
+var w = 1280.
+var h = 720.
+var c
+var buttons = {}
+var grain
+var gradient
+
+
+func _ready():
+	var shader = Shader.new()
+	shader.code = """shader_type canvas_item;
+	uniform float hurt=0.;
+	void fragment(){
+	 vec2 uv=UV-.5;
+	 float v=smoothstep(.15,.78,length(uv));
+	 float n=fract(sin(dot(floor(FRAGCOORD.xy),vec2(12.9898,78.233)))*43758.5453);
+	 COLOR=vec4(.02+hurt,.04,.055,clamp(v*(.66+hurt*.35)+n*.06,0.,.98));
+	}"""
+	grain = ColorRect.new()
+	grain.material = ShaderMaterial.new()
+	grain.material.shader = shader
+	grain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grain.z_index = -1
+	add_child(grain)
+	var grad = Gradient.new()
+	grad.colors = PackedColorArray([Color("081114fc"), Color("081114df"), Color("08111400")])
+	grad.offsets = PackedFloat32Array([0, .52, 1])
+	gradient = GradientTexture1D.new()
+	gradient.gradient = grad
+
+
+func label(txt, x, y, size = 23, col = WHITE, align = 0, font = bold):
+	var p = Vector2(x, y)
+	if align:
+		p.x -= font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * align * .5
+	draw_string(
+		font,
+		p + Vector2(1, 2),
+		txt,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		size,
+		Color(0, 0, 0, .38 * col.a)
+	)
+	draw_string(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+
+func line(a, b, col = WHITE, t = 1.):
+	draw_line(a, b, col, t, true)
+
+
+func ring(p, r, col, t = 1.):
+	draw_arc(p, r, 0, TAU, 104, col, t, true)
+
+
+func button(k, txt, x, y, width = 80, height = 56, active = false):
+	var rect = Rect2(x, y, width, height)
+	draw_rect(rect, GOLD if active else Color("152125d0"))
+	if not active:
+		draw_rect(rect, Color("c4d2d159"), false, 1)
+	label(txt, x + width / 2, y + height / 2 + 8, 23, INK if active else WHITE, 1)
+	buttons[k] = rect
+
+
+func tap(p):
+	for k in buttons:
+		if buttons[k].has_point(p):
+			g.action(k)
+			return true
+	return false
+
+
+func _draw():
+	w = get_viewport_rect().size.x
+	h = get_viewport_rect().size.y
+	c = Vector2(w, h) * .5
+	grain.size = Vector2(w, h)
+	grain.material.set_shader_parameter("hurt", maxf(0, g.pain * 1.6))
+	buttons.clear()
+	match g.state:
+		"menu":
+			menu()
+		"intro":
+			intro()
+		"play":
+			play()
+		_:
+			overlay()
+
+
+func menu():
+	draw_texture_rect(gradient, Rect2(0, 0, 845, h), false)
+	var x = 69
+	draw_texture_rect(preload("res://art/insigne.svg"), Rect2(x, 46, 46, 46), false)
+	label("C A M P A G N E     /     1 9 4 4  —  1 9 4 5", x + 62, 76, 17, GOLD)
+	label("LIGNE DE BRUME", x - 3, 181, 86)
+	line(Vector2(x, 210), Vector2(x + 484, 210), Color("ffffff55"))
+	label("FRONT   %02d   /   05" % [g.zone + 1], x, 251, 19, GOLD)
+	label(Campaign.REGIONS[g.zone].to_upper(), x, 304, 47)
+	button("west", "‹", x + 358, 248, 58, 58)
+	button("east", "›", x + 426, 248, 58, 58)
+	label("%02d   /   %s" % [g.mission + 1, Campaign.NAMES[g.mission]], x, 365, 31)
+	var desc = Campaign.BRIEF[g.mission]
+	draw_multiline_string(
+		plain, Vector2(x, 403), desc, HORIZONTAL_ALIGNMENT_LEFT, 493, 20, 3, Color("e1e4e0")
+	)
+	for j in 5:
+		var col = (
+			GOLD
+			if j == g.mission % 5
+			else (Color("89bfa8") if g.zone * 5 + j in g.cleared else Color("ffffff50"))
+		)
+		draw_rect(Rect2(x + j * 98, 496, 89, 4), col)
+	button("prev", "‹", x, 534, 68, 67)
+	button("next", "›", x + 80, 534, 68, 67)
+	button("accept", "DÉPLOYER     →", x + 161, 534, 323, 67, true)
+	label(
+		(
+			"Touchez les flèches pour changer de mission ou de front."
+			if g.touch
+			else "←  →    Mission      /      ↑  ↓    Front      /      A    Déployer"
+		),
+		x,
+		h - 52,
+		18,
+		Color("dbdfdd")
+	)
+	button("music", "MUSIQUE   " + ("OUI" if g.music_on else "NON"), w - 224, 45, 165, 48)
+	button("eco", "ÉCO   " + ("OUI" if g.economy else "NON"), w - 224, 104, 165, 48)
+	button("sens", "VISÉE   %d %%" % roundi(100 * g.sensitivity), w - 224, 163, 165, 48)
+	label("%02d   /   25    MISSIONS RÉUSSIES" % g.cleared.size(), w - 60, h - 53, 21, WHITE, 2)
+
+
+func intro():
+	for y in [0, h - 67]:
+		draw_rect(Rect2(0, y, w, 67), Color.BLACK)
+	var fade = clampf(minf(g.phase * 2, (4.5 - g.phase) * 2), 0, 1)
+	label(
+		Campaign.REGIONS[g.zone].to_upper() + "     /     " + Campaign.DATES[g.zone],
+		65,
+		h - 175,
+		22,
+		Color(GOLD, fade)
+	)
+	label(Campaign.NAMES[g.mission].to_upper(), 63, h - 111, 56, Color(WHITE, fade))
+	label("PASSER     ›", w - 62, h - 27, 19, WHITE, 2)
+	buttons["accept"] = Rect2(0, 0, w, h)
+
+
+func scope_view():
+	var radius = h * .46
+	var r = w * 1.3
+	ring(c, radius + r * .5, Color("050809"), r)
+	for j in 14:
+		ring(c, radius - j * 3, Color(0, 0, 0, .105 * (14 - j) / 14.), 5)
+	ring(c, radius, Color("28292a"), 5)
+	ring(c, radius + 6, Color("121819"), 4)
+	ring(c, radius - 3, Color("838374"), 1)
+	for a in [Vector2.RIGHT, Vector2.DOWN]:
+		line(c - a * radius, c + a * radius, Color.BLACK, 1.35)
+		for s in [-1, 1]:
+			if a == Vector2.RIGHT or s > 0:
+				line(c + s * a * 122, c + s * a * radius, Color.BLACK, 5)
+			for i in range(1, 6):
+				var mid = c + a * i * 19 * s
+				var offset = a.orthogonal() * (7 if i % 2 else 4)
+				line(mid - offset, mid + offset, Color.BLACK, 1.5)
+	draw_circle(c, 2, Color("ba4524"))
+	label("×%d" % g.zoom, c.x - 85, c.y + radius - 63, 20, WHITE)
+	label(
+		"%d m" % int(g.cam.position.distance_to(g.target())), c.x + 50, c.y + radius - 63, 20, WHITE
+	)
+	draw_rect(Rect2(c.x - 75, c.y + radius - 41, 150, 3), Color("212728"))
+	draw_rect(Rect2(c.x - 75, c.y + radius - 41, 150 * g.breath, 3), WHITE)
+	if g.scan > 0:
+		draw_arc(c, 62, -PI * .5, TAU * g.scan / 1.3 - PI * .5, 80, GOLD, 4, true)
+
+
+func play():
+	if g.scope:
+		scope_view()
+	else:
+		for i in 4:
+			var a = Vector2.RIGHT.rotated(i * PI * .5)
+			line(c + a * 6, c + a * 15, WHITE, 1.5)
+		var heading = wrapf(-rad_to_deg(g.yaw), 0, 360)
+		for i in range(-10, 11):
+			var x = c.x + i * 23 - fmod(heading, 5.) * 4.6
+			var deg = posmod(int(heading / 5.) * 5 + i * 5, 360)
+			line(
+				Vector2(x, 25),
+				Vector2(x, 35 if deg % 15 == 0 else 30),
+				Color(1, 1, 1, 1. - abs(i) / 12.),
+				1.6
+			)
+			if deg % 45 == 0:
+				label(
+					["N", "NE", "E", "SE", "S", "SO", "O", "NO"][int(deg / 45)], x, 59, 18, WHITE, 1
+				)
+		draw_colored_polygon(
+			PackedVector2Array([Vector2(c.x - 5, 17), Vector2(c.x + 5, 17), Vector2(c.x, 23)]), GOLD
+		)
+		var pt = g.target()
+		var marker = g.cam.unproject_position(pt)
+		if g.cam.is_position_behind(pt):
+			marker = Vector2(w - 100 if (pt - g.cam.position).dot(g.cam.basis.x) > 0 else 100, c.y)
+		marker = (marker - Vector2(0, 42)).clamp(Vector2(95, 125), Vector2(w - 95, h - 165))
+		for j in 4:
+			line(
+				marker + Vector2.RIGHT.rotated(j * PI / 2) * 10,
+				marker + Vector2.DOWN.rotated(j * PI / 2) * 10,
+				GOLD,
+				2
+			)
+		label("%d m" % int(pt.distance_to(g.cam.position)), marker.x, marker.y - 19, 19, GOLD, 1)
+	if g.hit > 0:
+		for j in 4:
+			var v = Vector2.ONE.rotated(j * PI / 2)
+			line(c + v * 6, c + v * 14, WHITE, 3)
+	if g.kick > .84:
+		draw_rect(Rect2(0, 0, w, h), Color(1, .77, .42, .18))
+	draw_rect(Rect2(24, 28, 318, 86), Color("10171965"))
+	draw_rect(Rect2(38, 40, 4, 58), GOLD)
+	label(
+		"MISSION   %02d      /      %02d • %02d" % [g.mission + 1, g.stage + 1, g.route.size()],
+		55,
+		58,
+		17,
+		GOLD
+	)
+	label(Campaign.ORDERS[g.goal()], 55, 91, 24)
+	if g.danger > 0:
+		label("REPÉRÉ", c.x, 100, 22, Color("ff9c73"), 1)
+	if g.ttl > 0:
+		label(g.notify, c.x, h - 127, 23, GOLD, 1)
+	label("%02d" % g.mag, w - 145, h - 49, 42, WHITE, 2)
+	label("/    %02d" % g.reserve, w - 132, h - 51, 25, GOLD)
+	label("RECHARGE" if g.reload_time > 0 else "M1903   •   A4", w - 67, h - 96, 17, WHITE, 2)
+	draw_rect(Rect2(64, h - 64, 153, 6), Color("101819bb"))
+	draw_rect(Rect2(64, h - 64, 1.53 * g.hp, 6), WHITE)
+	label("ACCROUPI" if g.crouch else "VITALITÉ", 64, h - 79, 16)
+	if g.touch:
+		mobile()
+	elif not g.replay and g.tips and g.elapsed < 9 and not g.scope:
+		label(
+			(
+				"LT  Viser      RT  Tirer      X  Recharger      B  S’accroupir      Y  Zoom      LB  Souffle"
+				if not Input.get_connected_joypads().is_empty()
+				else "Clic droit  Viser      Clic gauche  Tirer      R  Recharger      C  S’accroupir      F  Zoom      Maj  Souffle"
+			),
+			c.x,
+			h - 52,
+			18,
+			WHITE,
+			1
+		)
+
+
+func mobile():
+	var joy = g.origin if g.left_id >= 0 else Vector2(158, h - 215)
+	draw_circle(joy, 80, Color("0b161a45"))
+	ring(joy, 80, Color("ffffff80"), 2)
+	draw_circle(joy + g.walk * 57, 33, Color("ffffff73"))
+	button("back", "II", w - 110, 35, 64, 58)
+	button("fire", "TIR", w - 153, h - 270, 101, 93, true)
+	button("scope", "VISER", w - 274, h - 225, 104, 72, g.scope)
+	button("reload", "R", w - 139, h - 359, 72, 65)
+	button("crouch", "BAS", w - 380, h - 180, 88, 66, g.crouch)
+	if g.scope:
+		button("hold", "SOUFFLE", 52, h - 365, 122, 64, g.steady)
+		button("zoom", "×%d" % g.zoom, w - 243, h - 330, 75, 66)
+	else:
+		button("run", "COURIR", 52, h - 385, 122, 64, g.sprint)
+
+
+func overlay():
+	draw_rect(Rect2(0, 0, w, h), Color("081114cc"))
+	label(Campaign.NAMES[g.mission].to_upper(), c.x, 140, 26, GOLD, 1)
+	label(
+		{"pause": "PAUSE", "win": "MISSION RÉUSSIE", "lost": "MISSION ÉCHOUÉE"}[g.state],
+		c.x,
+		238,
+		72,
+		WHITE,
+		1
+	)
+	label(
+		(
+			"%d TIRS      /      %d ADVERSAIRES NEUTRALISÉS      /      %02d MIN %02d S"
+			% [g.shots, g.downs, int(g.elapsed / 60), int(g.elapsed) % 60]
+		),
+		c.x,
+		292,
+		22,
+		WHITE,
+		1
+	)
+	if g.state == "pause":
+		map_view()
+		label(
+			"LT    Visée     •     RT    Tir     •     LB    Souffle     •     Y    Zoom     •     X    Recharge     •     B    Accroupi     •     L3    Course",
+			c.x,
+			355,
+			19,
+			WHITE,
+			1
+		)
+	button(
+		"accept",
+		{"pause": "REPRENDRE", "win": "CONTINUER", "lost": "RÉESSAYER"}[g.state],
+		c.x - 200,
+		402,
+		400,
+		65,
+		true
+	)
+	button("menu", "CAMPAGNE", c.x - 200, 482, 400, 61)
+	if g.state == "pause":
+		button("restart", "RECOMMENCER", c.x - 200, 557, 400, 61)
+
+
+func map_view():
+	var base = Vector2(w - 194, h - 169)
+	draw_rect(Rect2(base - Vector2.ONE * 126, Vector2.ONE * 252), Color("0c191cda"))
+	draw_rect(Rect2(base - Vector2.ONE * 126, Vector2.ONE * 252), Color("eee3cb77"), false, 1)
+	for j in range(-1, 2):
+		for axis in [Vector2.RIGHT, Vector2.DOWN]:
+			var p = base + axis * 72 * j
+			line(p - axis.orthogonal() * 122, p + axis.orthogonal() * 122, Color("eae7cf33"), 2)
+	for b in g.world.blocks:
+		var q = b.get_center()
+		draw_rect(
+			Rect2(base + Vector2(q.x, q.z) * .6 - Vector2.ONE * 1.6, Vector2.ONE * 3.2),
+			Color("86918b")
+		)
+	var player = base + Vector2(g.pos.x, g.pos.z) * .6
+	var point = base + Vector2(g.target().x, g.target().z) * .6
+	var dir = Vector2.UP.rotated(-g.yaw)
+	draw_dashed_line(player, point, Color("f4d49b9f"), 1.3, 4.)
+	draw_colored_polygon(
+		PackedVector2Array(
+			[
+				player + dir * 11,
+				player - dir * 6 + dir.orthogonal() * 5,
+				player - dir * 6 - dir.orthogonal() * 5
+			]
+		),
+		WHITE
+	)
+	ring(point, 7, GOLD, 2.4)
+	draw_circle(point, 2, GOLD)
+	label("N", base.x, base.y - 98, 17, WHITE, 1)
+	label("OBJECTIF     %d m" % g.pos.distance_to(g.target()), base.x, base.y + 111, 17, GOLD, 1)

@@ -1,0 +1,84 @@
+# Ligne de brume • SniperReal
+
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. Cette première version jouable vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+![Vue du joueur dans les Ardennes](docs/ardennes.jpg)
+
+## Première sortie
+
+Choisissez une région puis une mission et touchez **Déployer**. Les 25 opérations sont accessibles dès le départ. La progression et les réglages sont conservés sur l’appareil.
+
+Dans *Le clocher muet*, repérez l’observateur au centre de la route. Utilisez la lunette, immobilisez votre souffle quelques instants et attendez que le réticule se stabilise. Après le tir, cherchez le losange du point de repli. La carte en pause indique votre position, les bâtiments et le prochain objectif.
+
+Les missions d’observation demandent de garder le poste dans le champ de la lunette pendant 1,3 seconde. Les sacoches se ramassent automatiquement à proximité. Les postes radio sont les boîtiers munis d’une antenne. Un retour au point de départ restaure la réserve lorsqu’elle passe sous cinq cartouches.
+
+| Front | Missions | Repère |
+| --- | --- | --- |
+| Normandie | 01–05 | Clocher et routes du bocage |
+| Provence | 06–10 | Moulins et villages du sud |
+| Vosges | 11–15 | Scieries et sapinières |
+| Ardennes | 16–20 | Postes fortifiés sous la neige |
+| Rhénanie | 21–25 | Secteurs industriels |
+
+Les cinq cartes sont séparées. Chaque secteur mesure 390 m de côté et contient cinq sites reliés par des chemins. Le joueur peut s’en écarter. Les cartes réutilisent des bâtiments et des schémas de mission.
+
+## Commandes
+
+Associez la manette Bluetooth à Android avant de lancer le jeu. La croix directionnelle sélectionne les missions et les régions. A valide ou passe une séquence. En sélection, Y coupe la musique, LB change le mode Éco et RB la sensibilité.
+
+| Action | Manette | Écran tactile | Ordinateur |
+| --- | --- | --- | --- |
+| Marcher et regarder | Sticks gauche et droit | Glisser à gauche et à droite | ZQSD ou WASD et souris |
+| Viser et tirer | Maintenir LT puis appuyer sur RT | Viser puis Tir | Clic droit puis gauche |
+| Changer de grossissement | Y | ×6 / ×10 | F |
+| Retenir son souffle | Maintenir LB | Souffle | Maj |
+| Recharger | X | R | R |
+| S’accroupir | B | Bas | C |
+| Courir | Maintenir L3 | Courir | Ctrl |
+| Pause et carte | Start | II | Échap |
+
+Le mode Éco limite la cadence à 30 images par seconde, réduit la végétation et coupe les ombres dynamiques. La spatialisation des tirs adverses et du tonnerre utilise AudioStreamPlayer3D. Le rendu multicanal dépend de la sortie audio disponible. La piste 5.1 du film est un mixage séparé.
+
+![Lunette en Normandie](docs/lunette.jpg)
+
+## Lancement et contrôle
+
+Installer Godot 4.7.2 Standard. Les textures, modèles de végétation précalculés, polices et sons nécessaires sont dans le dépôt. Le jeu fonctionne hors connexion.
+
+```sh
+godot --headless --import
+godot --headless -- test 0
+godot
+```
+
+Le test simule des boutons et gestes, vérifie les transitions d’objectifs et recherche des chemins sur une grille d’un mètre. Il place le personnage aux points de contrôle pour tester les actions. Il ne mesure ni les performances du GPU mobile ni la compatibilité des pilotes de manette.
+
+### Export Android
+
+Installer les modèles d’export Godot de même version, le SDK Android et un JDK pris en charge par Godot. Configurer les chemins du SDK, de Java et du certificat de test dans les paramètres de l’éditeur. Pour une version de développement locale, exécuter les commandes suivantes.
+
+```sh
+mkdir -p build
+godot --headless --export-debug Android build/Ligne-de-brume.apk
+adb install -r build/Ligne-de-brume.apk
+```
+
+Pour la distribution, utiliser un certificat de production distinct et garder ses secrets hors du dépôt. Le paquet fourni pour les essais utilise une clé de test. Les mises à jour directes nécessitent la même signature.
+
+### Captures reproductibles
+
+Dans une session avec affichage OpenGL, ces commandes produisent les plans du moteur. L’index commence à zéro. Le scénario de prise de vue est distinct des commandes du joueur.
+
+```sh
+mkdir -p build
+CAPTURE_DIR="$PWD/build" godot --fixed-fps 30 -- stills 15 touch
+godot --write-movie "$PWD/build/ardennes.avi" --fixed-fps 24 -- film 15 touch
+godot --write-movie "$PWD/build/fronts.avi" --fixed-fps 24 -- trailer 0
+python tools/mix.py build/fronts.wav
+```
+
+Les outils audio facultatifs nécessitent NumPy, SciPy et FFmpeg. Le thème original et les bruitages sont générés par `tools/score.py`. Le script `tools/mix.py` produit les six canaux du court métrage.
+
+## État et crédits
+
+Prototype 0.1.0. Les personnages sont schématiques, les collisions simplifiées et les patrouilles suivent des trajectoires prédéfinies. Le tir emploie une intersection instantanée. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
