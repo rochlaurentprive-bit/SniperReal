@@ -35,6 +35,7 @@ func reset(guards):
 			true
 		)
 		e.body.rotation.y = e.facing
+		e.body.reset_pose(e.rank + 3 * e.site)
 
 
 func investigate(e, point, seconds):
@@ -190,7 +191,8 @@ func notice(g, e, dt, speed):
 			e.next -= dt
 			if e.next <= 0.:
 				e.next = 3.1 + e.rank * .4
-				g.sound("shot", -9, p + EYE)
+				e.body.recoil = 1.
+				g.sound("shot", -9, e.body.to_global(e.body.muzzle))
 				g.hp -= 10 + g.zone * 1.2
 				g.pain = .52
 		return false
@@ -211,6 +213,7 @@ func step(g, dt, speed):
 	for e in g.enemies:
 		var b = e.body
 		if not e.alive:
+			b.flash.hide()
 			e.fall = minf(e.fall + dt * 2, 1.)
 			b.rotation.x = e.fall * 1.54
 			b.position.y = g.world.height(b.position.x, b.position.z) + e.fall * .15
@@ -225,9 +228,14 @@ func step(g, dt, speed):
 			)
 			if step:
 				step.pitch_scale = [.91, 1.05, .98][e.rank]
-		for j in 2:
-			var angle = .4 * sin(e.stride + j * PI) if walking else 0.
-			b.get_child(j).rotation.x = move_toward(b.get_child(j).rotation.x, angle, dt * 5.)
+		var alert = 0.
+		if e.mode == CONTACT:
+			alert = 1.
+		elif e.mode in [SEARCH, CURIOUS]:
+			alert = .52
+		var delta = e.memory - b.position
+		var elevation = clampf(atan2(delta.y, Vector2(delta.x, delta.z).length()), -.39, .39)
+		b.animate(dt, g.elapsed, e.stride, walking, alert, elevation)
 		var weight = 0.
 		if e.mode == CONTACT:
 			weight = 4.

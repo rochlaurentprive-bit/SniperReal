@@ -278,8 +278,7 @@ func setup():
 			e.body.position = e.start
 			e.body.rotation = Vector3.ZERO
 			e.fall = 0.
-			for i in 2:
-				e.body.get_child(i).rotation.x = 0.
+			e.body.reset_pose(e.rank + 3 * e.site)
 		for r in radios.values():
 			r.show()
 		for b in bags.values():
@@ -363,6 +362,9 @@ func set_route():
 
 func briefing_camera():
 	if state == "intro":
+		for e in enemies:
+			if e.site == site():
+				e.body.animate(0., phase, 0., false, 0.)
 		cinema.sample(self, phase)
 		return
 	var center = World.SITES[int(route[0][1])]

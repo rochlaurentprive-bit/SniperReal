@@ -12,6 +12,15 @@ func _init():
 	paint.roughness = .9
 
 
+func soldier(parent, officer):
+	var kind = "officer" if officer else "guard"
+	if not library.has(kind):
+		library[kind] = [[Transform3D.IDENTITY, parent.OFFICER if officer else parent.GUARD]]
+	instantiate(parent, kind)
+	parent.attach(parent.get_child(0))
+	return parent
+
+
 func build(parent, kind, construct):
 	if not library.has(kind):
 		var source = construct.call()
@@ -22,6 +31,10 @@ func build(parent, kind, construct):
 		pieces.append([Transform3D.IDENTITY, bake(source)])
 		library[kind] = pieces
 		source.free()
+	return instantiate(parent, kind)
+
+
+func instantiate(parent, kind):
 	var nodes = []
 	for piece in library[kind]:
 		var node = MeshInstance3D.new()
@@ -37,15 +50,25 @@ func detail(camera):
 	# Project depth onto the image plane. At 720p change around 43 pixels
 	# for a 1.8 m character. Two thresholds prevent oscillation near a boundary.
 	var scale_ = tan(deg_to_rad(camera.fov) * .5)
-	var forward = -camera.global_basis.z
+	var frame = camera.global_transform.affine_inverse()
+	var size = camera.get_viewport().get_visible_rect().size
+	var aspect = size.x / maxf(1., size.y)
 	for i in range(actors.size() - 1, -1, -1):
 		var actor = actors[i]
 		if not is_instance_valid(actor.root):
 			actors.remove_at(i)
 			continue
-		var delta = actor.root.global_position + Vector3.UP - camera.global_position
-		var depth = absf(delta.dot(forward)) * scale_
-		var near_view = depth < (16. if actor.near else 13.)
+		var view = frame * (actor.root.global_position + Vector3.UP)
+		var depth = maxf(0., -view.z) * scale_
+		# Retain a full figure of padding. Off-screen shadow casters keep
+		# their silhouettes without drawing every jacket button at 10x.
+		var margin = 2.3 if actor.near else 1.8
+		var near_view = (
+			depth < (16. if actor.near else 13.)
+			and view.z < margin
+			and absf(view.x) < depth * aspect + margin
+			and absf(view.y) < depth + margin
+		)
 		if near_view == actor.near:
 			continue
 		actor.near = near_view

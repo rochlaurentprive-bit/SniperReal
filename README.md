@@ -1,16 +1,26 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.9.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.10.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
 
 ![Approche du poste dans les Vosges en mode tactile](docs/vosges.jpg)
+
+## À la lunette
+
+![Le poste d’observation en Provence](docs/officier.jpg)
+
+Les quinze soldats de chaque front disposent d’un squelette à onze articulations. En patrouille, ils balayent le terrain du regard et portent le fusil en travers du buste. Une sentinelle intriguée relève son arme. Quand elle a identifié le joueur, elle épaule et cesse de tourner la tête. Le recul et l’éclair à la bouche du canon signalent le tir. Le son part de la position de l’arme. La perception reste calculée à partir du corps et de la ligne de vue.
+
+L’officier porte une casquette à visière, les gardes un casque à rebord. Les maillages de près conservent les traits du visage, les sangles, les poches et les plis des manches. Le matériau de l’uniforme suit les mouvements. Le modèle lointain simplifie les courbes et les accessoires. Le basculement tient compte du zoom et du cadrage. Les deux niveaux utilisent le même squelette et gardent la pose en cours.
+
+Les missions *Le clocher muet* et *Le chant des cigales* commencent par la recherche d’un observateur. Leur deuxième plan montre maintenant le personnage de près. Pour vérifier l’animation en partie, ouvrez la mission 09 et observez le poste au bout de la route.
 
 ## Rendu sur les cinq fronts
 
 ![Approche de la radio dans les Ardennes](docs/hiver.jpg)
 
-En 0.9.0, les gardes et les radios partagent des maillages. Le moteur choisit leur niveau de détail en fonction de la profondeur dans le cadre et du champ de vision. Le cadran de la radio et les matériaux des uniformes redeviennent détaillés à la lunette. Les jambes restent articulées à toute distance. Le moteur peut écarter les groupes d’herbes et de bâtiments situés hors du champ de la caméra et des ombres.
+Le moteur regroupe les grandes séries d’objets par cellules. Les herbes et bâtiments hors champ peuvent ainsi être écartés du rendu. Les [relevés 0.9.0](docs/rendu-0.9.0.csv) montrent l’effet de cette première optimisation.
 
-Dans les cinq vues de départ, le total des appels de dessin passe de 3 356 à 1 534. La réduction varie selon le décor et l’orientation de la caméra. Par exemple, en Provence, le joueur commence en regardant un parachute dans le ciel. Les [20 relevés](docs/rendu-0.9.0.csv) proviennent des ressources compilées des APK 0.8.0 et 0.9.0, chargées dans Godot sur ordinateur. La cadence, la latence et la consommation sur téléphone restent à mesurer.
+Les [20 relevés de la 0.10.0](docs/rendu-0.10.0.csv) comparent les ressources des deux derniers APK, chargées dans Godot sur ordinateur. Les appels de dessin diminuent de 11,4 % sur l’ensemble des vues. La quantité de géométrie augmente de 9,0 % au total et de 30,2 % en vue ×10. Le coût sur GPU mobile reste à mesurer.
 
 ## Régler le jeu sur son téléphone
 
@@ -110,7 +120,7 @@ Le thème « Veille » et deux pistes originales de 48 secondes tournent en sync
 | Ardennes | Groupe électrogène et rafales de vent |
 | Rhénanie | Presse et vapeur |
 
-Les bruits de pas des gardes suivent leurs déplacements à moins de 38 m. Les tirs adverses proviennent désormais de la hauteur de leur arme. Un obstacle solide atténue les pas, les tirs adverses, le tonnerre et les ambiances locales. La direction et la distance sont calculées à partir de la caméra. Le son réel sur Android dépend du pilote et des haut-parleurs ou du casque utilisés.
+Les bruits de pas des gardes suivent leurs déplacements à moins de 38 m. Les tirs adverses sont spatialisés à la bouche du canon. Un obstacle solide atténue les pas, les tirs adverses, le tonnerre et les ambiances locales. La direction et la distance sont calculées à partir de la caméra. Le son réel sur Android dépend du pilote et des haut-parleurs ou du casque utilisés.
 
 ![Lunette en Normandie](docs/lunette.jpg)
 
@@ -157,24 +167,51 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.9.0.apk --previous build/0.8.0.apk
+python3 tools/check_apk.py build/0.10.0.apk --previous build/0.9.0.apk
 godot --headless --script tools/check_detail.gd -- exercise 0 touch
 ```
 
 Pour reproduire les mesures, utiliser les deux APK locaux de confiance, Godot 4.7.2 avec un affichage OpenGL, Python 3, zip, unzip et FFmpeg. La boucle charge les ressources de chaque APK dans le même moteur de bureau à résolution identique. Elle ne lance pas l’activité Android.
 
 ```sh
-for version in 0.8.0 0.9.0; do
+for version in 0.9.0 0.10.0; do
     out="$PWD/build/$version"
     mkdir -p "$out"
     unzip -qo "$out.apk" 'assets/*' -d "$out"
     (cd "$out/assets" && zip -q -0 -r "$out/pack.zip" .)
     CAPTURE_DIR="$out" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/profile_fronts.gd" -- exercise 0 touch
+    mkdir -p "$out/portraits"
+    CAPTURE_DIR="$out/portraits" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/portraits.gd" -- exercise 5 touch
 done
-python3 tools/compare_fronts.py build/0.8.0 build/0.9.0 build/Comparatif.html
+python3 tools/compare_fronts.py build/0.9.0 build/0.10.0 build/Comparatif.html --portraits build/0.9.0/portraits build/0.10.0/portraits
 ```
 
-Le rapport hors ligne réunit 40 images. Choisissez une carte et un cadrage, puis déplacez le curseur. Les compteurs sont relevés après trois images au même point de vue. Dans `profile.json`, chaque ligne contient le cadrage, les appels de dessin, les primitives, les objets rendus et les nœuds présents dans la scène.
+Le rapport hors ligne réunit 40 images mesurées et 12 portraits. Le premier menu permet de basculer entre les portraits en Provence et les mesures des cinq fronts. Choisissez une carte et un cadrage, puis déplacez le curseur. Les compteurs sont relevés après trois images au même point de vue. Dans `profile.json`, chaque ligne contient le cadrage, les appels de dessin, les primitives, les objets rendus et les nœuds présents dans la scène.
+
+### Refaire les maillages des gardes
+
+Les quatre ressources de la patrouille sont déjà incluses dans `art/`. Pour les régénérer après modification des formes, installer NumPy et lancer ces commandes depuis le dépôt. Le générateur calcule les courbes et les couleurs des pièces en millimètres, puis le convertisseur écrit les sommets en mètres et leurs liens avec les articulations de `sentry.gd`. Les fichiers intermédiaires restent dans `build/`.
+
+```sh
+python3 tools/infantry.py
+godot --headless --script tools/pack_infantry.gd
+godot --headless --import
+godot --headless --script tools/check_detail.gd -- exercise 0 touch
+```
+
+### Filmer la patrouille en Provence
+
+Le premier essai reproduit 167 événements tactiles sur 14,5 secondes. Le pilote de test calcule ses glissements à partir de la position de l’objectif. Le second démarre le joueur à environ 15 m de l’officier pour observer les états Soupçon et Repéré, puis la riposte. Ce point de départ appartient uniquement à l’essai. L’IA normale décide du tir. Les deux scripts sont exclus du paquet Android.
+
+```sh
+mkdir -p build
+CAPTURE_DIR="$PWD/build" godot --write-movie "$PWD/build/cigales.avi" --fixed-fps 24 --script tools/touch_run.gd -- exercise 8 touch trace
+python3 tools/film_surround.py build/sound.jsonl build/cigales.wav
+ffmpeg -i build/cigales.avi -t 14.5 -vf 'fade=out:st=14.12:d=0.38' -af 'volume=-2dB,afade=t=out:st=14.12:d=0.38' -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart build/Cigales.mp4
+ffmpeg -i build/Cigales.mp4 -i build/cigales.wav -map 0:v -map 1:a -t 14.5 -c:v copy -af volume=-2dB -c:a aac -b:a 448k -movflags +faststart build/Cigales-5.1.mp4
+godot --write-movie "$PWD/build/contact.avi" --fixed-fps 24 --script tools/contact.gd -- exercise 8
+ffmpeg -i build/contact.avi -t 5.5 -vf 'fade=out:st=5.2:d=0.3' -af 'volume=-2dB,afade=t=out:st=5.2:d=0.3' -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart build/Contact.mp4
+```
 
 ### Essais tactiles dans les Ardennes et les Vosges
 
@@ -233,4 +270,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.9.0. Les personnages sont schématiques, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.10.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

@@ -17,16 +17,28 @@ def read(directory):
     for name, counts in result.items():
         if len(counts) != 4 or not all(type(x) is int and x > 0 for x in counts):
             raise ValueError(name)
-        path = directory / (name + ".png")
-        with path.open("rb") as image:
-            if image.read(24)[16:24] != bytes.fromhex("00000500000002d0"):
-                raise ValueError("Format attendu de 1280 × 720")
-        compressed = subprocess.check_output([
-            "ffmpeg", "-v", "error", "-i", path, "-frames:v", "1",
-            "-c:v", "mjpeg", "-q:v", "2", "-f", "image2pipe", "-"
-        ])
-        counts.append("data:image/jpeg;base64," + base64.b64encode(compressed).decode())
+        counts.append(encode(directory / (name + ".png")))
     return result
+
+
+def encode(path):
+    with path.open("rb") as image:
+        if image.read(24)[16:24] != bytes.fromhex("00000500000002d0"):
+            raise ValueError("Format attendu de 1280 × 720")
+    compressed = subprocess.check_output([
+        "ffmpeg", "-v", "error", "-i", path, "-frames:v", "1",
+        "-c:v", "mjpeg", "-q:v", "2", "-f", "image2pipe", "-"
+    ])
+    return "data:image/jpeg;base64," + base64.b64encode(compressed).decode()
+
+
+def portraits(folders):
+    if not folders:
+        return []
+    return [[encode(directory / f"{actor}-{pose}.png") for directory in folders]
+            for actor in range(2) for pose in range(3)]
+
+
 
 
 HTML = """<!doctype html><html lang="fr"><meta charset="utf-8">
@@ -49,13 +61,21 @@ strong{font-size:clamp(20px,3vw,32px);display:block}p{color:#b5c3c2}#total{color
 @media(max-width:620px){.cards{grid-template-columns:1fr}article{display:grid;grid-template-columns:1fr auto}article span{grid-column:1/3}strong{font-size:18px}}
 </style>
 <header><h1>Ligne de brume</h1><b>RAPPORT DE RENDU • ANDROID</b></header>
-<nav><select id="region" aria-label="Front"><option>Normandie</option><option>Provence</option>
+<nav><select id="portrait" aria-label="Scène">
+<option value="">Mesures des cinq fronts</option>
+<option value="0">Officier • Portrait</option>
+<option value="1">Officier • Marche</option>
+<option value="2">Officier • Alerte</option>
+<option value="3">Garde • Portrait</option>
+<option value="4">Garde • Marche</option>
+<option value="5">Garde • Alerte</option></select>
+<select id="region" aria-label="Front"><option>Normandie</option><option>Provence</option>
 <option>Vosges</option><option>Ardennes</option><option>Rhénanie</option></select>
 <select id="mode" aria-label="Cadrage"><option value="play">Vue libre</option><option value="zoom">Lunette ×10</option>
 <option value="eco">Mode Éco</option><option value="intro">Cinématique</option></select></nav>
-<figure style="--cut:50%"><img id="new" alt="Version 0.9.0"><img id="old" alt="Version 0.8.0"><i></i></figure>
+<figure style="--cut:50%"><img id="new" alt="Version 0.10.0"><img id="old" alt="Version 0.9.0"><i></i></figure>
 <input type="range" value="50" aria-label="Part visible de la version précédente">
-<div class="legend"><span>← 0.8.0</span><span>Déplacez le curseur</span><span>0.9.0 →</span></div>
+<div class="legend"><span>← 0.9.0</span><span>Déplacez le curseur</span><span>0.10.0 →</span></div>
 <div class="cards"></div><p id="total"></p>
 <p>Les compteurs de Godot incluent le décor, les ombres, l’arme et l’interface visibles dans le cadre.
 Les nœuds décrivent la scène chargée. Les mesures comparent les ressources de deux APK rendues sur ordinateur
@@ -63,10 +83,21 @@ avec Godot 4.7.2 et Mesa llvmpipe en 1 280 × 720. Les images sont compressées 
 <p>Ces valeurs ne mesurent ni la cadence d’un téléphone ni la consommation de sa batterie.</p>
 <script>
 const runs=DATA;
+const gallery=PORTRAITS;
 const el = q=>document.querySelector(q);
 const fmt = n=>n.toLocaleString("fr-FR");
 const diff = (a,b)=>((b/a-1)*100).toLocaleString("fr-FR",{maximumFractionDigits:1,signDisplay:"exceptZero"})+" %";
 function update(){
+ const portrait=el("#portrait").value;
+ const close=gallery.length>0 && !!portrait;
+ el("#mode").hidden=el("#region").hidden=close;
+ if(close){
+   const [a,b]=gallery[Number(portrait)];
+   el("#old").src=a; el("#new").src=b;
+   el(".cards").innerHTML="";
+   el("#total").textContent="Provence • Même caméra et même éclairage. Les poses sont fixées pour comparer les modèles au repos, en marche et en alerte.";
+   return;
+ }
  const key=el("#region").selectedIndex+"-"+el("#mode").value;
  const [a,b]=runs.map(x=>x[key]);
  el("#old").src=a[4]; el("#new").src=b[4];
@@ -77,7 +108,9 @@ function update(){
  el("#total").textContent=`Sur les cinq fronts dans ce mode, le total passe de ${fmt(x)} à ${fmt(y)} appels de dessin (${diff(x,y)}).`;
 }
 el("input").oninput=e=>el("figure").style.setProperty("--cut",e.target.value+"%");
-el("#region").onchange=el("#mode").onchange=update;
+el("#portrait").hidden=!gallery.length;
+el("#portrait").value=gallery.length?"3":"";
+el("#portrait").onchange=el("#region").onchange=el("#mode").onchange=update;
 update();
 </script></html>"""
 
@@ -86,6 +119,9 @@ if __name__ == "__main__":
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
     parser.add_argument("report", type=Path)
+    parser.add_argument("--portraits", nargs=2, type=Path, metavar=("OLD", "NEW"))
     args = parser.parse_args()
     runs = [read(args.before), read(args.after)]
-    args.report.write_text(HTML.replace("DATA", json.dumps(runs)), encoding="utf-8")
+    page = HTML.replace("PORTRAITS", json.dumps(portraits(args.portraits)))
+    args.report.write_text(page.replace("const runs=DATA;", "const runs=" + json.dumps(runs) + ";"),
+                           encoding="utf-8")

@@ -124,6 +124,12 @@ func reveal(g, center, u):
 	var aim = subject(g)
 	var eye = aim + Vector3(-1.6 + u * 3., 2.25 - u * 1.24, 9. - 1.8 * u)
 	match g.goal():
+		"S":
+			# Keep the face and the stock in the letterboxed opening shot.
+			g.cam.position = aim + Vector3(-.83 + u * 1.56, .22 - u * .13, 3.45 - .45 * u)
+			g.cam.look_at(aim + Vector3(.20 - .14 * u, .078, 0.))
+			g.cam.fov = 25. - 2.5 * u
+			return
 		"D":
 			eye = aim + Vector3(2.7 - u * 1.7, 1.2 - u * .55, 3.)
 		"R", "H":

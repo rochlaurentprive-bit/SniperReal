@@ -89,12 +89,16 @@ def run(apk, previous):
         require(len(files) == len(z.infolist()) and z.testzip() is None, "intégrité ZIP")
         require({"assets/project.binary", "assets/main.tscn.remap", "classes.dex",
                  "assets/sound/guet.ogg.import", "assets/sound/urgence.ogg.import",
-                 "assets/terrain.gdshader"} <= files, "ressources principales")
+                 "assets/terrain.gdshader", "assets/uniform.gdshader"} <= files, "ressources principales")
         for script in ["main", "campaign", "assemblies", "models", "scenery", "world",
-                       "controls", "patrol", "cinema", "soundscape", "armory"]:
+                       "controls", "patrol", "cinema", "soundscape", "armory", "sentry"]:
             require(f"assets/{script}.gdc" in files, script)
+        for actor in ["guard", "officer"]:
+            for level in ["near", "far"]:
+                require(f"assets/art/{actor}_{level}.res" in files, "maillage de patrouille")
+        print("Quatre maillages de patrouille et matériaux présents")
         for item in files:
-            require(not item.startswith("assets/tools/") and
+            require(not item.startswith(("assets/tools/", "assets/build/")) and
                     not item.lower().endswith((".keystore", ".jks", ".pem", ".p12", ".idsig", ".gd")),
                     "fichier inattendu dans le paquet")
         so = sorted(item for item in files if item.endswith(".so"))

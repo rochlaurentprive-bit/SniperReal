@@ -1,5 +1,35 @@
 # Journal de production
 
+## 0.10.0 • 21 décembre 2026
+
+### Patrouilles et observation
+
+Les gardes portent maintenant un casque à rebord et les officiers une casquette à visière. Visages, foulards, vestes, bottes, ceinturons et équipements sont construits par le générateur du projet. Chaque personnage possède onze articulations. Les avant-bras suivent les deux prises du fusil pendant la marche, la mise en joue et le recul. Le personnage tourne la tête en veille, relève l’arme au soupçon et épaule au contact. Le son des tirs part de l’arme et un bref éclair apparaît au canon.
+
+Les missions 01 et 09 passent par un gros plan de l’observateur. Les deux niveaux de détail emploient le même squelette. L’officier passe de 9 688 à 1 200 triangles à distance et le garde de 9 780 à 1 140. Le premier essai a montré une différence de largeur au niveau de la ceinture. La gourde et l’étui conservent maintenant leur volume sur les modèles éloignés. Les personnages hors champ conservent une silhouette simplifiée pour les ombres.
+
+### Mesures sur les ressources compilées
+
+Les [20 cadrages](docs/rendu-0.10.0.csv) reprennent les mêmes points de vue sur les cinq cartes, sous Godot 4.7.2 avec Mesa llvmpipe à 1 280 × 720. Les sommes comparent les versions 0.9.0 et 0.10.0. Les modèles articulés réduisent le nombre d’appels de dessin et augmentent la géométrie visible, surtout à la lunette.
+
+| Cadrage | Appels avant | Appels après | Primitives avant | Primitives après |
+| --- | ---: | ---: | ---: | ---: |
+| Vue libre | 1 534 | 1 420 | 1 094 851 | 1 107 239 |
+| Éco | 1 122 | 1 050 | 617 253 | 625 077 |
+| Lunette ×10 | 1 497 | 1 187 | 668 518 | 870 638 |
+| Cinématique | 954 | 868 | 850 802 | 918 706 |
+| Ensemble | 5 107 | 4 525 | 3 231 424 | 3 521 660 |
+
+### Vérifications et limites
+
+- Les 390 contrôles des maillages et articulations ont réussi sur les sources et les ressources de l’APK. Ils vérifient notamment les mains au contact de la crosse, la foulée, le recul et le retour en position à 24, 30 et 60 Hz simulés.
+- Les simulations de campagne ont validé les objectifs des 25 missions, les 120 recherches d’itinéraire, 96 cas de recharge et 52 contrôles des commandes. Les essais de caméra couvrent 12 025 poses et 75 passages directs. Les patrouilles ont parcouru 50 circuits de test.
+- La lecture des réglages après relance, la sauvegarde de campagne, la reprise du largage, 15 passages de la cinématique au jeu et la spatialisation stéréo ont été vérifiés à partir des ressources compilées.
+- APK de test ARM64, code 10, API minimale 24, cible 36, même certificat que la 0.9.0. Contrôle des signatures v2 et v3, de l’alignement ZIP et des six segments ELF pour les pages de 16 Kio. Le manifeste ne demande aucune permission.
+- *Le chant des cigales* fait jouer la mission 09 par 167 événements tactiles simulés. Le pilote de test utilise la position de la cible. *Contact* place le joueur à 15 m du poste avant de laisser l’IA réagir. Le joueur ne tire pas dans ce deuxième essai. La stéréo provient du moteur. Le mixage 5.1 du premier film est calculé après la capture.
+
+Les deux silhouettes de base se répètent. Les visages restent stylisés, sans animation faciale. Les pieds suivent un cycle de marche sans adaptation individuelle à la pente. Aucun téléphone ni contrôleur physique n’était disponible. Les compteurs de rendu ne mesurent ni la cadence ni la chauffe sur Android. Les prochaines améliorations visuelles pourront porter sur les décors proches et les réactions de l’environnement aux impacts.
+
 ## 0.9.0 • 21 décembre 2026
 
 ### Optimisation des cinq cartes
