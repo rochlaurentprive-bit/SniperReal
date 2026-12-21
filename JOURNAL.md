@@ -1,5 +1,49 @@
 # Journal de production
 
+## 0.16.0 • 21 décembre 2026
+
+### Acier et noyer
+
+En Normandie, un tir sur le camion du clocher laisse une volute devant le canon. La main droite rejoint le levier. Quand la culasse recule, la douille s’échappe en tournant et on aperçoit la prochaine cartouche si le magasin en contient encore. En tournant la caméra pendant le geste, la fumée et la douille restent dans le monde. Au rechargement, le pouce et l’index accompagnent chaque cartouche. La cadence de tir, le décompte des munitions et les règles de mission restent inchangés.
+
+![Mission 01, après un impact dans le verre](docs/douille.jpg)
+
+Le verre de la lunette reprend le ciel du front. L’angle du regard déplace la pupille et les reflets sur la lentille. Une même texture procédurale de 512 × 512 conserve les fibres de noyer, les traces d’usinage, le grain du cuir et le marquage de l’optique. Le générateur prépare sept maillages à une surface par niveau de détail avant l’export. Le gant droit contient cinq groupes de sommets pour les doigts. Les poids intégrés au maillage commandent la flexion sans reconstruire les surfaces à chaque image.
+
+![Gros plan dirigé en Provence](docs/optique.jpg)
+
+### Budget de rendu
+
+La première variante a augmenté de 12 % le nombre de primitives en mode Éco. La variante retenue simplifie les courbes et retire les coutures en relief dans ce mode. Elle totalise 10 716 triangles sur les sept pièces, contre 36 944 en qualité normale. Certaines pièces, comme la douille, ne sont visibles qu’une partie du temps.
+
+Sommes des [compteurs du moteur](docs/rendu-0.16.0.csv) sur les cinq cartes, à cadrages identiques dans les deux versions.
+
+| Cadrage | Appels 0.15.0 | Appels 0.16.0 | Primitives 0.15.0 | Primitives 0.16.0 |
+| --- | ---: | ---: | ---: | ---: |
+| Vue libre | 1 446 | 1 386 | 1 056 311 | 1 129 059 |
+| Éco | 1 090 | 1 030 | 608 473 | 569 055 |
+| Lunette ×10 | 1 201 | 1 201 | 893 422 | 893 422 |
+| Introduction | 888 | 888 | 901 490 | 901 490 |
+
+Au total, 2,6 % d’appels en moins et 1,0 % de primitives en plus. Ces compteurs portent sur les scènes entières sous Godot 4.7.2 et Mesa llvmpipe en 1 280 × 720. Ils ne permettent pas de prédire les performances d’un téléphone.
+
+### Vérifications
+
+- Les 25 simulations de mission aboutissent sur les sources et les ressources de l’APK. Les tests couvrent aussi 120 trajets, 96 scénarios de recharge et 52 contrôles des commandes.
+- Les 15 357 vérifications de l’arme passent dans les deux cas. Elles couvrent cinq cadences de simulation de 10 à 90 Hz, des recharges de une à cinq cartouches et le changement de qualité en cours de geste. Sur 5 905 échantillons, l’écart maximal entre les points d’attache du gant et de la cartouche reste sous 0,001 mm. Sur 450 positions de douille, la rotation de la caméra à temps constant ne provoque aucun déplacement mesurable.
+- Les tests contrôlent aussi les 144 maisons, les 43 camions et les extinctions de fenêtres en changeant de qualité. Les parcours de patrouille et les 12 025 échantillons des caméras d’introduction passent.
+- L’APK ARM64 code 16 utilise le même certificat de test que la 0.15.0. Contrôles v2, v3, ZIP et segments ELF de 16 Kio réussis. Aucune permission Android demandée.
+
+Les simulations des commandes ont couvert 36 dispositions tactiles, 5 670 positions de repères et 15 passages des cinématiques au jeu. Le comparatif hors ligne présente 30 paires de poses et 20 paires de vues des cartes. La navigation et la séparation des images ont été vérifiées par script.
+
+### Deux films de dix secondes
+
+« Clocher » part du point d’apparition de la mission 01 en exercice. Le pilote envoie 236 événements tactiles. Deux tirs atteignent le verre du camion, puis le joueur recharge, vise à la lunette et avance de 1,43 m. « Acier et noyer » présente cinq plans dirigés sur les cartes du jeu. Les deux prises utilisent les 237 fichiers de jeu de l’APK dans Godot sur ordinateur. Chaque film conserve 240 images à 24 images par seconde, en 1 280 × 720.
+
+Le premier montage a révélé une avance de la détonation stéréo. Le montage mesure désormais l’attaque des tirs associés à un impact et décale la stéréo si les mesures concordent. Les corrections appliquées sont de 32 ms et 31 ms. Après décodage des MP4, les 43 vues de contrôle correspondent aux images du moteur et l’écart maximal mesuré sur les trois tirs est de 4 ms. Le son du jeu est stéréo spatialisé. Le 5.1 des films est mixé hors ligne.
+
+La lunette ne reflète pas les objets proches. Les doigts suivent des courbes programmées et les vérifications des points d’attache ne garantissent pas l’absence de tout chevauchement visuel. La douille ne rebondit pas sur le terrain. La prise en main, les performances et le son restent à contrôler sur téléphone avec une manette physique.
+
 ## 0.15.0 • 21 décembre 2026
 
 ### Une lumière à l’étage

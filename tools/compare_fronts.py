@@ -46,6 +46,17 @@ def details(folders, prefix):
              for shot in range(3)] for zone in range(5)]
 
 
+def bolt(folders):
+    if not folders:
+        return []
+    names = [sorted(p.name for p in folder.glob("bolt-[0-9][0-9][0-9].png"))
+             for folder in folders]
+    if names[0] != names[1] or len(names[0]) != 30:
+        raise ValueError("Les 30 poses de chaque fusil doivent correspondre.")
+    return [[int(name[5:8]), *(encode(folder / name) for folder in folders)]
+            for name in names[0]]
+
+
 def steps(folders):
     if not folders:
         return []
@@ -80,6 +91,7 @@ strong{font-size:clamp(20px,3vw,32px);display:block}p{color:#b5c3c2}#total{color
 <header><h1>Ligne de brume</h1><b>RAPPORT DE RENDU • ANDROID</b></header>
 <nav><select id="portrait" aria-label="Scène">
 <option value="">Mesures des cinq fronts</option>
+<option id="bolt" value="bolt">Fusil • Normandie</option>
 <option id="street" value="street">Villages • Cinq fronts</option>
 <option id="truck" value="truck">Camions • Cinq fronts</option>
 <option id="walk" value="walk">Patrouille • Ardennes</option>
@@ -114,12 +126,14 @@ const gallery=PORTRAITS;
 const trucks=CONVOY;
 const streets=VILLAGE;
 const frames=STEPS;
+const sequence=BOLT;
 const el = q=>document.querySelector(q);
 const fmt = n=>n.toLocaleString("fr-FR");
 const diff = (a,b)=>((b/a-1)*100).toLocaleString("fr-FR",{maximumFractionDigits:1,signDisplay:"exceptZero"})+" %";
 function update(){
  const portrait=el("#portrait").value;
- const walking=portrait==="walk";
+ const rifle=portrait==="bolt";
+ const walking=portrait==="walk" || rifle;
  const close=!!portrait;
  el("#motion").hidden=!walking;
  const village=portrait==="street";
@@ -146,12 +160,20 @@ function update(){
    return;
  }
  if(walking){
-   const i=Number(el("#time").value);
-   const [n,a,b]=frames[i];
+   const source=rifle?sequence:frames;
+   el("#time").max=source.length-1;
+   const i=Math.min(source.length-1,Number(el("#time").value));
+   const [n,a,b]=source[i];
    el("#old").src=a; el("#new").src=b;
-   el("#counter").textContent=(i+1)+" / "+frames.length;
+   el("#counter").textContent=(i+1)+" / "+source.length;
    el("#prev").disabled=!i;
-   el("#next").disabled=i===frames.length-1;
+   el("#next").disabled=i===source.length-1;
+   if(rifle){
+     const step=n<32?"Garde":n<36?"Recul et fumée":n<45?"Prise du levier":n<54?"Éjection":n<68?"Fermeture":n<96?"Second tir":n<126?"Première cartouche":n<145?"Deuxième cartouche":n<162?"Verrouillage":n<192?"Visée":"Déplacement";
+     el(".cards").innerHTML="";
+     el("#total").textContent=step+" • "+(n/24).toFixed(2).replace(".",",")+" s • Le premier curseur compare les deux versions. Le second parcourt les gestes de la mission 01.";
+     return;
+   }
    const phase=n<72?"Marche":n<84?"Flexion des genoux":n<95?"Chute et lâcher du fusil":"Position au sol";
    el(".cards").innerHTML="";
    el("#total").textContent=phase+" • "+(n/24).toFixed(2).replace(".",",")+" s • Déplacez le premier curseur pour comparer les versions et le second pour suivre le mouvement. La caméra suit le même trajet d’essai dans les Ardennes.";
@@ -177,14 +199,17 @@ el("input").oninput=e=>el("figure").style.setProperty("--cut",e.target.value+"%"
 el("#prev").onclick=()=>{el("#time").stepDown();update()};
 el("#next").onclick=()=>{el("#time").stepUp();update()};
 el("#time").oninput=update;
+el("#bolt").hidden=!sequence.length;
 el("#walk").hidden=!frames.length;
 el("#poses").hidden=!gallery.length;
 el("#street").hidden=!streets.length;
 el("#truck").hidden=!trucks.length;
-el("#portrait").hidden=!gallery.length && !frames.length && !trucks.length && !streets.length;
+el("#portrait").hidden=!gallery.length && !frames.length && !trucks.length && !streets.length && !sequence.length;
 el("#angle").onchange=update;
-el("#portrait").value=streets.length?"street":trucks.length?"truck":(gallery.length?"3":"");
-el("#portrait").onchange=el("#region").onchange=el("#mode").onchange=update;
+el("#portrait").value=sequence.length?"bolt":streets.length?"street":trucks.length?"truck":(gallery.length?"3":"");
+el("#portrait").onchange=()=>{el("#time").value=0;update()};
+el("#region").onchange=el("#mode").onchange=update;
+if(sequence.length)el("#time").value=0;
 update();
 </script></html>"""
 
@@ -196,6 +221,7 @@ if __name__ == "__main__":
     parser.add_argument("--portraits", nargs=2, type=Path, metavar=("OLD", "NEW"))
     parser.add_argument("--villages", nargs=2, type=Path, metavar=("OLD", "NEW"))
     parser.add_argument("--convoy", nargs=2, type=Path, metavar=("OLD", "NEW"))
+    parser.add_argument("--bolt", nargs=2, type=Path, metavar=("OLD", "NEW"))
     parser.add_argument("--steps", nargs=2, type=Path, metavar=("OLD", "NEW"))
     parser.add_argument("--versions", nargs=2, default=["0.9.0", "0.10.0"], metavar=("OLD", "NEW"))
     args = parser.parse_args()
@@ -204,6 +230,7 @@ if __name__ == "__main__":
     page = page.replace("const trucks=CONVOY;", "const trucks=" + json.dumps(details(args.convoy, "truck")) + ";")
     page = page.replace("const streets=VILLAGE;", "const streets=" + json.dumps(details(args.villages, "street")) + ";")
     page = page.replace("const frames=STEPS;", "const frames=" + json.dumps(steps(args.steps)) + ";")
+    page = page.replace("const sequence=BOLT;", "const sequence=" + json.dumps(bolt(args.bolt)) + ";")
     for key, value in zip(("BEFORE_VERSION", "AFTER_VERSION"), args.versions):
         if not all(part.isdecimal() for part in value.split(".")):
             parser.error("Numéro de version invalide")

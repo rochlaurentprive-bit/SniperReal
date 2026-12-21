@@ -109,6 +109,13 @@ def run(apk, previous):
             resources = re.findall(rb'path(?:\.\w+)?="res://([^"]+)"', z.read(path))
             require(any("assets/" + x.decode() in files for x in resources), name)
         print("Façade, cadran, textures d’effets et son du poste radio présents")
+        require({"assets/rifle.gdc", "assets/lens.gdshader", "assets/smoke.gdshader"} <= files,
+                "animation du fusil")
+        for part in ("barrel", "support", "action", "grip", "cuff", "round", "spent", "patina"):
+            require(f"assets/art/weapon/{part}.res" in files, part)
+            if part != "patina":
+                require(f"assets/art/weapon/eco_{part}.res" in files, part + " Éco")
+        print("Sept maillages du fusil en deux résolutions, grain, optique et fumée présents")
         require({"assets/architecture.gdc", "assets/joinery.gdc", "assets/joinery.gdshader"} <= files, "façades et intérieurs")
         print("Maillages procéduraux et matériau des fenêtres présents")
         require({"assets/coachwork.gdshader", "assets/art/lorry_near.res",

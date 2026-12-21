@@ -263,6 +263,8 @@ func quality():
 	world.sun.shadow_enabled = not economy
 	world.fleet.economy = economy
 	world.architecture.economy = economy
+	if is_instance_valid(gun):
+		gun.quality(economy)
 	for lamp in get_tree().get_nodes_in_group("scenery_lights"):
 		lamp.visible = not economy
 	world.surface.set_shader_parameter("economy", economy)
@@ -315,6 +317,7 @@ func setup():
 	flakes = world.snow(cam) if zone == 3 else null
 	model = Models.new(world)
 	gun = Rifle.new(model)
+	gun.quality(economy)
 	cam.add_child(gun)
 	gun.visible = false
 	enemies.clear()
@@ -623,6 +626,7 @@ func present_weapon(dt, speed):
 	gun.visible = ads < .74
 	gun.follow(dt, turn_delta, speed)
 	turn_delta = Vector2.ZERO
+	gun.ammo = mag
 	gun.pose(clock, kick, blend, cool, reload_total - reload_time, reload_time, reload_total)
 	var lift = 1. - smoothstep(0., .38, elapsed)
 	gun.position.y -= .31 * lift

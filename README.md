@@ -1,6 +1,18 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.15.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.16.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Le geste du tireur
+
+![En Normandie, vue depuis la route du clocher](docs/fusil.jpg)
+
+En mission 01, accroupissez-vous au départ et tirez sans viser à la lunette. À l’ouverture de la culasse, le gant droit quitte la poignée, les doigts se referment sur le levier et la cartouche suivante apparaît dans le boîtier. En tournant la tête, vous pouvez suivre la douille qui pivote et retombe. La fumée reste au point de départ du tir. Après deux tirs, rechargez pour voir le pouce et l’index accompagner chaque cartouche.
+
+![La douille quitte le boîtier pendant le réarmement](docs/douille.jpg)
+
+Sur le tube de la lunette, la gravure reste solidaire du métal tandis que le reflet du ciel change quand on se déplace d’un front à l’autre. Le verre utilise le panorama de la carte et l’orientation du fusil. Les objets proches ne figurent pas dans ce reflet. Les deux niveaux de détail permettent de changer de qualité en cours de geste. Les [mesures sur les cinq fronts](docs/rendu-0.16.0.csv) donnent le coût du rendu en vue libre, à la lunette, en mode Éco et en cinématique.
+
+Par rapport à la 0.15.0, le rendu du fusil en vue libre économise douze appels de dessin par vue sur les cinq cartes. En qualité normale, le nombre de primitives de la scène augmente de 6,9 % au total. En mode Éco, il baisse de 6,5 %. Ces mesures sur ordinateur ne donnent pas la cadence réelle sur Android.
 
 ## Une fenêtre dans les Ardennes
 
@@ -229,7 +241,8 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.15.0.apk --previous build/0.14.0.apk
+python3 tools/check_apk.py build/0.16.0.apk --previous build/0.15.0.apk
+godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
 godot --headless --script tools/check_convoy.gd -- exercise 0 touch
 godot --headless --script tools/check_detail.gd -- exercise 0 touch
@@ -240,23 +253,45 @@ godot --headless --script tools/check_routes.gd -- check 0
 Pour reproduire les mesures, utiliser les deux APK locaux de confiance, Godot 4.7.2 avec un affichage OpenGL, Python 3, zip, unzip et FFmpeg. La boucle charge les ressources de chaque APK dans le même moteur de bureau à résolution identique. Elle ne lance pas l’activité Android.
 
 ```sh
-for version in 0.14.0 0.15.0; do
+for version in 0.15.0 0.16.0; do
     out="$PWD/build/$version"
     mkdir -p "$out"
     unzip -qo "$out.apk" 'assets/*' -d "$out"
     (cd "$out/assets" && zip -q -0 -r "$out/pack.zip" .)
     CAPTURE_DIR="$out" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/profile_fronts.gd" -- exercise 0 touch
     CAPTURE_DIR="$out" godot --headless --main-pack "$out/pack.zip" --script "$PWD/tools/layout_audit.gd" -- exercise 0 touch
-    mkdir -p "$out/villages" "$out/marche"
-    CAPTURE_DIR="$out/villages" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/streets.gd" -- exercise 0 touch
-    CAPTURE_DIR="$out/marche" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/stride_view.gd" -- exercise 15 touch proof
-    godot --headless --main-pack "$out/pack.zip" --script "$PWD/tools/check_gait.gd" -- exercise 0 touch
+    mkdir -p "$out/fusil"
+    CAPTURE_DIR="$out/fusil" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/bolt_take.gd" -- exercise 0 touch proof
 done
-cmp build/0.14.0/layout.bin build/0.15.0/layout.bin
-python3 tools/compare_fronts.py build/0.14.0 build/0.15.0 build/Comparatif.html --versions 0.14.0 0.15.0 --villages build/0.14.0/villages build/0.15.0/villages
+cmp build/0.15.0/layout.bin build/0.16.0/layout.bin
+python3 tools/compare_fronts.py build/0.15.0 build/0.16.0 build/Comparatif.html --versions 0.15.0 0.16.0 --bolt build/0.15.0/fusil build/0.16.0/fusil
 ```
 
-Le rapport hors ligne réunit les 40 vues mesurées et 15 paires de vues des villages. Dans « Villages • Cinq fronts », choisissez le front et le cadrage puis déplacez le curseur. Pour ajouter aussi la marche et la chute, passer l’option `--steps build/0.14.0/marche build/0.15.0/marche` à la commande du rapport. Les compteurs sont relevés après trois images au même point de vue. Dans `profile.json`, chaque ligne contient le cadrage, les appels de dessin, les primitives, les objets rendus et les nœuds présents dans la scène.
+Le rapport hors ligne réunit 30 paires d’images du même geste et 20 paires de vues des cinq cartes. Choisir le moment de la séquence puis faire glisser la séparation sur le gant ou la lunette. Les compteurs sont relevés après trois images au même point de vue. Dans `profile.json`, chaque ligne contient le cadrage, les appels de dessin, les primitives, les objets rendus et les nœuds présents dans la scène.
+
+### Reproduire les prises de la 0.16.0
+
+« Clocher » part du point de départ de la mission 01 en exercice. Après le déploiement, le pilote simule les touches et les glissements d’un joueur. « Acier et noyer » met en scène l’arme sur les cinq cartes avec des caméras et des gestes dirigés pour le film. Ces deux prises utilisent les ressources du paquet préparé ci-dessus. Installer NumPy, SciPy et Pillow. Le montage compare le début des détonations stéréo aux événements du jeu et corrige une éventuelle avance du son quand les attaques sont nettes. Le dernier test compare les MP4 à 43 images du moteur et vérifie que les trois tirs coïncident avec les deux pistes à 12 ms près. Les films proposent la stéréo et une piste 5.1 mixée hors ligne.
+
+```sh
+out="$PWD/build/0.16.0"
+mkdir -p "$out/jeu" "$out/acier"
+CAPTURE_DIR="$out/jeu" godot --fixed-fps 24 --write-movie "$out/jeu/play.avi" --main-pack "$out/pack.zip" --script "$PWD/tools/bolt_take.gd" -- exercise 0 touch trace
+python3 tools/cut_window.py "$out/jeu" "$out/Clocher.mp4" --bolt
+CAPTURE_DIR="$out/acier" godot --fixed-fps 24 --write-movie "$out/acier/cut.avi" --main-pack "$out/pack.zip" --script "$PWD/tools/steel.gd" -- exercise 0 touch trace
+python3 tools/cut_column.py "$out/acier" "$out/Acier-et-noyer.mp4"
+python3 tools/check_takes.py "$out/jeu" "$out/acier" "$out/Clocher.mp4" "$out/Acier-et-noyer.mp4"
+```
+
+### Modifier le modèle du fusil
+
+Les maillages prêts à charger sont dans `art/weapon`. La régénération est facultative. Installer NumPy, SciPy et Pillow, puis lancer les commandes depuis la racine. Le premier script produit le veinage, les marques d’usinage, le grain du cuir et les inscriptions dans quatre canaux d’une image. Le second regroupe les pièces définies dans `armory.gd` en sept maillages par niveau de détail. Les coordonnées UV codent les poids de flexion des doigts, UV2 identifie la finition et le doigt.
+
+```sh
+python3 tools/patina.py
+godot --headless --script tools/forge.gd
+godot --headless --script tools/check_rig.gd -- exercise 0 touch
+```
 
 ### Tester les vitrages et reproduire les films de la 0.15.0
 
@@ -432,4 +467,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.14.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.16.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
