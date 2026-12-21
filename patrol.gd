@@ -190,7 +190,7 @@ func notice(g, e, dt, speed):
 			e.next -= dt
 			if e.next <= 0.:
 				e.next = 3.1 + e.rank * .4
-				g.sound("shot", -9, p)
+				g.sound("shot", -9, p + EYE)
 				g.hp -= 10 + g.zone * 1.2
 				g.pain = .52
 		return false
@@ -217,7 +217,14 @@ func step(g, dt, speed):
 			continue
 		if b.position.distance_to(g.pos) > 115. and e.mode == ROUTINE:
 			continue
+		var stride = int(e.stride / PI)
 		var walking = notice(g, e, dt, speed)
+		if walking and int(e.stride / PI) != stride and b.position.distance_to(g.pos) < 38.:
+			var step = g.sound(
+				"step", -11. if e.mode == SEARCH else -16., b.position + Vector3.UP * .26
+			)
+			if step:
+				step.pitch_scale = [.91, 1.05, .98][e.rank]
 		for j in 2:
 			var angle = .4 * sin(e.stride + j * PI) if walking else 0.
 			b.get_child(j).rotation.x = move_toward(b.get_child(j).rotation.x, angle, dt * 5.)

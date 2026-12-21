@@ -17,7 +17,7 @@ var reload_total = 0.
 var inserted = 0
 var cam = Camera3D.new()
 var hud
-var music
+var audio = preload("res://soundscape.gd").new()
 var clips = {}
 var state = "menu"
 var mission = 0
@@ -121,12 +121,10 @@ func _ready():
 		"step",
 		"thunder",
 		"hit",
-		"veille",
 		"air"
 	]:
 		clips[n] = load("res://sound/" + n + ".ogg")
-	music = sound("veille", -13)
-	music.stream_paused = not music_on
+	audio.start(self)
 	sound("air", -23)
 	setup()
 	if replay or testing:
@@ -147,7 +145,7 @@ func controller(device, on):
 
 func sound(key, vol, at = null):
 	var s
-	if testing and key != "veille":
+	if testing:
 		return null
 	if at == null:
 		s = AudioStreamPlayer.new()
@@ -157,6 +155,13 @@ func sound(key, vol, at = null):
 		s.unit_size = 18
 		s.max_distance = 225
 		s.panning_strength = 1.4
+		s.max_db = 0.
+		if key == "step":
+			s.max_distance = 38.
+			s.unit_size = 7.
+		if key in ["step", "shot", "thunder"] and not clear_path(cam.position, at):
+			s.bus = audio.MUFFLED
+	s.set_meta("clip", key)
 	add_child(s)
 	s.stream = clips[key]
 	s.volume_db = vol
@@ -221,7 +226,7 @@ func change(next):
 		world.focus(0.)
 		if next == "play" and elapsed == 0.:
 			present_weapon(0., 0.)
-	music.volume_db = -20 if next == "play" else -12
+	audio.transition(self)
 
 
 func quality():
@@ -272,6 +277,7 @@ func setup():
 	world = World.new()
 	add_child(world)
 	world.make(zone)
+	audio.region(self)
 	quality()
 	flakes = world.snow(cam) if zone == 3 else null
 	model = Models.new(world)
@@ -604,6 +610,7 @@ func shoot():
 	cool = Rifle.CYCLE
 	kick = 1
 	patrol.noise(self, pos, 98., 8.)
+	audio.shot_dip = 1.
 	sound("shot", -2)
 	if not replay and not testing:
 		Input.start_joy_vibration(pad, .42, .8, .17)
@@ -702,7 +709,7 @@ func action(a):
 			save()
 		"music":
 			music_on = not music_on
-			music.stream_paused = not music_on
+			audio.music.stream_paused = not music_on
 			save()
 		"tips":
 			tips = not tips
@@ -822,6 +829,12 @@ func _input(e):
 func _process(dt):
 	if testing:
 		return
+	tick(dt)
+	audio.update(self, minf(dt, .1))
+	audio.log_frame(self)
+
+
+func tick(dt):
 	clock += dt
 	phase += dt
 	for sails in world.mills:
@@ -915,6 +928,7 @@ func _process(dt):
 
 func finish_recording():
 	set_process(false)
+	audio.finish()
 	for n in get_children():
 		if n is AudioStreamPlayer or n is AudioStreamPlayer3D:
 			n.stop()
@@ -1106,7 +1120,10 @@ func check_campaign():
 		cam.fov = 9
 		ads = 1.
 		scope = true
+		if n == 0:
+			failures.append_array(preload("res://check_audio.gd").run(self))
 		if n % 5 == 0:
+			failures.append_array(preload("res://check_audio.gd").region(self))
 			grid = navigation_grid()
 			var density = world.atmosphere.fog_density
 			world.focus(1.)

@@ -1,6 +1,6 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.6.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.7.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
 
 ![Survol du clocher en Normandie](docs/clocher.jpg)
 
@@ -75,7 +75,21 @@ Associez la manette Bluetooth à Android avant de lancer le jeu. La croix direct
 | Courir | Maintenir L3 | Courir | Ctrl |
 | Pause et carte | Start | II | Échap |
 
-Le mode Éco limite la cadence à 30 images par seconde, réduit la végétation et coupe les ombres dynamiques, les deux lumières locales de la route des Ardennes et les détails de relief du sol. La spatialisation des tirs adverses et du tonnerre utilise AudioStreamPlayer3D. Le rendu multicanal dépend de la sortie audio disponible. Le montage des cinq fronts dispose d’un mixage 5.1 séparé. Les films de gameplay des missions 6 et 16 sont en stéréo.
+Le mode Éco limite la cadence à 30 images par seconde, réduit la végétation et coupe les ombres dynamiques, les deux lumières locales de la route des Ardennes et les détails de relief du sol.
+
+## Son et infiltration
+
+Le thème « Veille » et deux pistes originales de 48 secondes tournent en synchronisation à 80 pulsations par minute. Les cordes de « Guet » montent avec le soupçon. Les percussions et les cuivres d’« Urgence » entrent au contact, puis reculent pendant la recherche. La lunette baisse la musique et les ambiances de 3 dB. Le départ du coup les baisse de 7 dB supplémentaires pendant un peu plus d’une demi-seconde. Le bouton **Musique** dans le menu coupe les trois pistes et conserve les bruitages.
+
+| Front | Deux sources placées dans la carte |
+| --- | --- |
+| Normandie | Cloche du village et pinsons |
+| Provence | Moulin et cigales |
+| Vosges | Scierie et corbeaux |
+| Ardennes | Groupe électrogène et rafales de vent |
+| Rhénanie | Presse et vapeur |
+
+Les bruits de pas des gardes suivent leurs déplacements à moins de 38 m. Les tirs adverses proviennent désormais de la hauteur de leur arme. Un obstacle solide atténue les pas, les tirs adverses, le tonnerre et les ambiances locales. La direction et la distance sont calculées à partir de la caméra. Le son réel sur Android dépend du pilote et des haut-parleurs ou du casque utilisés.
 
 ![Lunette en Normandie](docs/lunette.jpg)
 
@@ -118,7 +132,9 @@ CAPTURE_DIR="$PWD/build" godot --audio-driver Dummy --fixed-fps 24 --script tool
 CAPTURE_DIR="$PWD/build" godot --audio-driver Dummy --fixed-fps 24 --script tools/check_handover.gd -- touch
 CAPTURE_DIR="$PWD/build" godot --audio-driver Dummy --fixed-fps 24 --script tools/storyboard.gd -- board 0 touch
 godot --write-movie "$PWD/build/provence.avi" --fixed-fps 24 -- film 5 touch
-godot --write-movie "$PWD/build/couverture.avi" --fixed-fps 24 -- film 0 cover
+CAPTURE_DIR="$PWD/build" godot --write-movie "$PWD/build/couverture.avi" --fixed-fps 24 -- film 0 cover touch trace
+python3 tools/film_surround.py build/sound.jsonl build/scene.wav
+ffmpeg -i build/couverture.avi -i build/scene.wav -map 0:v -map 1:a -t 16.5 -vf 'fade=out:st=16.12:d=0.38' -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 448k -movflags +faststart build/Normandie-5.1.mp4
 godot --write-movie "$PWD/build/normandie.avi" --fixed-fps 24 -- film 0
 godot --write-movie "$PWD/build/rhenanie.avi" --fixed-fps 24 -- film 20 touch
 godot --write-movie "$PWD/build/ardennes.avi" --fixed-fps 24 -- film 15 touch
@@ -127,8 +143,22 @@ python tools/mix.py build/fronts.wav
 ffmpeg -i build/fronts.avi -i build/fronts.wav -map 0:v -map 1:a -vf "select='lt(mod(n,79),78)',setpts=N/(24*TB)" -t 16.25 -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 448k -movflags +faststart build/fronts.mp4
 ```
 
-Les outils audio facultatifs nécessitent NumPy, SciPy et FFmpeg. Le thème original et les bruitages sont générés par `tools/score.py`. Les sons mécaniques individuels sont produits par `tools/foley.py`. Le survol, le largage et le signal radio sont générés par `tools/airlift.py`. Le script `tools/mix.py` produit les six canaux du court métrage. Il lit la durée du premier plan dans `cinema.gd`. La commande de montage remplace le son de la capture par cette piste et coupe les images fixes de fin. À 24 images par seconde avec Godot 4.7.2, le filtre garde 78 images par front en retirant le doublon noir entre deux cartes. Le test `check_handover.gd` simule les événements tactiles, puis le bouton A et la barre d’espace sur les trois plans de chaque front. La planche de contrôle `storyboard.gd` enregistre 95 images isolées pour vérifier les cadrages. Utiliser le film pour examiner les animations et la neige en mouvement.
+### Contrôle du son
+
+Les outils audio facultatifs nécessitent NumPy, SciPy et FFmpeg. Le scénario suivant joue le même pas à gauche, à droite et derrière un obstacle. Le test vérifie la séparation des canaux, la perte de niveau et la réduction des aigus.
+
+```sh
+mkdir -p build
+godot --write-movie "$PWD/build/pas.avi" --fixed-fps 24 --script tools/stereo.gd -- measure 0
+python3 tools/measure_stereo.py build/pas.avi
+```
+
+Le film « Normandie » conserve le son stéréo du moteur. Sa variante 5.1 est un mixage réalisé après la capture. L’option `trace` consigne à chaque image les sons, les gains, les vitesses de lecture, les positions relatives et les obstacles dans `sound.jsonl`. Le script `tools/film_surround.py` replace les sons dans les canaux avant et arrière, puis ajoute les réflexions et un canal de graves. Cette piste est réservée au film.
+
+Les deux pistes additionnelles et les dix boucles mono sont générées par `tools/adaptive.py`. Conserver le réglage de boucle des fichiers Ogg lors de l’importation dans Godot.
+
+Le thème original et les bruitages sont générés par `tools/score.py`. Les sons mécaniques individuels sont produits par `tools/foley.py`. Le survol, le largage et le signal radio sont générés par `tools/airlift.py`. Le script `tools/mix.py` produit les six canaux du court métrage. Il lit la durée du premier plan dans `cinema.gd`. La commande de montage remplace le son de la capture par cette piste et coupe les images fixes de fin. À 24 images par seconde avec Godot 4.7.2, le filtre garde 78 images par front en retirant le doublon noir entre deux cartes. Le test `check_handover.gd` simule les événements tactiles, puis le bouton A et la barre d’espace sur les trois plans de chaque front. La planche de contrôle `storyboard.gd` enregistre 95 images isolées pour vérifier les cadrages. Utiliser le film pour examiner les animations et la neige en mouvement.
 
 ## État et crédits
 
-Prototype 0.6.0. Les personnages sont schématiques, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.7.0. Les personnages sont schématiques, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les mouvements des gants sont calculés par le moteur et les doigts restent dans une pose de prise. La douille éjectée est décorative. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

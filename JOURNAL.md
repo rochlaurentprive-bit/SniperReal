@@ -1,5 +1,26 @@
 # Journal de production
 
+## 0.7.0 • 21 décembre 2026
+
+### Musique et spatialisation
+
+« Guet » et « Urgence » accompagnent le thème « Veille » dans trois boucles synchronisées de 48 secondes à 80 pulsations par minute. Le niveau des cordes suit la suspicion. Les percussions et les cuivres montent au contact, puis diminuent quand la patrouille perd le joueur de vue. Le mixage baisse la musique et les ambiances à la lunette et au départ du coup. La pause suspend les trois pistes et les deux boucles locales. Le réglage Musique conserve les sons d’environnement.
+
+Dix ambiances mono originales sont réparties sur les cinq cartes. Deux sources restent actives par front et suivent les points d’émission les plus proches. Les gardes produisent des pas au rythme de leur animation dans un rayon de 38 m. Leurs tirs partent à hauteur d’épaule. Un obstacle solide applique aux sons concernés une atténuation de 6 dB et un filtre passe-bas à 1 150 Hz. Un limiteur protège la sortie principale.
+
+### Vérifications
+
+- Quatre états de patrouille testés à 24, 30, 60 et 90 mises à jour par seconde. Contrôle de la durée des boucles, des gains, de la baisse au tir, de la pause et de la sélection des sources sur chaque carte.
+- Trois pas identiques enregistrés à gauche, à droite puis à droite derrière un obstacle. Les sources et les données extraites du paquet produisent le même résultat à 0,1 dB près. La séparation gauche-droite atteint 10 dB. Sur le canal droit, le pas passe de −24,9 à −32,1 dBFS derrière l’obstacle et de −45,9 à −71,4 dBFS au-dessus de 3,2 kHz.
+- Film automatisé de la première mission sous Godot 4.7.2 sur Linux. Le joueur s’approche, vise, tire, passe derrière le camion et recharge. Le relevé des 396 images contient 192 images d’ouverture, puis 79 de routine, 22 de soupçon, 27 de contact et 76 de recherche. Le tir valide le premier objectif.
+- Les deux films de 16,5 secondes ont été décodés intégralement en 1 280 × 720 à 24 images par seconde. La version stéréo utilise le son du moteur. Le mixage 5.1 séparé reprend 30 sources et les positions relatives à la caméra relevées pendant la même prise. Les six canaux sont actifs.
+- Les 25 simulations de missions et 120 segments passent avec les sources et les ressources extraites de l’APK. Vérification de 96 cas de recharge, 255 positions des colis, 50 distinctions, 15 000 pas de patrouille, 12 025 positions de caméra et 75 passages directs. Les 15 essais de reprise avec les commandes simulées ont été refaits seuls pour éviter un conflit de capture de souris entre fenêtres Linux. Sauvegarde de test, reprise du largage et deux premiers objectifs de la sixième mission validés.
+- Android ARM64, version 7, API minimale 24, cible 36. Signatures v2 et v3, alignement 16 Kio et continuité du certificat de test contrôlés.
+
+### Limites et suite
+
+L’enregistreur multicanal de Godot a planté lors des essais sur cette machine. La piste 5.1 du film est donc calculée hors ligne. La sortie multicanale sur téléphone reste à vérifier. Les sons sont synthétisés et le filtrage des obstacles repose sur la ligne de vue. Les tests de campagne déplacent le personnage aux points de contrôle. Le prochain passage porte sur les commandes tactiles et la manette. Les essais sur téléphone physique restent à réaliser.
+
 ## 0.6.0 • 21 décembre 2026
 
 ### Ouvertures des 25 opérations
