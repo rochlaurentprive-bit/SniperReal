@@ -1,5 +1,37 @@
 # Journal de production
 
+## 0.29.0 • 22 décembre 2026
+
+### La détente progressive
+
+![Visée fine à la manette en Normandie](docs/detente-manette.jpg)
+
+La dernière ligne de **Commandes** propose désormais deux vitesses pour corriger le point de visée sans quitter la lunette. Le joueur peut conserver la commande directe ou réduire la rotation à 50 % ou à 25 % durant la préparation du tir. Le réglage se conserve localement. Les anciennes sauvegardes et les valeurs invalides reprennent le mode direct.
+
+Avec une gâchette analogique, les deux traits de la jauge correspondent à 23 % et 82 % de la course de RT. Entre les deux, des arcs verts encadrent le réticule et le stick droit permet de corriger la visée. Une pression complète déclenche un seul coup. Il faut redescendre sous 14 % pour réarmer. Si le joueur relâche LT pendant la préparation, il peut sortir de la lunette sans déclencher un tir à la hanche.
+
+![Annulation tactile dans les Ardennes](docs/detente-annulation.jpg)
+
+Au pouce, maintenir **Tir** permet de déplacer le réticule directement depuis le bouton ou avec un second doigt. Le relâchement commande le tir après application du dernier mouvement de caméra. Descendre de 94 unités à la taille normale suffit à annuler. La distance suit la taille des boutons. L’annulation reste acquise même si le doigt remonte. Le passage en pause, la perte de la lunette, le rechargement et le changement de périphérique interrompent la préparation. L’indication change de côté pendant l’affichage d’un cliché.
+
+### Vérifications
+
+- Le test de la détente exécute 1 202 contrôles sur les sources, puis autant sur les ressources Android. Il couvre les 25 missions et cinq cadences de simulation de 24 à 120 Hz. Les essais incluent l’annulation par le système, la déconnexion, les rebonds de gâchette et les entrées simultanées.
+- [Les 300 mesures](docs/detente-0.29.0.csv) couvrent deux zooms, les cinq zones mortes, les trois modes et les deux périphériques. À ×10, avec les sensibilités par défaut, un glissement de 60 unités produit 0,89°, 0,45° ou 0,22° de rotation. Le guide hors ligne associe ces mesures à huit captures. Le test Node vérifie les états du curseur, les gestes tactiles, le clavier et les 60 valeurs du graphique.
+- Les tests sur trois formats d’écran contrôlent 36 configurations et 72 gestes sur les 18 vues à la lunette. La relecture de la sauvegarde confirme la persistance de la nouvelle option et de la progression. Les 15 changements de périphérique passent sur le paquet de test.
+- Les 25 missions se terminent automatiquement sur les sources et le paquet. Les essais couvrent aussi 120 itinéraires, 50 parcours de patrouille, 416 contrôles de reconnaissance et 75 interruptions des cinématiques.
+- L’APK ARM64 code 29 conserve le certificat de la 0.28.0. Signatures v2 et v3 et alignement vérifiés. Les 327 fichiers du paquet de test correspondent octet pour octet aux ressources de l’APK.
+
+### Deux prises de jeu
+
+En Normandie, le pilote simule la manette en **Fine 50 %**. Dans les Ardennes, il simule l’écran tactile en **Fine 25 %**. Chaque prise comporte une annulation, un passage au zoom ×10, un tir qui valide le premier objectif, un rechargement et une avancée d’environ dix mètres. Le pilote de test oriente automatiquement la caméra par les commandes du jeu. Le joueur règle lui-même sa visée dans l’APK.
+
+Les deux films sont enregistrés sous Godot 4.7.2 avec les ressources Android. La première piste reprend la stéréo du jeu synchronisée au tir. La seconde propose une reconstruction 5.1 hors ligne à partir des événements de la partie. Dans les Ardennes, sur 35 paires d’images, l’écart absolu moyen entre OpenGL et OpenGL ES 3.0 atteint 0,020 sur 255 par canal. Les deux rendus utilisent Mesa llvmpipe sur ordinateur.
+
+Chaque prise dure douze secondes à 24 images par seconde. Le contrôle des 35 images témoins de chaque prise relève un écart moyen maximal de 0,68 sur 255 en niveaux de gris. Les quatre pistes contiennent les sept battements attendus, la reprise de souffle et les deux échos. Le décalage du tir mesuré après synchronisation atteint au plus 0,08 ms.
+
+L’installation, la fluidité sur téléphone, la course réelle des gâchettes Bluetooth et l’écoute sur un ensemble multicanal restent à tester. Le rendu reste celui d’un prototype stylisé.
+
 ## 0.28.0 • 22 décembre 2026
 
 ### Le souffle et la pierre

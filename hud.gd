@@ -447,6 +447,8 @@ func scope_view():
 		if held:
 			label("%d BPM" % roundi(heart.rate), c.x + 19., c.y + radius - 18., 15, tint_breath)
 	draw_rect(Rect2(c.x - 75, c.y + radius - 41, 150 * g.breath, 3), tint_breath)
+	if g.controls.option(8) < 1.:
+		g.controls.trigger.draw(self)
 	if g.scan > 0:
 		draw_arc(c, 62, -PI * .5, TAU * g.scan / 1.3 - PI * .5, 80, GOLD, 4, true)
 
@@ -685,7 +687,15 @@ func mobile():
 	var side = -1. if left else 1.
 	var edge = w if left else 0.
 	control_disc(
-		"fire", Vector2(edge + side * (w - 105), h - 244), 55. * scale_, "TIR", g.kick > .52
+		"fire",
+		Vector2(edge + side * (w - 105), h - 244),
+		55. * scale_,
+		(
+			"ANNULÉ"
+			if g.controls.trigger.canceled
+			else ("RELÂCHER" if g.controls.trigger.fine() else "TIR")
+		),
+		g.kick > .52
 	)
 	control_disc("scope", Vector2(edge + side * (w - 251), h - 209), 46. * scale_, "VISÉE", g.scope)
 	control_disc(
@@ -729,6 +739,8 @@ func control_disc(key, p, r, caption, active):
 	if down or active:
 		tint = GOLD
 		ink = INK
+	if key == "fire" and g.controls.trigger.canceled:
+		tint = Color("ff9775")
 	draw_circle(p, r, tint)
 	ring(p, r, GOLD if accented else Color("f0eddf99"), 2. if accented else 1.4)
 	if key == "fire":
@@ -846,7 +858,7 @@ func controls_panel():
 	label("COMMANDES", x - 2, y + 84, 53)
 	line(Vector2(x, y + 105), Vector2(x + 1102, y + 105), Color("c6ceca65"))
 	for i in ctrl.KEYS.size():
-		var top = y + 122 + 56 * i
+		var top = y + 116 + 52 * i
 		if i == ctrl.row:
 			draw_rect(Rect2(x, top, 608, 52), Color("efc17d19"))
 			draw_rect(Rect2(x, top, 3, 52), GOLD)
@@ -875,7 +887,8 @@ func controls_panel():
 		"En mode gaucher, déplacez-vous à droite et visez à gauche.",
 		"Modifie le diamètre du joystick et des boutons tactiles.",
 		"En maintien, glissez depuis Visée pour ajuster le tir. Relâchez pour quitter.",
-		"Retour de la manette au tir sur les appareils compatibles."
+		"Retour de la manette au tir sur les appareils compatibles.",
+		"Fine • RT à mi-course ralentit la visée. Sur écran, glissez depuis Tir. Relâchez pour tirer ou descendez pour annuler."
 	]
 	draw_multiline_string(
 		plain,

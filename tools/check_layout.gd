@@ -4,6 +4,7 @@ var g
 var problems = []
 var layouts = 0
 var markers = 0
+var gestures = 0
 var output
 
 
@@ -42,6 +43,30 @@ func redraw(name = ""):
 				problems.append(["overlap", key, other])
 
 
+func try_trigger():
+	var ctrl = g.controls
+	var t = ctrl.trigger
+	var p = g.hud.buttons["fire"].get_center()
+	var events = preload("res://check_controls.gd").new()
+	for mode in [1, 2]:
+		ctrl.values[8] = mode
+		events.finger(g, 5, p, true)
+		if t.owner != 5 or not t.fine():
+			problems.append(["capture", layouts, mode])
+		var beyond = p + Vector2.DOWN * (t.CANCEL * ctrl.option(5) + 2.)
+		events.drag(g, 5, beyond)
+		events.finger(g, 5, p, false)
+		if t.pending or t.owner != -1 or g.shots > 0:
+			problems.append(["abort", layouts, mode])
+		events.finger(g, 5, p, true)
+		events.finger(g, 5, p, false)
+		if not t.pending:
+			problems.append(["release", layouts, mode])
+		t.reset()
+		gestures += 2
+	ctrl.values[8] = 0
+
+
 func check():
 	output = OS.get_environment("CAPTURE_DIR")
 	g = load("res://main.tscn").instantiate()
@@ -53,11 +78,17 @@ func check():
 	await redraw("menu")
 	tap("controls")
 	await redraw("commandes")
+	tap("opt_8_1")
+	await redraw("detente")
+	if g.controls.option(8) != .5:
+		problems.append("trigger")
 	tap("opt_4_1")
 	tap("opt_5_1")
 	if not g.controls.option(4) or g.controls.option(5) < 1.1:
 		problems.append("adjust")
 	tap("defaults")
+	if g.controls.option(8) != 1.:
+		problems.append("defaults")
 	tap("controls")
 	await redraw()
 	tap("accept")
@@ -83,6 +114,8 @@ func check():
 					await redraw(name)
 					if g.hud.w != format.x or g.hud.h != format.y:
 						problems.append(["viewport", format, g.hud.w, g.hud.h])
+					if scope:
+						try_trigger()
 					if not scope:
 						var hud = g.hud
 						var excluded = hud.marker_exclusions()
@@ -112,6 +145,7 @@ func check():
 	tap("controls")
 	if g.state != "pause" or g.controls.editing:
 		problems.append("pause")
+	print("TRIGGER GESTURES ", gestures)
 	print("TOUCH LAYOUTS ", layouts, " problems ", problems)
 	if problems.is_empty():
 		g.finish_recording()

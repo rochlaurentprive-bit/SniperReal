@@ -1,6 +1,18 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.28.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.29.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## La détente progressive
+
+Dans **Commandes → Détente à la lunette**, choisissez **Fine 50 %** pour diviser la vitesse de visée par deux ou **Fine 25 %** pour la diviser par quatre. La lunette garde son grossissement. Les arcs verts autour du réticule indiquent quand le ralentissement agit. Le réglage **Directe** reste actif par défaut, y compris lors de la reprise d’une ancienne sauvegarde.
+
+![Normandie, gâchette à mi-course](docs/detente-manette.jpg)
+
+- **Manette** — Maintenez LT. À partir de 23 % de la course de RT, le stick droit permet un réglage fin. Poussez RT jusqu’à 82 % pour tirer ou relâchez pour renoncer. Ramenez RT sous 14 % avant un nouveau tir. Sur une manette à gâchette numérique, la pression passe directement au tir.
+- **Tactile** — Ouvrez la lunette, maintenez **Tir** et faites glisser le pouce pour ajuster. Relevez-le pour tirer. Pour annuler, descendez jusqu’à ce que le bouton devienne orange, puis relevez le doigt. Avec **Visée** en mode **Maintien**, gardez le doigt sur **Visée** jusqu’au départ du coup.
+- **Sans lunette**, le tir reste immédiat. La souris conserve sa commande habituelle. Le réglage fin agit uniquement sur la vitesse de rotation de la caméra.
+
+[Consulter les 300 mesures de rotation](docs/detente-0.29.0.csv). À ×10, avec les sensibilités par défaut et le stick incliné à 60 % pendant une seconde, la rotation horizontale passe de 3,31° à 1,65° ou 0,83°.
 
 ## Le souffle et la pierre
 
@@ -237,7 +249,7 @@ Les [20 mesures de la 0.15.0](docs/rendu-0.15.0.csv) couvrent la vue libre, la l
 
 Touchez **Commandes** dans la sélection de mission ou en pause. Sur manette, appuyez sur **X** dans la sélection ou **RB** en pause. Sur ordinateur, utilisez **K**. La croix directionnelle ou les flèches permettent de choisir une ligne et de modifier sa valeur. Revenez avec B ou Échap. Les changements sont enregistrés localement.
 
-![Réglages et test des sticks et des gâchettes](docs/commandes.jpg)
+![Réglages et test des sticks et des gâchettes](docs/detente-reglages.jpg)
 
 - Si la caméra dérive au repos, augmentez la zone morte. Les deux disques et les jauges LT et RT permettent de vérifier la réponse de la manette. Les vibrations sont facultatives.
 - Réglez séparément la vitesse générale et la sensibilité à la lunette. Le jeu réduit la vitesse de rotation selon le grossissement. L’inversion verticale concerne la caméra.
@@ -367,7 +379,7 @@ Le test de perception couvre la détection, le bruit, la transmission des alerte
 
 ### Vérifier une mise à jour sous Linux
 
-Utiliser un dossier temporaire vide pour le test suivant. Le premier lancement crée une sauvegarde au format antérieur et modifie sept options en gardant la sensibilité générale à 65 %. Le deuxième lancement vérifie la campagne et les réglages après redémarrage.
+Utiliser un dossier temporaire vide pour le test suivant. Le premier lancement crée une sauvegarde au format antérieur et modifie huit options en gardant la sensibilité générale à 65 %. Le deuxième lancement vérifie la campagne et les réglages après redémarrage.
 
 ```sh
 save_test=$(mktemp -d)
@@ -392,7 +404,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.28.0.apk --previous build/0.27.0.apk
+python3 tools/check_apk.py build/0.29.0.apk --previous build/0.28.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -401,6 +413,29 @@ godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
+
+### Mesurer la visée et refaire les prises de la 0.29.0
+
+Extraire le contenu de `assets` de l’APK à la racine de `build/0.29.0.zip`. Utiliser Godot 4.7.2, FFmpeg, Python avec NumPy, SciPy et Pillow, ImageMagick et Node.js. Les prises et les tests d’écran nécessitent un affichage graphique. Les indices 0 et 15 correspondent aux missions 01 et 16.
+
+```sh
+out="$PWD/build/0.29.0"
+pack="$PWD/build/0.29.0.zip"
+mkdir -p "$out/front0" "$out/front15" "$out/layout"
+godot --headless --main-pack "$pack" --script "$PWD/tools/check_trigger.gd" -- exercise 0 touch
+CAPTURE_DIR="$out" godot --headless --main-pack "$pack" --script "$PWD/tools/measure_trigger.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/layout" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/check_layout.gd" -- exercise 10 touch
+for z in 0 15
+do
+  CAPTURE_DIR="$out/front$z" godot --fixed-fps 24 --write-movie "$out/front$z/play.avi" --main-pack "$pack" --script "$PWD/tools/trigger_take.gd" -- exercise "$z" touch trace
+  python3 tools/cut_window.py "$out/front$z" "$out/Detente-$z.mp4" --listening "$z"
+done
+python3 tools/check_resonance_films.py "$out" "$out" --trigger
+python3 tools/trigger_guide.py "$out" "$out/Detente.html"
+node tools/check_trigger_guide.cjs "$out/Detente.html"
+```
+
+Ouvrez `Detente.html` hors ligne pour essayer la gâchette avec un curseur et simuler le geste tactile sur huit captures fixes. Le graphique emploie les rotations enregistrées aux cinq cadences de simulation. Le pilote de tournage dirige automatiquement la visée par les entrées du jeu. Il est exclu du paquet Android. Les essais sur ordinateur laissent à vérifier la latence et le comportement des gâchettes sur chaque modèle de manette.
 
 ### Écouter et contrôler la 0.28.0
 
@@ -968,4 +1003,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.28.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.29.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

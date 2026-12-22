@@ -1,6 +1,8 @@
 extends RefCounted
 ## Device arbitration, per-finger ownership and configurable analogue response.
-const KEYS = ["sensitivity", "lens", "dead", "invert", "left", "size", "hold", "rumble"]
+const KEYS = [
+	"sensitivity", "lens", "dead", "invert", "left", "size", "hold", "rumble", "trigger_scale"
+]
 const OPTIONS = [
 	[.65, 1., 1.25, 1.5],
 	[.4, .65, .85, 1., 1.25],
@@ -9,9 +11,10 @@ const OPTIONS = [
 	[false, true],
 	[.88, 1., 1.16],
 	[false, true],
-	[true, false]
+	[true, false],
+	[1., .5, .25]
 ]
-const DEFAULTS = [1, 2, 2, 0, 0, 1, 0, 0]
+const DEFAULTS = [1, 2, 2, 0, 0, 1, 0, 0, 0]
 const TITLES = [
 	"Sensibilité générale",
 	"Sensibilité à la lunette",
@@ -20,7 +23,8 @@ const TITLES = [
 	"Disposition tactile",
 	"Taille des commandes",
 	"Visée tactile",
-	"Vibration manette"
+	"Vibration manette",
+	"Détente à la lunette"
 ]
 const LABELS = [
 	[],
@@ -30,8 +34,10 @@ const LABELS = [
 	["Droitier", "Gaucher"],
 	["Petite", "Normale", "Grande"],
 	["Appui", "Maintien"],
-	["Oui", "Non"]
+	["Oui", "Non"],
+	["Directe", "Fine 50 %", "Fine 25 %"]
 ]
+var trigger = preload("res://trigger.gd").new()
 var values = DEFAULTS.duplicate()
 var editing = false
 var row = 0
@@ -80,6 +86,7 @@ func adjust(g, index, step):
 
 
 func reset_input(g):
+	trigger.reset()
 	g.lure.cancel()
 	g.walk = Vector2.ZERO
 	g.left_id = -1
@@ -125,15 +132,18 @@ func stick(v, look):
 func poll(g, dt, move, look, lt, rt, lb, l3):
 	if g.touch or g.state != "play":
 		return Vector2.ZERO
-	g.aim(stick(look, true) * dt * 2.35)
 	# Separate on/off thresholds prevent repeated clicks at the edge.
 	trigger_aim = lt > (.23 if trigger_aim else .42)
 	g.scope = trigger_aim and g.reload_time <= 0 and not g.reload_pending
-	if rt < .21:
+	if option(8) < 1.:
+		trigger.pad(g, rt)
+	elif rt < .21:
 		armed = true
 	elif rt > .44 and armed:
 		armed = false
 		g.shoot()
+	var gain = option(8) if trigger.fine() or trigger.pending else 1.
+	g.aim(stick(look, true) * dt * 2.35 * gain)
 	g.steady = lb
 	g.sprint = l3
 	return stick(move, false)
@@ -155,6 +165,7 @@ func sample(g, dt):
 
 func finger(g, e):
 	if not e.pressed or e.canceled:
+		trigger.release(g, e)
 		g.lure.release(g, e.index, e.canceled)
 		pressed.erase(e.index)
 		if e.index == g.left_id:
@@ -164,6 +175,7 @@ func finger(g, e):
 			g.right_id = -1
 		if e.index == scope_id:
 			scope_id = -1
+			trigger.reset()
 			g.scope = false
 			g.steady = false
 		return
@@ -174,7 +186,9 @@ func finger(g, e):
 	var key = g.hud.at_point(e.position)
 	if key != "":
 		pressed[e.index] = key
-		if key == "pebble":
+		if key == "fire" and g.scope and option(8) < 1.:
+			trigger.begin(g, e)
+		elif key == "pebble":
 			g.lure.begin(g, e.index)
 			if g.lure.owner == e.index and g.right_id < 0:
 				g.right_id = e.index
@@ -204,14 +218,18 @@ func finger(g, e):
 func drag(g, e):
 	if g.state != "play" or not g.touch:
 		return
-	if e.index == g.left_id:
+	if e.index == trigger.owner:
+		trigger.track(g, e.position)
+		if trigger.fine():
+			g.aim(e.relative * .0033 * option(8))
+	elif e.index == g.left_id:
 		var radius = 76. * option(5)
 		var offset = (e.position - g.origin).limit_length(radius)
 		g.origin = e.position - offset
 		var amount = clampf((offset.length() / radius - .08) / .92, 0., 1.)
 		g.walk = offset.normalized() * amount
 	elif e.index == g.right_id:
-		g.aim(e.relative * .0033)
+		g.aim(e.relative * .0033 * (option(8) if trigger.fine() else 1.))
 
 
 func navigate(g, e):

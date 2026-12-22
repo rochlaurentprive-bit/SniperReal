@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ligne de brume • La détente progressive</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1180px;padding:clamp(14px,3vw,42px);background:#0d1517;color:#f4f0e6;font:16px/1.48 system-ui,sans-serif}
+header,nav,.row,footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}header,footer{justify-content:space-between}
+small,output{color:#e9bc80;letter-spacing:.08em;font:600 13px monospace}h1{font:normal clamp(28px,4vw,48px)/1.1 Georgia,serif;margin:8px 0}
+h2{font-size:20px;font-weight:600;margin:4px 0}button,select{cursor:pointer;color:inherit;background:#1e2c30;border:1px solid #455859;border-radius:5px;min-height:44px;padding:8px 14px;font:inherit}
+button[aria-pressed=true]{background:#efc17d;color:#0b181b;border-color:#efc17d}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #90dfcc;outline-offset:3px}
+main{display:grid;grid-template-columns:1.6fr 1fr;align-items:start;gap:22px;margin:18px 0}
+figure{margin:0}img{display:block;width:100%;aspect-ratio:16/9;border-radius:5px}
+p,figcaption{color:#becbc9;margin:7px 0 12px}figcaption,footer p{font-size:14px}
+#tip{font-size:15px}#message{color:#9be2d3;font-weight:600;margin:5px 0}
+input[type=range]{width:100%;accent-color:#9be2d3;min-height:44px;margin:0}
+.track{position:relative;height:7px;border-radius:5px;background:#384a4f;margin:12px 0}
+#fill{display:block;height:100%;width:0;background:#9be2d3;border-radius:4px}
+.tick{width:2px;height:17px;position:absolute;background:#efc17d;top:-5px}
+#stage{display:grid;place-items:center;height:190px;position:relative;border:1px dashed #41595d;border-radius:5px;touch-action:none}
+#press{width:88px;height:88px;border-radius:50%;border:2px solid #edc389;box-shadow:inset 0 0 0 5px #122228;background:#354039;color:#edc389;touch-action:none;user-select:none;margin-bottom:65px;font-weight:bold}
+#stage span{position:absolute;bottom:14px;color:#ffb091;font-size:14px}
+#chart{border-top:1px solid #405253;padding:16px 0}#chart .row{margin-bottom:9px}
+.bar{display:grid;align-items:center;grid-template-columns:86px 1fr 74px;gap:12px;margin:9px 0;font-size:15px}
+.bar div{background:#1e2e32;height:12px;border-radius:3px;overflow:hidden}
+.bar i{height:100%;display:block;background:#8dd7c7}.bar:first-child i{background:#eac089}
+.bar b{text-align:right;font:600 15px monospace}footer{border-top:1px solid #405253}
+[hidden]{display:none!important}
+@media(max-width:820px){main{grid-template-columns:1fr;gap:6px}header{gap:5px}nav{gap:6px}button,select{padding:8px 11px}}
+</style>
+<header><div><small>LIGNE DE BRUME &nbsp; / &nbsp; 0.29.0</small><h1>La détente progressive</h1></div>
+<nav><button id="pad">Manette</button><button id="screen">Tactile</button><button id="menu">Réglages</button></nav></header>
+<main>
+<figure><img alt="Capture du moteur"><figcaption id="caption"></figcaption></figure>
+<section aria-label="Essai des gestes">
+<small id="number"></small><h2 id="title"></h2><p id="tip"></p>
+<div id="controller"><div class="row"><label for="rt">Pression sur RT</label><output id="value"></output></div>
+<input id="rt" type="range" min="0" max="100" value="0">
+<div class="track"><i id="fill"></i><i class="tick" style="left:23%"></i><i class="tick" style="left:82%"></i></div>
+<button id="release">Relâcher RT</button></div>
+<div id="stage" hidden><button id="press">TIR</button><span>↓ Descendre pour annuler</span></div>
+<p id="message" role="status"></p>
+</section></main>
+<section id="chart"><h2>Comparer la rotation de la caméra</h2>
+<p id="protocol"></p>
+<div class="row"><label for="zoom">Lunette</label><select id="zoom"><option value="6">×6</option><option value="10" selected>×10</option></select>
+<label for="dead" id="deadLabel">Zone morte</label><select id="dead"><option value="8">8 %</option><option value="12">12 %</option><option value="16" selected>16 %</option><option value="20">20 %</option><option value="25">25 %</option></select></div>
+<div id="bars"></div>
+</section>
+<footer><p>Exercice hors ligne avec captures fixes du moteur. Les mesures viennent de Godot. Cet exercice reproduit les seuils de la détente et ne modifie aucun réglage du jeu.</p></footer>
+<script>
+const images=CAPTURES, table=ROTATIONS;
+const el=id=>document.getElementById(id), pic=document.querySelector('img');
+const fmt=v=>v.toFixed(2).replace('.',',')+'°';
+const messages=['En attente','Visée fine','Tir annulé','Coup parti'];
+let mode=0, state=0, owner=null, origin=0;
+function show(step){
+ state=step;el('message').textContent=mode===2?'':messages[step];
+ let src=mode===0?images.stick[[0,1,0,2][step]]:mode===1?images.touch[step]:images.settings;
+ if(pic.getAttribute('src')!==src)pic.src=src;
+ pic.alt=el('caption').textContent;
+ el('press').textContent=['TIR','VISER','ANNULÉ','TIR'][step];
+ el('press').style.color=step===2?'#ff9775':step===1?'#9be2d3':'#efc17d';
+}
+function chart(){
+ const device=mode===1?'Tactile':'Manette';
+ const measures=[100,50,25].map(gain=>table[[device,el('zoom').value,el('dead').value,gain].join('-')]);
+ el('bars').replaceChildren();
+ measures.forEach((angle,k)=>{
+  const row=document.createElement('div'),bar=document.createElement('div'),fill=document.createElement('i'),value=document.createElement('b');
+  row.className='bar';row.textContent=['Directe','Fine 50 %','Fine 25 %'][k];fill.style.width=100*angle/measures[0]+'%';
+  bar.append(fill);value.textContent=fmt(angle);row.append(bar,value);el('bars').append(row)
+ });
+}
+function tab(i){
+ owner=null;mode=i;
+ ['pad','screen','menu'].forEach((id,j)=>el(id).setAttribute('aria-pressed',String(i===j)));
+ el('number').textContent=['01 / NORMANDIE','16 / ARDENNES','MENU / COMMANDES'][i];
+ el('title').textContent=['Essayez la course de RT','Ajustez au pouce','Choisir une sensibilité'][i];
+ el('tip').textContent=[
+ 'Gardez LT enfoncée dans le jeu. Ici, déplacez le curseur. Dès 23 %, la visée ralentit. À 82 %, le coup part. Relâchez avant le second repère pour renoncer.',
+ 'Maintenez Tir, glissez doucement pour ajuster, puis relevez le doigt. Pour annuler, descendez vers la flèche avant de relâcher. Sur clavier, maintenez Espace sur le bouton et annulez avec Échap.',
+ 'Ouvrez Commandes depuis le menu ou la pause. Sur la dernière ligne, sélectionnez Fine 50 % ou Fine 25 %. Le réglage Directe conserve le tir à la pression. Le choix est mémorisé sur le téléphone.'
+ ][i];
+ el('caption').textContent=['Mission 01 · Manette simulée · Fine 50 %','Mission 16 · Gestes tactiles simulés · Fine 25 %','Écran de réglages de la version 0.29.0'][i];
+ el('controller').hidden=i!==0;el('stage').hidden=i!==1;el('chart').hidden=i===2;
+ el('deadLabel').hidden=el('dead').hidden=i===1;
+ el('protocol').textContent=(i===1?'Glissement horizontal de 60 unités de l’écran virtuel.':'Stick droit incliné à 60 % pendant une seconde.')+' Sensibilité générale à 100 %, lunette à 85 %. Les barres sont relatives au mode direct.';
+ el('rt').value=0;el('value').textContent='0 %';el('fill').style.width='0%';show(0);chart()
+}
+function pressure(value){
+ el('value').textContent=value+' %';el('fill').style.width=value+'%';
+ if(value<14)show(0);else if(state!==3&&value>=82)show(3);else if(state===0&&value>=23)show(1)
+}
+function cancel(){if(owner!==null){owner=null;show(2)}}
+const b=el('press');
+b.onpointerdown=e=>{if(owner!==null||e.button!==0)return;owner=e.pointerId;origin=e.clientY;b.setPointerCapture(owner);show(1)};
+b.onpointermove=e=>{if(owner===e.pointerId&&e.clientY-origin>=94)show(2)};
+b.onpointerup=e=>{if(owner!==e.pointerId)return;b.onpointermove(e);owner=null;if(state===1)show(3)};
+b.onpointercancel=b.onlostpointercapture=e=>{if(owner===e.pointerId)cancel()};
+b.onkeydown=e=>{if(e.key==='Escape')cancel();if(e.key===' '&&!e.repeat&&owner===null){e.preventDefault();owner='key';show(1)}};
+b.onkeyup=e=>{if(e.key===' '&&owner==='key'){owner=null;show(3)}};
+b.onblur=window.onblur=cancel;
+el('rt').oninput=e=>pressure(Number(e.target.value));
+el('release').onclick=()=>{el('rt').value=0;pressure(0)};
+el('zoom').onchange=el('dead').onchange=chart;
+['pad','screen','menu'].forEach((id,i)=>el(id).onclick=()=>tab(i));tab(0);
+</script></html>

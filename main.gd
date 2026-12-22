@@ -618,6 +618,8 @@ func reload_gun():
 	if reserve <= 0:
 		msg("Retournez au départ pour vous ravitailler")
 		return
+	controls.trigger.reset()
+	controls.armed = false
 	scope = false
 	steady = false
 	reload_pending = cool > 0.
@@ -849,6 +851,7 @@ func action(a):
 			if reload_time <= 0 and not reload_pending:
 				scope = not scope
 				if not scope:
+					controls.trigger.reset()
 					steady = false
 		"crouch":
 			crouch = not crouch
@@ -1089,7 +1092,7 @@ func tick(dt):
 		))
 		if not touch and pad >= 0 and pad in Input.get_connected_joypads():
 			v += controls.sample(self, dt)
-		elif not touch:
+		elif not touch and pad < 0:
 			steady = Input.is_key_pressed(KEY_SHIFT)
 			sprint = Input.is_key_pressed(KEY_CTRL)
 	var speed = 1.6 if crouch or scope else (6.6 if sprint else 3.65)
@@ -1113,6 +1116,7 @@ func tick(dt):
 	cam.rotation = Vector3(
 		pitch + kick * kick * .054 + sin(clock * 2.5) * sway, yaw + sin(clock * 1.4) * sway, 0
 	)
+	controls.trigger.commit(self)
 	present_weapon(dt, actual_speed)
 	lure.tick(self, dt)
 	patrol.step(self, dt, actual_speed)

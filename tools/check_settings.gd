@@ -40,7 +40,7 @@ func check():
 	g.set_process(false)
 	if mode[0] == "write":
 		g.action("controls")
-		for row in range(1, 8):
+		for row in range(1, 9):
 			g.action("opt_%d_1" % row)
 		g.action("controls")
 	var ok = (
@@ -49,7 +49,7 @@ func check():
 		and g.mission == 2
 		and not g.music_on
 		and g.economy
-		and g.controls.values == [0, 3, 3, 1, 1, 2, 1, 1]
+		and g.controls.values == [0, 3, 3, 1, 1, 2, 1, 1, 1]
 	)
 	print("SETTINGS ", mode[0], " ", g.controls.values, " campaign preserved ", ok)
 	if ok:

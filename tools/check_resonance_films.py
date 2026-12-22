@@ -58,11 +58,14 @@ def listen(file, track, rows):
         assert max(abs(delay) for delay, _ in ok) < 1000/24
 
 
-def verify(root, dest):
+def verify(root, dest, trigger=False):
+    # Progressive shots are deferred until the current camera pose is final.
+    # The direct driver fires before the simulation step instead.
+    prefix = "Detente" if trigger else "Souffle"
     for mission in (0, 15):
-        file = dest / f"Souffle-{mission}.mp4"
+        file = dest / f"{prefix}-{mission}.mp4"
         folder = root / f"front{mission}"
-        rows = verify_picture(file, folder, "ear", 288, 34)
+        rows = verify_picture(file, folder, "ear", 288, 35 if trigger else 34)
         focus = []
         for _, state, _, sounds in rows:
             assert state == "play"
@@ -80,7 +83,7 @@ def verify(root, dest):
         assert echoes[0][1][4]*echoes[1][1][4] < 0
         for frame, event in echoes:
             distance = np.linalg.norm(event[4:7])
-            wait = (frame-146+1)/24
+            wait = (frame-146+int(not trigger))/24
             assert -.001 <= wait-2*distance/343 < .043
             weights, blocked = direction(event)
             assert not blocked
@@ -92,4 +95,4 @@ def verify(root, dest):
 
 
 if __name__ == "__main__":
-    verify(*map(Path, sys.argv[1:]))
+    verify(Path(sys.argv[1]), Path(sys.argv[2]), "--trigger" in sys.argv[3:])
