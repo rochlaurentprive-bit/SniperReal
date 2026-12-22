@@ -132,7 +132,7 @@ def run(apk, previous, pack=None):
                  "assets/sound/guet.ogg.import", "assets/sound/urgence.ogg.import",
                  "assets/art/parcels.png.import", "assets/art/liaison.res", "assets/alloy.gdshader", "assets/propeller.gdshader", "assets/terrain.gdshader", "assets/uniform.gdshader", "assets/contact.gdshader"} <= files, "ressources principales")
         for script in ["main", "campaign", "assemblies", "landscape", "models", "scenery", "world",
-                       "carry", "controls", "trigger", "chart", "reconnaissance", "service_record", "patrol", "satchel", "archive", "diversion", "barrage", "wing_wake", "epilogue", "cinema", "overture", "resonance", "soundscape", "armory", "sentry", "impacts",
+                       "sweep", "carry", "controls", "trigger", "chart", "reconnaissance", "service_record", "patrol", "satchel", "archive", "diversion", "barrage", "wing_wake", "epilogue", "cinema", "overture", "resonance", "soundscape", "armory", "sentry", "impacts",
                        "field_radio", "short_circuit", "gait", "contact", "transport", "fracture"]:
             require(f"assets/{script}.gdc" in files, script)
         require({"assets/art/liaison_mid.res", "assets/art/liaison_far.res",

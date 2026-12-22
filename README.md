@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.32.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.33.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Perdre la trace
+
+![Un garde lève le bras dans la lumière du matin](docs/ordre-patrouille.jpg)
+
+Dans **Le clocher muet**, courez sur la route jusqu’à voir **Repéré**. Décalez-vous à droite derrière le camion. Quand **Ratissage** apparaît, accroupissez-vous et reculez à l’abri. La barre indique le temps de recherche restant. Si vous sortez trop tôt, les gardes peuvent vous repérer de nouveau.
+
+Le dernier garde à vous avoir vu donne le signal. Un compagnon se décale du côté où vous vous dirigiez, un autre surveille le poste. Ils partent du dernier point observé. Un bruit proche peut ensuite les détourner. Les croisillons métalliques de Normandie obligent le joueur et ses poursuivants à contourner le barrage.
+
+[Voir la route au moment du contact](docs/alerte-route.jpg) · [Suivre les positions des gardes](docs/ratissage-0.33.0.csv) · [Reproduire les deux prises](#reproduire-perdre-la-trace)
 
 ## À couvert
 
@@ -432,7 +442,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.32.0.apk --previous build/0.31.0.apk
+python3 tools/check_apk.py build/0.33.0.apk --previous build/0.32.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -441,6 +451,40 @@ godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
+
+### Reproduire Perdre la trace
+
+Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js, FFmpeg et un affichage OpenGL sont nécessaires pour produire et comparer les deux films. Le contrôle Android utilise aussi les outils du SDK. Le test des postes et celui des recherches fonctionnent sans affichage. Les pilotes de capture restent externes à l’APK.
+
+```sh
+set -eu
+out="$PWD/build/0.33.0"
+pack="$PWD/build/0.33.0.zip"
+mkdir -p "$out/player" "$out/patrol"
+python3 - "$pack" <<'PYTHON'
+from zipfile import ZipFile
+import sys
+with ZipFile('build/0.33.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+    for key in apk.namelist():
+        if key.startswith('assets/') and not key.endswith('/'):
+            pack.writestr(key[7:], apk.read(key))
+PYTHON
+python3 tools/check_apk.py build/0.33.0.apk --previous build/0.32.0.apk --pack "$pack"
+for test in check_sweep check_posts
+do
+  godot --headless --main-pack "$pack" --script "$PWD/tools/$test.gd" -- exercise 0 touch
+done
+CAPTURE_DIR="$out/player" godot --write-movie "$out/player/play.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/sweep_take.gd" -- exercise 0 touch trace
+CAPTURE_DIR="$out/patrol" godot --write-movie "$out/patrol/play.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/sweep_take.gd" -- exercise 0 touch trace cutaway
+python3 tools/cut_window.py "$out/player" "$out/Repli.mp4" --sweep
+python3 tools/cut_window.py "$out/patrol" "$out/Patrouille.mp4" --sweep
+python3 tools/check_sweep_films.py "$out/player" "$out/patrol" "$out/Repli.mp4" "$out/Patrouille.mp4"
+python3 tools/sweep_mobile.py "$out/Repli.mp4" "$out/Patrouille.mp4" "$out/Deux-vues.mp4"
+python3 tools/sweep_report.py "$out/player" "$out/patrol" "$out/Ratissage.html"
+node tools/check_sweep_report.cjs "$out/Ratissage.html"
+```
+
+Le CSV compte les images à partir de zéro. X et Z sont des positions en mètres. A, B et C désignent les trois gardes du premier poste. Les rôles 0 à 3 correspondent à l’absence d’ordre, à l’avance, au débordement et au guet. Les colonnes Xvu et Zvu conservent la dernière position connue. La caméra extérieure est un outil de tournage. Les deux mixages 5.1 utilisent le point d’écoute du joueur. Le film utilise un rendu hors ligne à cadence fixe.
 
 ### Reproduire À couvert
 
@@ -1130,4 +1174,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.32.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.33.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

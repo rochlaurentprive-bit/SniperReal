@@ -633,6 +633,8 @@ func landmark(center, index, flip):
 			# Barricade on the road shoulder.
 			for i in 4:
 				var q = floor_at(center + Vector3(flip * 4, 0, 18 + i * 3))
+				# Keep both patrols and the player outside the crossed steel beams.
+				blocks.append(AABB(q - Vector3(.74, 0, 1.06), Vector3(1.48, 1.27, 2.12)))
 				for angle in [-.78, .78]:
 					box(
 						self,

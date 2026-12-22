@@ -7,7 +7,7 @@ import film_surround
 from film_levels import mix
 
 
-def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False, chart=False, trail=False, watch=False, witness=False, recon=False, dawn=False, listening=None, pad_run=False):
+def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False, chart=False, trail=False, watch=False, witness=False, recon=False, dawn=False, listening=None, pad_run=False, sweep=False):
     trace = folder / "sound.jsonl"
     duration, mission = (10, "01") if bolt else (9, "16")
     if listening is not None:
@@ -16,7 +16,7 @@ def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, a
         duration, mission = 14, "01"
     if pad_run:
         duration, mission = 7, "21"
-    if witness:
+    if witness or sweep:
         duration, mission = 12, "01"
     if watch:
         duration, mission = 7, "01"
@@ -65,6 +65,7 @@ if __name__ == "__main__":
     take.add_argument("--listening", type=int, choices=(0, 15), help="12-second hold and shot, zero-based mission")
     take.add_argument("--dawn", action="store_true", help="14-second first mission from the opening to the road")
     take.add_argument("--recon", action="store_true", help="14-second aircraft, map and shot")
+    take.add_argument("--sweep", action="store_true", help="12-second break of contact in Normandy")
     take.add_argument("--witness", action="store_true", help="12-second patrol response to a masked shot")
     take.add_argument("--pad-run", action="store_true", help="7-second gamepad run in the Rhineland")
     take.add_argument("--watch", action="store_true", help="7-second aircraft tracking with two scope settings")
@@ -79,4 +80,4 @@ if __name__ == "__main__":
     take.add_argument("--patrol", action="store_true", help="9-second patrol tracking shot")
     take.add_argument("--bolt", "--carry", action="store_true", help="10-second take from mission 01")
     args = parser.parse_args()
-    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail, args.watch, args.witness, args.recon, args.dawn, args.listening, args.pad_run)
+    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail, args.watch, args.witness, args.recon, args.dawn, args.listening, args.pad_run, args.sweep)

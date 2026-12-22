@@ -1,5 +1,41 @@
 # Journal de production
 
+## 0.33.0 • 22 décembre 2026
+
+### Perdre la trace
+
+![Le chef de poste donne le signal en Normandie](docs/ordre-patrouille.jpg)
+
+Après un contact confirmé, le dernier témoin qui perd le joueur de vue lève le bras. Il avance vers le dernier point observé. Un compagnon se décale en fonction du dernier déplacement visible, un troisième reste au poste et s’accroupit. Le signal reste local au poste, jusqu’à 27 m à découvert et 14 m à travers un obstacle. Chaque garde conserve sa propre perception. Un nouveau contact ou un bruit assez proche peut interrompre sa recherche.
+
+Le bandeau **Ratissage** et sa barre donnent le temps de recherche restant. Six secondes sans nouvelle piste suffisent pour que les gardes regagnent leur poste. Pendant le tournage en Normandie, le plan en hauteur a révélé qu’un garde traversait les croisillons métalliques. Les vingt éléments de barrage de ce front participent désormais à la navigation, aux collisions et aux lignes de vue. Leur volume reste approximatif.
+
+![Repli derrière le camion, accroupi](docs/abri-camion.jpg)
+
+### Essais de recherche
+
+Les 51 735 contrôles par exécution couvrent les 25 missions à raison d’une cadence par mission parmi 10, 24, 30, 60 et 90 Hz. Sur chaque front, les cinq cadences sont représentées. Les deux replis silencieux vers des points opposés produisent les mêmes transformations des trois gardes. Le test vérifie aussi la reprise de contact, un son proche, un témoin isolé, l’expiration de la recherche et un détour imposé autour des croisillons. Ce dernier contrôle échouait avec le premier export, avant la correction des obstacles.
+
+Une autre série de 15 200 contrôles exerce les 25 postes, deux fois chacun avec des déplacements de sens opposé. Les 50 recherches incluent une progression latérale et un garde en guet. Les deux séries passent sur les sources puis sur les ressources du nouvel APK. Les 50 parcours de patrouille historiques totalisent 15 000 pas sans échec.
+
+### Version de test
+
+APK ARM64 de 86 942 263 octets, code 33, Android 7 minimum et cible API 36. Paysage, aucune permission demandée. Signatures v2 et v3 et alignements vérifiés. Certificat identique à celui de la 0.32.0. Empreinte SHA-256 `0ca073e7334e8f8021bfeffdb5f4dfb83569966757b6ba131f8601c6f04caf41`. Les 340 ressources du paquet de test correspondent octet pour octet à celles de l’APK.
+
+Les tests automatisés terminent les 25 missions, vérifient 120 itinéraires et 50 distinctions sur les sources et le paquet. Les essais comprennent 36 dispositions tactiles, 72 gestes, 25 relevés à la manette simulée et la conservation des réglages et de la progression. Les 31 vues de l’oculaire ont été contrôlées sous OpenGL ES 3.0 avec Mesa.
+
+### Deux caméras, une fuite
+
+En mission 01, les deux prises de 12 secondes partent du déploiement et envoient 198 événements tactiles. Les gardes repèrent le joueur à l’image 38. Le camion interrompt le contact à l’image 46. La barre disparaît à l’image 190. Les équipiers commencent leur retour une image avant le chef, selon l’ordre de mise à jour. Le joueur termine à 100 points de vie, sans avoir tiré.
+
+Le [relevé des trajectoires](docs/ratissage-0.33.0.csv) conserve les 288 états de la séquence. Les trois gardes partagent le dernier point visible, même lorsque le joueur s’en éloigne de 4,71 m. Avant le premier retour, les déplacements nets du chef et du garde de flanc atteignent 10,05 et 9,89 m. Le guetteur reste en place. Les positions, les rôles et les animations concordent sur les deux prises et le contrôle OpenGL ES 3.0. Les 288 relevés sonores des films coïncident hors identifiants internes.
+
+Les 42 captures témoins donnent un écart moyen maximal de 0,71 sur 255 en luminance réduite pour les deux MP4. Les mêmes vues contrôlées dans les deux moitiés de la vidéo verticale donnent au plus 1,71 sur 255. Elle reprend la piste stéréo du joueur à l’identique. Le lecteur hors ligne réunit les 21 paires et les trajectoires, avec sept temps forts. Le carnet présente les 25 sujets photographiques et un guide de repli en trois images.
+
+En Rhénanie, le pilote de test reproduit la course, l’orientation au stick et le suivi de l’avion à la lunette. Le premier relevé arrive après 5,29 s. Les 17 images témoins concordent avec le film de 7 s. Dans les Ardennes, 181 événements tactiles commandent la visée, le tir sur la radio à l’image 76, le rechargement et le déplacement. Le tir reste couvert par le bruit des détonations.
+
+Les films sont calculés à 24 images par seconde dans Godot sur Linux avec Mesa, à partir des ressources embarquées. La caméra extérieure sert uniquement à la capture. Les pistes 5.1 sont reconstruites hors ligne à partir des événements sonores. Le jeu garde sa sortie stéréo spatialisée. Installation, performances, latence, autonomie, manette physique et écoute multicanal restent à vérifier sur matériel réel. Les personnages restent stylisés et les cinq secteurs ouverts délimités. Le prototype reste en deçà du photoréalisme AAA.
+
 ## 0.32.0 • 22 décembre 2026
 
 ### À couvert

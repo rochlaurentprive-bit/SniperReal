@@ -653,7 +653,9 @@ func awareness():
 		return
 	var urgent = watch.status == watch.CONTACT
 	var title = "REPÉRÉ" if urgent else ("RECHERCHE" if watch.status == watch.SEARCH else "SOUPÇON")
-	if watch.discovery:
+	if watch.sweeping:
+		title = "RATISSAGE"
+	elif watch.discovery:
 		title = "GARDE À TERRE"
 	elif watch.diverted:
 		title = "DIVERSION"
@@ -664,6 +666,12 @@ func awareness():
 	draw_rect(Rect2(c.x - 75, y + 23, 150, 3), Color("4c4a42"))
 	var span = 75. * clampf(watch.level, 0., 1.)
 	draw_rect(Rect2(c.x - span, y + 23, span * 2., 3), tint)
+	if watch.sweeping:
+		for i in [-1., 1.]:
+			var off = 79. + 8. * sin(g.elapsed * 5.)
+			var mark = Vector2(c.x + off * i, y + 8.)
+			line(mark + Vector2(-5. * i, -5.), mark, tint, 2.)
+			line(mark + Vector2(-5. * i, 5.), mark, tint, 2.)
 	var dir = Vector2.UP.rotated(watch.bearing)
 	var p = c + dir * 112.
 	var side = dir.orthogonal() * 7.

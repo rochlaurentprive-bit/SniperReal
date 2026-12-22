@@ -31,12 +31,26 @@ guide = [
     ("releve", "Lire la carte", "Relevé du poste D4 et direction des trois gardes",
      "Touchez Carte ou appuyez sur ↑, puis zoomez avec + ou RB. Les éventails montrent la direction du regard lors du message. Les positions restent fixes et disparaissent après 40 secondes de jeu."),
 ]
-steps = []
-for number, (filename, name, alt, text) in enumerate(guide, 1):
-    image = base64.b64encode((root / f"docs/{filename}.jpg").read_bytes()).decode()
-    steps.append(f'<section><b>0{number}　{name}</b><p>{text}</p>'
-                 f'<img loading="lazy" width="1280" height="720" alt="{alt}" '
-                 f'src="data:image/jpeg;base64,{image}"></section>')
+withdrawal = [
+    ("alerte-route", "Rompre le contact", "Le joueur repéré au bord de la route",
+     "Sur la route du clocher, le camion donne un abri. Dès que Repéré apparaît, glissez-vous derrière le capot. À la manette, le stick gauche permet de se décaler sans perdre de vue la route."),
+    ("ordre-patrouille", "Lire le signal", "Vue extérieure du chef de poste, bras levé",
+     "La vue extérieure montre le chef de poste au moment où il perd le contact. Il indique la dernière position observée. Un garde peut se décaler sur le côté et un autre se mettre en guet."),
+    ("abri-camion", "Changer de position", "Le joueur accroupi à couvert derrière le camion",
+     "Touchez Bas ou appuyez sur B pour vous accroupir. Reculez doucement en gardant le camion entre les gardes et vous. La barre Ratissage indique le temps restant. Vérifiez la route avant de repartir."),
+]
+
+
+def illustrations(items):
+    steps = []
+    for number, (filename, name, alt, text) in enumerate(items, 1):
+        image = base64.b64encode((root / f"docs/{filename}.jpg").read_bytes()).decode()
+        steps.append(f'<section><b>0{number}　{name}</b><p>{text}</p>'
+                     f'<img loading="lazy" width="1280" height="720" alt="{alt}" '
+                     f'src="data:image/jpeg;base64,{image}"></section>')
+    return "".join(steps)
+
+
 html = """<!doctype html><html lang="fr">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ligne de brume · Carnet des opérations</title>
@@ -71,9 +85,10 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <details hidden><summary>Voir un exemple de cadrage</summary>
 <figure><img alt="" width="480" height="360"><figcaption>Vue de test du moteur avec une caméra placée pour vérifier ce sujet. Le tirage dans le jeu dépend de votre position et du moment choisi.</figcaption></figure>
 </details>
+<details id="search"><summary>Échapper à une patrouille · Mission 01</summary>SWEEP_STEPS</details>
 <details id="guide"><summary>Liaison air-sol en trois images · Mission 01</summary>RECON_STEPS</details>
 <details id="return"><summary>Révéler le message de fin de mission</summary><p id="news"></p></details></article></main>
-<footer>25 missions · 50 distinctions · 25 relevés · 25 clichés · Version 0.32.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+<footer>25 missions · 50 distinctions · 25 relevés · 25 clichés · Version 0.33.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
 const {REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');
@@ -113,4 +128,4 @@ REGIONS.forEach((r,z)=>{
 </script></html>"""
 out = args.output
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(html.replace("RECON_STEPS", "".join(steps)).replace("ARTWORK", art).replace("DATASET", json.dumps(data, ensure_ascii=False)))
+out.write_text(html.replace("RECON_STEPS", illustrations(guide)).replace("SWEEP_STEPS", illustrations(withdrawal)).replace("ARTWORK", art).replace("DATASET", json.dumps(data, ensure_ascii=False)))

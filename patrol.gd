@@ -4,6 +4,9 @@ extends RefCounted
 enum { ROUTINE, CURIOUS, CONTACT, SEARCH, RETURNING }
 const EYE = Vector3(0, 1.57, 0)
 enum { NONE, CHECK, WATCH, EXAMINE, COVER }
+const Sweep = preload("res://sweep.gd")
+var sweeping = false
+var sweeps = 0
 var discovery = false
 var reports = 0
 var next_check = 0.
@@ -19,6 +22,8 @@ var search_time = 0.
 
 func reset(guards):
 	status = ROUTINE
+	sweeping = false
+	sweeps = 0
 	discovery = false
 	reports = 0
 	next_check = 0.
@@ -32,6 +37,11 @@ func reset(guards):
 		e.merge(
 			{
 				"mode": ROUTINE,
+				"sweep": Sweep.OFF,
+				"probe": e.start,
+				"tracked": false,
+				"trend": Vector3.ZERO,
+				"scan_side": 1.,
 				"task": NONE,
 				"reported": false,
 				"react": 0.,
@@ -94,7 +104,14 @@ func divert(g, point, radius):
 func investigate(e, point, seconds):
 	if e.mode == CONTACT:
 		return
-	if e.task != NONE or e.mode != SEARCH or point.distance_to(e.memory) > 2.:
+	e.tracked = false
+	if (
+		e.sweep != Sweep.OFF
+		or e.task != NONE
+		or e.mode != SEARCH
+		or point.distance_to(e.memory) > 2.
+	):
+		e.sweep = Sweep.OFF
 		e.task = NONE
 		e.path = []
 		e.memory = point
@@ -309,6 +326,8 @@ func follow_sound(g, e, dt):
 
 func travel(g, e, dt):
 	var searching = e.mode == SEARCH
+	if searching and e.sweep != Sweep.OFF:
+		return Sweep.travel(self, g, e, dt)
 	if searching and e.task in [EXAMINE, COVER]:
 		return respond(g, e, dt)
 	if searching and e.task != NONE:
@@ -351,6 +370,7 @@ func notice(g, e, dt, speed):
 	var visible_now = sees(g, e, speed)
 	e.timer = maxf(0., e.timer - dt)
 	if visible_now:
+		Sweep.observe(e, g.pos, dt)
 		if e.task != NONE:
 			e.task = NONE
 			e.mode = CURIOUS
@@ -382,11 +402,16 @@ func notice(g, e, dt, speed):
 				g.hp -= 10 + g.zone * 1.2
 				g.pain = .52
 		return false
-	if e.mode == CONTACT or e.mode == CURIOUS:
+	e.tracked = false
+	var lost = e.mode == CONTACT
+	if lost or e.mode == CURIOUS:
 		e.mode = SEARCH if e.meter > .32 else RETURNING
 		e.timer = 6. if e.mode == SEARCH else 0.
+	if lost and Sweep.begin(self, g, e, g.enemies):
+		sweeps += 1
 	e.meter = maxf(0., e.meter - dt * .42)
 	if e.mode == SEARCH and e.timer <= 0.:
+		e.sweep = Sweep.OFF
 		e.task = NONE
 		e.mode = RETURNING
 		e.path.clear()
@@ -396,6 +421,7 @@ func notice(g, e, dt, speed):
 func step(g, dt, speed):
 	discover(g, dt)
 	discovery = false
+	sweeping = false
 	diverted = false
 	status = ROUTINE
 	level = 0.
@@ -421,8 +447,13 @@ func step(g, dt, speed):
 		var delta = e.memory - b.position
 		var elevation = clampf(atan2(delta.y, Vector2(delta.x, delta.z).length()), -.39, .39)
 		b.inspecting = e.task == CHECK and e.inspect > 0. and e.inspect < 1.42 and e.mode == SEARCH
-		b.signalling = e.task == EXAMINE and e.react > .29
-		b.crouching = e.task == EXAMINE and e.phase == 2 and e.inspect < 1.52
+		b.signalling = (
+			(e.task == EXAMINE and e.react > .29) or (e.sweep == Sweep.LEAD and e.react > .1)
+		)
+		b.crouching = (
+			(e.task == EXAMINE and e.phase == 2 and e.inspect < 1.52)
+			or (e.sweep == Sweep.HOLD and e.inspect > .4 and e.timer > 1.)
+		)
 		b.animate(dt, g.elapsed, e.stride, walking, alert, elevation)
 		if b.gait.contact >= 0 and b.gait.last_length > .21 and b.position.distance_to(g.pos) < 38.:
 			var sound_position = b.gait.feet[b.gait.contact].origin
@@ -434,16 +465,24 @@ func step(g, dt, speed):
 		var weight = 0.
 		if e.mode == CONTACT:
 			weight = 4.
-		elif e.mode == CURIOUS or (e.mode == SEARCH and e.meter > 0. and e.timer >= 6.):
+		elif (
+			e.mode == CURIOUS
+			or (e.mode == SEARCH and e.meter > 0. and e.timer >= 6. and e.sweep == Sweep.OFF)
+		):
 			weight = 2. + e.meter
 		elif e.mode == SEARCH:
-			weight = (.15 if e.task in [CHECK, WATCH] else 1.) + e.timer / 10.
+			weight = (
+				1.85
+				if e.sweep != Sweep.OFF
+				else (.15 if e.task in [CHECK, WATCH] else 1.) + e.timer / 10.
+			)
 		if weight > priority:
 			priority = weight
+			sweeping = e.sweep != Sweep.OFF
 			diverted = e.task in [CHECK, WATCH]
 			discovery = e.task in [EXAMINE, COVER]
 			status = CURIOUS if weight >= 2. and weight < 4. else e.mode
-			level = e.timer / 8. if status == SEARCH else e.meter
+			level = e.timer / (Sweep.DURATION if sweeping else 8.) if status == SEARCH else e.meter
 			var diff = b.position - g.pos
 			bearing = wrapf(atan2(diff.x, -diff.z) + g.yaw, -PI, PI)
 		if g.hp <= 0:
