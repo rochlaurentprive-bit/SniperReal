@@ -91,7 +91,7 @@ def run(apk, previous):
                  "assets/sound/guet.ogg.import", "assets/sound/urgence.ogg.import",
                  "assets/art/parcels.png.import", "assets/art/liaison.res", "assets/alloy.gdshader", "assets/propeller.gdshader", "assets/terrain.gdshader", "assets/uniform.gdshader", "assets/contact.gdshader"} <= files, "ressources principales")
         for script in ["main", "campaign", "assemblies", "models", "scenery", "world",
-                       "controls", "chart", "reconnaissance", "service_record", "patrol", "satchel", "archive", "diversion", "barrage", "wing_wake", "epilogue", "cinema", "overture", "soundscape", "armory", "sentry", "impacts",
+                       "controls", "chart", "reconnaissance", "service_record", "patrol", "satchel", "archive", "diversion", "barrage", "wing_wake", "epilogue", "cinema", "overture", "resonance", "soundscape", "armory", "sentry", "impacts",
                        "field_radio", "short_circuit", "gait", "contact", "transport", "fracture"]:
             require(f"assets/{script}.gdc" in files, script)
         require({"assets/art/liaison_mid.res", "assets/art/liaison_far.res",
@@ -118,11 +118,12 @@ def run(apk, previous):
         kit = re.search(rb'path="res://([^"]+)"', z.read("assets/sound/kit.ogg.import"))
         require(kit and "assets/" + kit[1].decode() in files, "bruitage de chute")
         print("Six sons d’impact et leurs ressources importées présents")
-        for name in ["whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
+        for name in ["pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
             path = f"assets/sound/{name}.ogg.import"
             require(path in files, path)
             clip = re.search(rb'path="res://([^"]+)"', z.read(path))
             require(clip and "assets/" + clip[1].decode() in files, name)
+        print("Cordes de visée, pouls, reprise de souffle et écho de façade présents")
         print("Cinq thèmes régionaux, sifflet, détonation, écho, survol, obturateur, lancer et contacts présents")
         for name in ["panel.jpg", "dial.png", "flare.png", "soot.png", "arc.ogg"]:
             folder = "sound" if name.endswith(".ogg") else "art/relay"

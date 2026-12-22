@@ -1,8 +1,9 @@
 extends RefCounted
-## Three phase-locked stems and a regional soloist. World audio keeps playing when the score is muted.
+## Four phase-locked stems and a regional soloist. World audio keeps playing when the score is muted.
 const Patrol = preload("res://patrol.gd")
 const STEMS = ["veille", "guet", "urgence"]
 const THEMES = ["estuaire", "lavande", "sapins", "givre", "acier"]
+var ear = preload("res://resonance.gd").new()
 var solo = ""
 var edition = 0
 const AMBIENCE = [
@@ -17,7 +18,7 @@ var score = AudioStreamSynchronized.new()
 var music = AudioStreamPlayer.new()
 var voices = []
 var anchors = []
-var levels = [-13., -60., -65., -60.]
+var levels = [-13., -60., -65., -60., -70.]
 var shot_dip = 0.
 var refresh = 0.
 var trace: FileAccess
@@ -36,7 +37,8 @@ func start(g):
 		var safety = AudioEffectHardLimiter.new()
 		safety.ceiling_db = -1.
 		AudioServer.add_bus_effect(0, safety)
-	score.stream_count = STEMS.size() + 1
+	score.stream_count = STEMS.size() + 2
+	score.set_sync_stream(4, preload("res://sound/suspens.ogg"))
 	for i in STEMS.size():
 		score.set_sync_stream(i, load("res://sound/" + STEMS[i] + ".ogg"))
 		score.set_sync_stream_volume(i, levels[i])
@@ -62,12 +64,12 @@ func start(g):
 
 
 func region(g):
-	# Rebind all four parts at the same downbeat. Keep only this front's
+	# Rebind all five parts at the same downbeat. Keep only this front's
 	# soloist active, including after returning to a previously visited front.
 	music.stop()
 	solo = THEMES[g.zone]
 	edition += 1
-	levels = [-13., -60., -65., -60.]
+	levels = [-13., -60., -65., -60., -70.]
 	score.set_sync_stream(3, load("res://sound/" + solo + ".ogg"))
 	for i in levels.size():
 		score.set_sync_stream_volume(i, levels[i])
@@ -118,6 +120,14 @@ func place(g):
 
 
 func targets(g):
+	var mix = base_mix(g)
+	var f = ear.focus if g.state == "play" else 0.
+	mix[3] -= 8. * f
+	mix.append(lerpf(-70., -6., sqrt(f)))
+	return mix
+
+
+func base_mix(g):
 	if g.state == "intro":
 		return [-12., -21., -36., -10.]
 	if g.state == "lost":
@@ -137,6 +147,7 @@ func targets(g):
 func update(g, dt):
 	if g.state == "pause":
 		return
+	ear.update(g, dt)
 	refresh -= dt
 	if refresh <= 0.:
 		place(g)
@@ -144,7 +155,7 @@ func update(g, dt):
 	var goal = targets(g)
 	var dip = maxf(shot_dip * 7., g.barrage.covered * 4.) + g.ads * 3.
 	for i in levels.size():
-		var speed = 7. if goal[i] > levels[i] else 1.7
+		var speed = 7. if goal[i] > levels[i] else (5. if i == 4 else 1.7)
 		levels[i] = lerpf(levels[i], goal[i], 1. - exp(-speed * dt))
 		score.set_sync_stream_volume(i, levels[i] - dip)
 	for i in 2:
@@ -155,6 +166,7 @@ func update(g, dt):
 
 
 func transition(g):
+	ear.transition(g)
 	refresh = 0.
 	if g.state in ["intro", "menu"]:
 		shot_dip = 0.
@@ -180,7 +192,7 @@ func log_frame(g):
 		events.append(event)
 	if not music.stream_paused:
 		for i in levels.size():
-			var clip = STEMS[i] if i < 3 else solo
+			var clip = STEMS[i] if i < 3 else (solo if i == 3 else "suspens")
 			events.append([clip + str(edition), clip, score.get_sync_stream_volume(i), 1.])
 	trace.store_line(JSON.stringify([frame, g.state, g.patrol.status, events]))
 	frame += 1

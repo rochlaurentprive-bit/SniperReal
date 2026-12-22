@@ -432,7 +432,21 @@ func scope_view():
 		WHITE
 	)
 	draw_rect(Rect2(c.x - 75, c.y + radius - 41, 150, 3), Color("212728"))
-	draw_rect(Rect2(c.x - 75, c.y + radius - 41, 150 * g.breath, 3), WHITE)
+	var heart = g.audio.ear
+	var tint_breath = WHITE
+	if held or g.breath < .25:
+		tint_breath = GOLD if g.breath > .25 else Color("f58661")
+		var base = c + Vector2(-75., radius - 39.5)
+		var head = base + Vector2(150 * g.breath, 0.)
+		draw_circle(head, 3. + heart.pulse * 5., Color(tint_breath, .38), true, -1., true)
+		draw_circle(head, 2.5 + heart.pulse * 1.7, tint_breath, true, -1., true)
+		var caption = (
+			"RELÂCHER" if g.breath <= 0. and g.steady else ("SOUFFLE" if held else "REPRISE")
+		)
+		label(caption, c.x - 77., c.y + radius - 18., 15, tint_breath)
+		if held:
+			label("%d BPM" % roundi(heart.rate), c.x + 19., c.y + radius - 18., 15, tint_breath)
+	draw_rect(Rect2(c.x - 75, c.y + radius - 41, 150 * g.breath, 3), tint_breath)
 	if g.scan > 0:
 		draw_arc(c, 62, -PI * .5, TAU * g.scan / 1.3 - PI * .5, 80, GOLD, 4, true)
 

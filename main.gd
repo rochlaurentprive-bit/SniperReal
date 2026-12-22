@@ -127,6 +127,9 @@ func _ready():
 	hud.g = self
 	add_child(hud)
 	for n in [
+		"pouls",
+		"reprise",
+		"facade",
 		"passage",
 		"shutter",
 		"swing",
@@ -697,6 +700,7 @@ func shoot():
 	patrol.noise(self, pos, 33. if damped else 98., 8.)
 	audio.shot_dip = 1.
 	sound("shot", -2)
+	audio.ear.reflect(self)
 	if (
 		controls.option(7)
 		and pad >= 0

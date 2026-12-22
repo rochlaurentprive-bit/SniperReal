@@ -1,5 +1,40 @@
 # Journal de production
 
+## 0.28.0 • 22 décembre 2026
+
+### Le souffle et la pierre
+
+![Pulsation à la lunette au début de la retenue](docs/souffle-visee.jpg)
+
+À la lunette, maintenir LB ou activer Souffle fait entrer « Suspens », une partie originale de cordes frottées et pincées. Elle partage la boucle de 48 secondes et les huit mesures de six secondes des autres parties. Le thème régional recule progressivement et revient quand le joueur respire. Le bouton Musique permet de conserver uniquement le son de la scène, y compris les battements et la reprise de souffle.
+
+Le point en bout de jauge suit la même impulsion que le son. Le pouls fictif passe de 62 à 106 battements par minute à pleine santé et peut accélérer encore si le personnage est blessé. Les doubles battements laissent une place aux fréquences audibles sur de petits haut-parleurs. La réserve de souffle garde sa durée de cinq secondes. La mécanique de visée et le niveau de bruit transmis aux gardes restent inchangés.
+
+![Fin de la retenue sur le poste radio des Ardennes](docs/pouls.jpg)
+
+Le coup de feu du joueur peut maintenant revenir depuis deux surfaces du décor. Le moteur examine les grands volumes de collision, limite les tests de visibilité à dix et choisit des directions distinctes. Il tient compte du trajet aller et de la position de l’auditeur au retour. Un obstacle sur le trajet du retour atténue le son. Les positions restent fixes dans le monde quand le joueur pivote. La carte et la pause suspendent les retours.
+
+Ces réflexions restent une approximation fondée sur les volumes de collision. La prise de son du fusil conserve sa réverbération intégrée. Les façades ne font pas l’objet d’une simulation acoustique complète.
+
+### Vérifications
+
+- Sur les sources puis sur les ressources Android, 6 450 contrôles par exécution couvrent les cinq régions et les cadences de 24, 30, 60 et 90 pas par seconde. Le test compte 140 pulsations et 42 retours potentiels aux 25 points de départ. Il vérifie la reprise, la désactivation de la musique et les appuis rapides.
+- Un enregistrement stéréo isolé place un mur à gauche puis à droite à 24 m. L’écart mesuré entre les canaux est de 10,46 dB. Le retour à 67 m est plus faible de 14,36 dB. Sans mur, le dernier intervalle reste silencieux. Le décalage entre l’événement du moteur et le son enregistré ne dépasse pas 8,81 ms pendant ce contrôle.
+- Les 25 missions automatisées se terminent sur les sources et le paquet de test. Les contrôles portent aussi sur 120 trajets, 50 distinctions, les premiers survols au stick simulé, 36 dispositions tactiles, 15 passages de commandes et les 75 interruptions des cinématiques.
+- Le paquet ARM64 code 28 conserve le certificat de la 0.27.0. Les signatures v2 et v3, les alignements et la correspondance octet pour octet des 325 fichiers de ressources sont vérifiés.
+
+### Films et écoute
+
+Dans chaque prise de douze secondes, les commandes tactiles simulées activent la visée, la retenue et le zoom ×10 avant le tir. Le premier objectif est validé, le joueur recharge puis avance d’environ dix mètres. En Normandie, les deux retours proviennent de surfaces à 11,4 et 27,9 m. Dans les Ardennes, deux surfaces à 30,1 et 33 m répondent de part et d’autre du joueur. Le pilote de test suit automatiquement la cible. Ce suivi est absent de l’APK.
+
+Les 34 images témoins de chacune des deux prises sont comparées aux films compressés. Dans les Ardennes, les 34 paires OpenGL et OpenGL ES 3.0 présentent un écart absolu moyen de 0,039 sur 255. Ces mesures utilisent Mesa llvmpipe sur ordinateur. Le rendu à 24 images par seconde pour les films ne renseigne pas sur la cadence du téléphone.
+
+Le lecteur hors ligne propose deux scènes et huit pistes reconstituées à partir des événements du moteur. Il permet d’isoler le pouls et le souffle, les cordes, les échos ou les sons restants. Un test sous Node vérifie les données PCM et simule la lecture, la pause, le changement de scène et les commandes de mixage. Une copie musicale stéréo de 48 secondes permet aussi d’écouter « Suspens » seul.
+
+Le montage stéréo applique au son enregistré des raccords de 32 ms pour compenser les différences de latence entre les effets locaux et spatialisés. Sur les quatre pistes des films définitifs, les sept battements, la reprise de souffle, le coup de feu et les deux réflexions de chaque prise sont détectés. Le décalage maximal par rapport au journal des événements atteint 38,23 ms pour le pouls et 13,84 ms pour les façades, soit moins d’une image à 24 images par seconde. La piste alternative 5.1 est reconstruite hors ligne.
+
+Le jeu reste un prototype stylisé. La tenue en charge, le haut-parleur et le casque sur Android, la manette physique et l’écoute sur six enceintes demandent encore des essais matériels.
+
 ## 0.27.0 • 22 décembre 2026
 
 ### Du ciel à la route

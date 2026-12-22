@@ -7,9 +7,11 @@ import film_surround
 from film_levels import mix
 
 
-def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False, chart=False, trail=False, watch=False, witness=False, recon=False, dawn=False):
+def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False, chart=False, trail=False, watch=False, witness=False, recon=False, dawn=False, listening=None):
     trace = folder / "sound.jsonl"
     duration, mission = (10, "01") if bolt else (9, "16")
+    if listening is not None:
+        duration, mission = 12, f"{listening + 1:02d}"
     if recon or dawn:
         duration, mission = 14, "01"
     if witness:
@@ -45,7 +47,7 @@ def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, a
     subprocess.run([
         "ffmpeg", "-v", "error", "-y", "-i", stereo, "-i", surround, *paths,
         "-map", "2:v" if picture else "0:v", "-map", "0:a", "-map", "1:a",
-        "-t", str(duration), *video, *mix(stereo, surround, duration, .42, radio=recon),
+        "-t", str(duration), *video, *mix(stereo, surround, duration, .42, radio=recon, listening=listening is not None),
         "-c:a", "aac", "-b:a:0", "192k", "-b:a:1", "448k",
         "-metadata:s:a:0", "title=Jeu stéréo", "-metadata:s:a:1", "title=Mixage 5.1",
         "-metadata", "title=Ligne de brume • Les cinq fronts" if montage or fronts else f"title=Ligne de brume • Mission {mission}", "-movflags", "+faststart", output,
@@ -58,6 +60,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--picture", type=Path, help="Already encoded picture with fade")
     take = parser.add_mutually_exclusive_group()
+    take.add_argument("--listening", type=int, choices=(0, 15), help="12-second hold and shot, zero-based mission")
     take.add_argument("--dawn", action="store_true", help="14-second first mission from the opening to the road")
     take.add_argument("--recon", action="store_true", help="14-second aircraft, map and shot")
     take.add_argument("--witness", action="store_true", help="12-second patrol response to a masked shot")
@@ -73,4 +76,4 @@ if __name__ == "__main__":
     take.add_argument("--patrol", action="store_true", help="9-second patrol tracking shot")
     take.add_argument("--bolt", action="store_true", help="10-second take from mission 01")
     args = parser.parse_args()
-    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail, args.watch, args.witness, args.recon, args.dawn)
+    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail, args.watch, args.witness, args.recon, args.dawn, args.listening)

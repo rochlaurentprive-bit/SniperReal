@@ -220,14 +220,44 @@ def align_radio(stereo, trace, offset):
     raise ValueError("Signal de liaison absent")
 
 
-def mix(stereo, surround, duration, fade, radio=False):
+def listening_offset(delay):
+    """Align the 12 s test driver's local cues without delaying 3D reflections.
+
+    Godot records the local player roughly one audio block before spatial
+    sounds. Join the two timing references in the decay, never on a transient.
+    Keep the actual stereo samples, with no generated or replaced effects.
+    """
+    if not 0 < delay < 41:
+        return ""
+    shot = 146/24
+    joins = [(1.97, .04), (3.39, .05), (shot+.037, .014), (shot+.342, .036), (8.2, .04)]
+    count = len(joins)+1
+    graph = f"asplit={count}" + "".join(f"[a{i}]" for i in range(count)) + ";"
+    for i in range(count):
+        shift = delay/1000 if i%2 == 0 else 0
+        start = joins[i-1][0] - joins[i-1][1]/2 - shift if i else 0
+        end = joins[i][0] + joins[i][1]/2 - shift if i < len(joins) else 12.
+        graph += f"[a{i}]atrim=start={start:.8f}:end={end:.8f},asetpts=PTS-STARTPTS,"
+        graph += f"adelay={delay}:all=1[x0];" if i == 0 else f"anull[x{i}];"
+    last = "[x0]"
+    for i, (_, width) in enumerate(joins):
+        graph += f"{last}[x{i+1}]acrossfade=d={width}"
+        if i < len(joins)-1:
+            last = f"[z{i}]"
+            graph += last + ";"
+    return graph + ","
+
+
+def mix(stereo, surround, duration, fade, radio=False, listening=False):
     # Trim the engine's empty shutdown frames before measuring. Use one
     # constant gain per track, leaving headroom for overshoots after AAC.
     effects = f"atrim=end={duration},afade=t=out:st={duration-fade:.2f}:d={fade}"
     delay = cue_delay(stereo, stereo.parent / "sound.jsonl")
     print(f"Recalage stéréo • {delay} ms")
     offset = ""
-    if delay < 0:
+    if listening and 0 < delay < 41:
+        offset = listening_offset(delay)
+    elif delay < 0:
         offset = f"atrim=start={-delay/1000:.3f},asetpts=PTS-STARTPTS,"
     elif delay > 0:
         offset = before_shot(stereo, stereo.parent / "sound.jsonl", delay) or f"adelay={delay}:all=1,"

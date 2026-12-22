@@ -1,6 +1,14 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.27.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.28.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Le souffle et la pierre
+
+![Dans les Ardennes, le repère orangé indique que le souffle touche à sa fin](docs/pouls.jpg)
+
+Visez avec **LT** et maintenez **LB** à la manette. Sur écran tactile, utilisez **Visée** puis **Souffle**. La première pulsation fait apparaître le rythme cardiaque simulé sous la lunette. Le point qui suit la réserve de souffle bat en même temps. Le rythme accélère à mesure que la réserve diminue et en cas de blessure. Quand la jauge passe à l’orange, relâchez **LB** ou touchez à nouveau **Souffle** pour récupérer.
+
+À l’oreille, les cordes de « Suspens » prennent le dessus sur la mélodie régionale. Après une retenue prolongée, on entend le personnage reprendre son souffle. Une fois le coup parti, les façades proches peuvent renvoyer le son de part et d’autre de la route. Tournez la tête pour situer ces retours au casque. Ces indices ne modifient ni la trajectoire du tir ni l’alerte des gardes.
 
 ## Du ciel à la route
 
@@ -325,7 +333,7 @@ Le mode Éco limite la cadence à 30 images par seconde, réduit la végétation
 
 ## Son et infiltration
 
-Quatre parties de 48 secondes tournent ensemble à 80 pulsations par minute. Le thème « Veille » accompagne un motif différent par région. Le motif s’efface quand le combat commence et revient au premier plan après l’extraction. Les cordes de « Guet » montent avec le soupçon. Les percussions et les cuivres d’« Urgence » entrent au contact, puis reculent pendant la recherche. La lunette baisse la musique et les ambiances de 3 dB. Le départ du coup les baisse de 7 dB supplémentaires pendant un peu plus d’une demi-seconde. Le bouton **Musique** dans le menu coupe les quatre pistes et conserve les bruitages.
+Cinq parties de 48 secondes tournent ensemble à 80 pulsations par minute. Le thème « Veille » accompagne un motif différent par région. Le motif s’efface quand le combat commence et revient au premier plan après l’extraction. Les cordes de « Guet » montent avec le soupçon. Les percussions et les cuivres d’« Urgence » entrent au contact, puis reculent pendant la recherche. La lunette baisse la musique et les ambiances de 3 dB. Le départ du coup les baisse de 7 dB supplémentaires pendant un peu plus d’une demi-seconde. Le bouton **Musique** dans le menu coupe les cinq pistes et conserve les bruitages.
 
 | Front | Partie régionale | Deux sources placées dans la carte |
 | --- | --- | --- |
@@ -384,7 +392,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.27.0.apk --previous build/0.26.0.apk
+python3 tools/check_apk.py build/0.28.0.apk --previous build/0.27.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -393,6 +401,30 @@ godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
+
+### Écouter et contrôler la 0.28.0
+
+Extraire les fichiers du dossier `assets` de l’APK directement à la racine de `build/0.28.0.zip`. Les tests utilisent Godot 4.7.2, FFmpeg, Python avec NumPy, SciPy et Pillow, et ImageMagick pour les photos du lecteur. Les quatre sons originaux sont fournis. Pour les régénérer, lancer `python3 tools/resonance.py` puis réimporter le projet dans Godot. Seul le morceau `suspens.ogg` boucle parmi ces quatre sons.
+
+```sh
+out="$PWD/build/0.28.0"
+pack="$PWD/build/0.28.0.zip"
+mkdir -p "$out/front0" "$out/front15"
+godot --headless --main-pack "$pack" --script "$PWD/tools/check_resonance.gd" -- exercise 0 touch
+godot --write-movie "$out/probe.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/echo_probe.gd" -- exercise 0 touch
+python3 tools/measure_echo.py "$out/probe.avi"
+for z in 0 15
+do
+  CAPTURE_DIR="$out/front$z" godot --fixed-fps 24 --write-movie "$out/front$z/play.avi" --main-pack "$pack" --script "$PWD/tools/resonance_take.gd" -- exercise "$z" touch trace
+  python3 tools/cut_window.py "$out/front$z" "$out/Souffle-$z.mp4" --listening "$z"
+done
+python3 tools/check_resonance_films.py "$out" "$out"
+python3 tools/listening_room.py "$out" "$out/Ecoute.html"
+```
+
+Le lecteur HTML hors ligne contient deux scènes de douze secondes. Le bouton **Solo** isole l’une des quatre familles sonores. **Rejouer le tir** reprend la lecture juste avant le coup. Les quatre groupes sont reconstruits à partir du journal sonore des parties, ramenés en stéréo à 24 kHz et normalisés avec un gain commun. Le lecteur utilise le son Web Audio après une action de l’utilisateur. Pour écouter le son stéréo enregistré directement par le moteur, choisir la première piste du film.
+
+Le test acoustique place un mur à environ 24 m à gauche puis à droite. Il éloigne ensuite la surface à 67 m et termine sans obstacle. La caméra est placée en hauteur dans ce test isolé. En partie, le moteur cherche au maximum deux retours sur les grands volumes de collision, dans un rayon de 9 à 98 m. Il vérifie les obstacles sur le trajet et calcule le retard avec une vitesse du son de 343 m/s. Le calcul reste une approximation de première réflexion. Il ne modélise ni la diffraction ni les réflexions multiples.
 
 ### Reproduire les ouvertures et la prise en main de la 0.27.0
 
@@ -936,4 +968,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.27.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.28.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
