@@ -97,7 +97,7 @@ func _ready():
 	add_child(cam)
 	lure.setup(self)
 	cam.near = .025
-	cam.far = 480
+	cam.far = 1800
 	testing = "test" in args
 	trailer = "trailer" in args
 	replay = "film" in args or trailer
@@ -292,6 +292,7 @@ func quality():
 	for lamp in get_tree().get_nodes_in_group("scenery_lights"):
 		lamp.visible = not economy
 	world.surface.set_shader_parameter("economy", economy)
+	world.relief.material.set_shader_parameter("economy", economy)
 	Engine.max_fps = 30 if economy else 60
 	for vegetation in world.foliage:
 		vegetation.multimesh.visible_instance_count = (
@@ -1013,6 +1014,8 @@ func _process(dt):
 		return
 	tick(dt)
 	barrage.detail(self)
+	if state == "play" and not economy:
+		world.relief.material.set_shader_parameter("travel", elapsed)
 	model.actors.detail(cam)
 	audio.update(self, minf(dt, .1))
 	audio.log_frame(self)

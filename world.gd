@@ -29,6 +29,7 @@ var base_fog: float
 var focus_amount = 0.0
 var shade: Image
 var ridge_noise = FastNoiseLite.new()
+var relief
 var scenery = preload("res://scenery.gd").new()
 const CURVES = [.35, 1.65, 1.15, .58, .12]
 const TRACKS = [
@@ -55,8 +56,8 @@ func height(x, z):
 	var rim = smoothstep(198, 297, maxf(absf(x), absf(z)))
 	var result = hills * (1.15 + zone * .3) + ridge * [6., 4.7, 9.4, 7.5, 5.][zone]
 	if rim > 0.:
-		var detail = ridge_noise.get_noise_2d(x, z)
-		result += rim * [16., 31., 58., 42., 18.][zone] * (1.0 + detail * .88)
+		var detail = ridge_noise.get_noise_2d(x * .43, z * .43)
+		result += rim * [6., 11., 13., 9., 7.][zone] * (1.0 + detail * .57)
 	return result
 
 
@@ -90,6 +91,7 @@ func focus(amount: float):
 	if factor == focus_amount:
 		return
 	focus_amount = factor
+	relief.material.set_shader_parameter("focus", factor)
 	atmosphere.fog_density = base_fog * lerpf(1., .41, factor)
 	atmosphere.fog_sun_scatter = scenery.LIGHTS[zone][9] * lerpf(1., .15, factor)
 	atmosphere.ambient_light_energy = scenery.LIGHTS[zone][5] * lerpf(1., 1.24, factor)
@@ -573,6 +575,9 @@ func make(id):
 	atmosphere = env
 	base_fog = env.fog_density
 	add_child(sun)
+	relief = preload("res://relief.gd").new()
+	relief.build(id, scenery.LIGHTS[id], sun)
+	add_child(relief)
 	ground()
 	plank = mat("937151", "wood_table_worn", .55)
 	roof = mat(
@@ -614,6 +619,7 @@ func make(id):
 	forest("pine_tree_01_solo", [190, 480, 500, 680, 200][id], 10, 23)
 	forest("grass_medium_01_solo", 3200 if id == 3 else 8500, .35, 1.3, true)
 	verge()
+	relief.woodland(self)
 	shade.generate_mipmaps()
 	surface.set_shader_parameter("contact", ImageTexture.create_from_image(shade))
 	shade = null

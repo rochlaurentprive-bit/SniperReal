@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.22.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.23.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Les cinq vallées
+
+![Le clocher de Normandie et les collines du bocage depuis la route](docs/vallee.jpg)
+
+En quittant la route, regardez le déplacement des arbres devant les collines. Trois lignes de relief se décalent à des vitesses différentes. En Normandie, la lumière traverse les bosquets au ras du sol. Les falaises claires de Provence contrastent avec les crêtes boisées des Vosges. La neige recouvre les hauteurs des Ardennes et la lumière de Rhénanie découpe les cheminées du complexe industriel.
+
+À la lunette, la brume s’atténue. En mode Éco, elle reste immobile et la forêt est moins dense. Les lointains donnent de la profondeur aux cinq secteurs sans déplacer leurs routes ni leurs objectifs.
+
+![Vue de contrôle en hauteur du village des Ardennes et de la forêt](docs/hauteurs.jpg)
 
 ## Suivre la formation
 
@@ -330,7 +340,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.22.0.apk --previous build/0.21.0.apk
+python3 tools/check_apk.py build/0.23.0.apk --previous build/0.22.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -338,6 +348,46 @@ godot --headless --script tools/check_convoy.gd -- exercise 0 touch
 godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
+```
+
+### Vérifier les paysages et les films de la 0.23.0
+
+Les trois reliefs de chaque front occupent une seule texture de 4 096 × 512 pixels. Le générateur de terrain calcule le profil, l’éclairage des pentes, les zones boisées et les rochers sur une grille polaire. Les quinze profils et le bruit de brume sont fournis dans le projet. Pour les reconstruire, installer NumPy, SciPy et Pillow puis exécuter `python3 tools/relief.py` et `godot --headless --import`. La commande `python3 tools/check_relief_bake.py` recalcule les profils en mémoire et contrôle les 61 440 colonnes des silhouettes. La génération est indépendante des obstacles et du placement des personnages.
+
+Les pentes visibles sont projetées sur trois surfaces incurvées dont les rayons de référence sont 465, 760 et 1 220 mètres. Le maillage comporte 2 304 triangles. Sa portée a nécessité de déplacer le plan de coupe lointain de 480 à 1 800 mètres. Le brouillard du fond évolue avec le temps de jeu. Il s’arrête en pause et s’éclaircit à la lunette. La lisière d’arbres fait la transition avec les derniers triangles du sol. Ces lointains sont décoratifs. Le secteur jouable conserve ses 390 mètres de côté.
+
+Pour comparer deux versions, préparer dans `build` les fichiers `0.22.0.zip` et `0.23.0.zip` en plaçant à la racine de chaque archive le contenu du dossier `assets` de l’APK correspondant. Exécuter les deux relevés avec le même pilote et la même résolution. Le test graphique vérifie aussi la position des arbres et les dimensions des textures. Un pilote sans rendu ne permet pas ces deux contrôles. Le comparateur HTML hors ligne demande ImageMagick avec la commande `convert`.
+
+```sh
+out="$PWD/build/0.23.0"
+mkdir -p "$out/0.22.0" "$out/0.23.0" "$out/film" "$out/aerial"
+godot --fixed-fps 24 --audio-driver Dummy --main-pack build/0.23.0.zip --script "$PWD/tools/check_relief.gd" -- exercise 0 touch
+for v in 0.22.0 0.23.0
+do
+  CAPTURE_DIR="$out/$v" godot --fixed-fps 24 --audio-driver Dummy --main-pack "build/$v.zip" --script "$PWD/tools/relief_views.gd" -- exercise 0 touch
+done
+python3 tools/compare_relief.py "$out/0.22.0" "$out/0.23.0" "$out/Comparaison.csv"
+python3 tools/relief_gallery.py "$out/0.22.0" "$out/0.23.0" "$out/Comparaison.csv" "$out/Les-vallees.html"
+```
+
+Les [relevés avant](docs/horizons-0.22.0.csv) et [après](docs/horizons-0.23.0.csv) couvrent le départ de mission (0), un plan haut du village (1), la bordure nord-est (2) et le plan haut en mode Éco (3). Les trois derniers angles sont des caméras de contrôle. La [comparaison](docs/relief-0.23.0.csv) vérifie les empreintes des obstacles et de 17 689 hauteurs par carte. La variation visuelle indique la proportion de pixels des 440 premières lignes où au moins un canal change de plus de dix unités sur 255.
+
+Pour comparer les pilotes sous Linux avec Mesa, ajouter un troisième relevé avec la même simulation et OpenGL ES 3.0. Vérifier le pilote effectif au démarrage de Godot. Les [écarts mesurés](docs/relief-es-0.23.0.csv) concernent les images sur le banc logiciel.
+
+```sh
+mkdir -p "$out/es"
+CAPTURE_DIR="$out/es" MESA_GLES_VERSION_OVERRIDE=3.0 godot --rendering-driver opengl3_es --fixed-fps 24 --audio-driver Dummy --main-pack build/0.23.0.zip --script "$PWD/tools/relief_views.gd" -- exercise 0 touch
+python3 tools/check_relief_es.py "$out/0.23.0" "$out/es" "$out/Rendu-ES.csv"
+```
+
+La prise des cinq vallées ajoute une marche au début et à la fin de chaque plan avec l’option `roam`. Les deux pilotes reproduisent des gestes tactiles dans le moteur. Les prises complètes nécessitent le mode d’enregistrement à 24 images par seconde pour la synchronisation audio.
+
+```sh
+CAPTURE_DIR="$out/aerial" godot --write-movie "$out/aerial/play.avi" --fixed-fps 24 --main-pack build/0.23.0.zip --script "$PWD/tools/skyline_take.gd" -- exercise 0 touch trace roam
+CAPTURE_DIR="$out/film" godot --write-movie "$out/film/play.avi" --fixed-fps 24 --main-pack build/0.23.0.zip --script "$PWD/tools/barrage_take.gd" -- exercise 15 touch trace
+python3 tools/cut_window.py "$out/aerial" "$out/Les-cinq-vallees.mp4" --fronts
+python3 tools/cut_window.py "$out/film" "$out/Sous-les-sapins.mp4" --barrage
+python3 tools/check_barrage_films.py "$out/film" "$out/aerial" "$out/Sous-les-sapins.mp4" "$out/Les-cinq-vallees.mp4"
 ```
 
 ### Vérifier le survol et reproduire les prises de la 0.22.0
@@ -736,4 +786,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.22.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.23.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

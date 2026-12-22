@@ -96,6 +96,13 @@ def run(apk, previous):
             require(f"assets/{script}.gdc" in files, script)
         require({"assets/art/liaison_mid.res", "assets/art/liaison_far.res",
                  "assets/wing_wake.gdshader"} <= files, "niveaux de détail du survol")
+        require({"assets/relief.gdc", "assets/relief.gdshader"} <= files, "relief")
+        for name in ["haze"] + [f"front_{zone}" for zone in range(5)]:
+            path = f"assets/art/relief/{name}.png.import"
+            require(path in files, path)
+            images = re.findall(rb'path[^=]*="res://([^"]+\.ctex)"', z.read(path))
+            require(any("assets/" + item.decode() in files for item in images), name)
+        print("Cinq reliefs régionaux et texture de brume présents")
         print("Trois maillages d’avion et rendu des tourbillons présents")
         for zone in range(5):
             path = f"assets/art/charts/{zone}.jpg.import"

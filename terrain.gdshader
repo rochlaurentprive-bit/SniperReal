@@ -36,9 +36,9 @@ void fragment() {
 	vec2 ruts = 1.0 - smoothstep(vec2(.075),vec2(.32),abs(lane-1.01+(mud.g-.32)*.12));
 	float tyre = max(ruts.x,ruts.y);
 	float pools = smoothstep(.06,.44, .6*broad.g+.45*mud.g+.12*grass.r);
-	float moisture = wet * road * smoothstep(.15,.84,tyre+.4*broad.g) * pools;
 	// The tracks stop at the edge of the playable valley.
 	road *= 1.-smoothstep(193.,226.,max(abs(uv.x),abs(uv.y)));
+	float moisture = wet * road * smoothstep(.15,.84,tyre+.4*broad.g) * pools;
 	vec3 vegetation = grass*tint*(.70+1.22*broad);
 	// Field-scale colour lives beneath the existing grass and mud. Fade
 	// toward the natural rock rim and keep road shoulders clear.
@@ -52,6 +52,9 @@ void fragment() {
 	vec3 patch = mix(soil,vec3(.97,.98,1.),snow*.88)*rows;
 	patch *= mix(.29+.36*snow,1.04,crop.b);
 	vegetation *= mix(vec3(1.),patch,ploughed);
+	// Darken the shaded forest floor on the outer slope only.
+	float wood = smoothstep(202.,278.,border + 18.*(broad.g-.5));
+	vegetation *= mix(vec3(1.),mix(vec3(.45,.54,.49),vec3(.78,.81,.86),snow),wood);
 	vec3 path = mud*mix(vec3(1.),wheel_colour,tyre*.85);
 	// Light occlusion baked from the actual foundations and tree footprints.
 	float exposure = texture(contact, wp.xz/512.+.5).r;

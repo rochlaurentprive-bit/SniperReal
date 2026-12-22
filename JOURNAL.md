@@ -1,5 +1,44 @@
 # Journal de production
 
+## 0.23.0 • 22 décembre 2026
+
+### Les cinq vallées
+
+![Les reliefs derrière le clocher, mission 01](docs/vallee.jpg)
+
+La route débouche maintenant sur plusieurs lignes de collines. Le joueur peut suivre le déplacement des arbres devant les versants quand il traverse la chaussée. Chaque secteur a ses propres profils, calculés en fonction de la lumière de la scène. Le bocage normand est bas, la Provence laisse voir des roches claires, les Vosges alternent sapins et brume, les Ardennes sont enneigées et les reliefs de Rhénanie prennent les couleurs du soir.
+
+La première passe remplaçait les sommets anguleux mais laissait une ligne de démarcation au bout des champs. Une lisière de 7 881 arbres sur les cinq fronts masque la transition. Les nouveaux arbres utilisent leur propre générateur aléatoire et ne déplacent aucune patrouille. Ils restent à l’extérieur des secteurs jouables. Les reflets des ornières s’arrêtent désormais en même temps que les chemins. Le mode Éco réduit la densité de la lisière et fige la brume. En qualité normale, les nappes suivent le temps de la partie et s’arrêtent pendant la pause.
+
+![Vue haute de contrôle du village des Ardennes, en dehors de la caméra du joueur](docs/hauteurs.jpg)
+
+### Coût et contrôle des paysages
+
+Les lointains proviennent de quinze profils de terrain précalculés puis projetés sur trois surfaces courbes par région. Leur maillage commun compte 2 304 triangles et nécessite un appel de dessin. La lisière ajoute deux groupes d’arbres. Les cinq textures de relief importées pèsent ensemble 1 741 608 octets dans les ressources avant compression de l’APK. Ce chiffre ne donne pas leur empreinte en mémoire graphique.
+
+Les [20 paires de vues](docs/relief-0.23.0.csv) ont été rendues avec les ressources des deux versions signées, à 1 280 × 720 dans Godot 4.7.2 sous Mesa. Les empreintes des obstacles et de 17 689 échantillons de hauteur par secteur sont inchangées. Le nombre d’appels inclut les effets de la nouvelle forme des collines sur la visibilité des tuiles de terrain.
+
+| Caméra | Appels moyens avant | Appels moyens après | Évolution des primitives |
+|---|---:|---:|---:|
+| Départ de mission | 285,8 | 287,6 | +0,71 % |
+| Village vu en hauteur | 161,2 | 162,8 | +0,53 % |
+| Bordure nord-est | 21,8 | 24,4 | +10,48 % |
+| Vue haute en mode Éco | 100,2 | 103,2 | +4,16 % |
+
+Les trois derniers angles servent au contrôle du décor. Le surcoût relatif est le plus élevé face à la bordure, quand peu d’éléments du village sont visibles. Les [20 comparaisons OpenGL ES 3.0](docs/relief-es-0.23.0.csv) donnent un écart absolu moyen maximal de 0,748 sur 255 par canal avec le rendu OpenGL 4.5. Les deux pilotes utilisent le rendu logiciel de Mesa. Une première exécution du test de géométrie enchaînait les mondes avant la fin du dessin et le moteur signalait deux textures à la fermeture. Après ajout d’attentes de fin de rendu, les contrôles des sources et des ressources exportées se terminent sans ce signalement. Le test graphique effectue 36 916 vérifications, notamment sur les jonctions des surfaces et le passage à la lunette.
+
+### Version Android et prises de jeu
+
+L’APK ARM64 de code 23 garde le certificat de test de la 0.22.0. Les signatures v2 et v3, l’alignement ZIP, les bibliothèques natives et les 308 fichiers de ressources du paquet de test ont été vérifiés. Les tests des sources et de l’export parcourent les 25 missions par étapes, 120 chemins, 50 distinctions et 96 cas de rechargement. Les contrôles de l’export couvrent aussi 50 trajets de patrouille, 150 trajets de carte, 36 configurations tactiles et 5 670 positions de marqueur.
+
+Le recalcul des quinze profils en mémoire reproduit les pixels des ressources livrées. Les 61 440 colonnes de silhouettes sont continues. L’écart de hauteur maximal au raccord circulaire est de trois pixels, dans la plage des variations locales de terrain.
+
+Deux prises dans le moteur sur ordinateur utilisent les ressources de l’APK et des gestes tactiles simulés. Dans *Les cinq vallées*, le joueur traverse la route puis marche vers le village pendant quatre secondes par région. Les déplacements entre la première et la dernière position de chaque plan vont de 7,06 à 7,35 m. *Sous les sapins* montre la mission 16 pendant douze secondes. Une salve couvre le tir sur le poste radio. Le joueur recharge et avance de 8,50 m. Chaque prise propose la stéréo du jeu et un mixage 5.1 reconstruit hors ligne à partir des événements sonores.
+
+Les deux films ont été rapprochés de 62 images enregistrées directement dans le moteur. Après décodage et réduction à 320 × 180, l’écart absolu moyen de luminance reste inférieur à 0,8 sur 255 pour chaque image témoin. Les tests identifient les cinq thèmes, douze détonations et leurs douze échos. Le décalage maximal des salves sur la piste stéréo atteint 10,81 ms.
+
+Le prototype conserve ses limites de terrain et ses collisions simplifiées. Les compteurs de rendu ne mesurent pas le coût réel des pixels transparents ni la fluidité sur appareil. L’installation, la qualité des textures sur GPU mobile, la sortie audio et la manette physique restent à tester sur Android.
+
 ## 0.22.0 • 22 décembre 2026
 
 ### Le passage des deux avions
