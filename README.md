@@ -1,6 +1,22 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.34.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.35.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Les feux du repli
+
+![Marcel lève son feu de signalisation au-dessus des haies](docs/signal-0.jpg)
+
+Quand vous ramenez un agent au point de repli, il se tourne vers le poste et donne le signal. Le premier plan se déroule à l’endroit où il vous a rejoint. La lueur éclaire la manche et le visage, le vent emporte la fumée, puis la caméra rejoint les deux avions. Si vous partez seul, la séquence commence directement en vol.
+
+**Voir la scène** · Pour le premier essai, lancez **Le courrier de Bayeux** en Normandie et choisissez **Guider** au départ. Attendez Marcel au repli. Touchez **Passer** pour accéder au bilan ou appuyez sur A à la manette. **Revoir** ou Y permet de reprendre la séquence du début. La victoire est enregistrée avant le premier plan.
+
+| [Marcel • Normandie](docs/signal-0.jpg) | [André • Provence](docs/signal-1.jpg) | [Lucien • Vosges](docs/signal-2.jpg) | [Émile • Ardennes](docs/signal-3.jpg) | [Henri • Rhénanie](docs/signal-4.jpg) |
+| --- | --- | --- | --- | --- |
+| 02 | 07 | 12 | 17 | 22 |
+
+Dans les réglages, **Économie** réduit le nombre de particules et coupe les tourbillons derrière les avions. La scène dure 6,75 secondes dans les deux modes. Le carnet hors ligne propose la vue du signal de chaque région dans la rubrique de fin de mission.
+
+[Reproduire les prises et les contrôles](#reproduire-les-feux-du-repli)
 
 ## Les agents de liaison
 
@@ -180,9 +196,9 @@ Dans *Sur le fil*, mission 16 des Ardennes, repérez la radio dans la neige, pas
 
 ![Survol du bocage normand après la première extraction](docs/survol.jpg)
 
-Le point de repli atteint, le jeu enregistre la victoire avant de faire décoller la caméra. Deux avions passent au-dessus du secteur que vous venez de quitter. Un message du réseau raconte les conséquences de l’opération. Les 25 messages sont différents. Les cinq régions partagent les mêmes deux plans de vol, orientés en fonction du lieu de l’extraction. Les moteurs suivent les appareils en 3D.
+Le point de repli atteint, le jeu enregistre la victoire avant de faire décoller la caméra. Deux avions passent au-dessus du secteur que vous venez de quitter. Un message du réseau raconte les conséquences de l’opération. Les 25 messages sont différents. Les cinq régions partagent deux plans de vol orientés en fonction du lieu de l’extraction. Quand un agent est raccompagné, le signal au sol remplace le premier plan si le terrain le permet. Les moteurs suivent les appareils en 3D.
 
-**Passer** conduit au rapport. **Revoir** relance les 6,75 secondes de vol sans toucher au chronomètre ni aux distinctions. Avec **Album**, consultez vos photos avant de repartir. **Déployer** lance la prochaine mission inachevée, même si elle se trouve dans une autre région. Si les 25 sont terminées, vous pouvez rejouer la dernière opération ou choisir une autre mission dans la campagne.
+**Passer** conduit au rapport. **Revoir** relance les 6,75 secondes de la séquence sans toucher au chronomètre ni aux distinctions. Avec **Album**, consultez vos photos avant de repartir. **Déployer** lance la prochaine mission inachevée, même si elle se trouve dans une autre région. Si les 25 sont terminées, vous pouvez rejouer la dernière opération ou choisir une autre mission dans la campagne.
 
 ![Rapport après la première mission, avant le départ pour la deuxième](docs/rapport.jpg)
 
@@ -463,7 +479,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.34.0.apk --previous build/0.33.0.apk
+python3 tools/check_apk.py build/0.35.0.apk --previous build/0.34.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -472,6 +488,54 @@ godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
+
+### Reproduire les feux du repli
+
+Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
+
+Utiliser un APK signé de la 0.35.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+
+```sh
+set -eu
+out="$PWD/build/0.35.0"
+pack="$PWD/build/0.35.0.zip"
+mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
+python3 - "$pack" <<'PYTHON'
+from zipfile import ZipFile
+import sys
+with ZipFile('build/0.35.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+    for key in apk.namelist():
+        if key.startswith('assets/') and not key.endswith('/'):
+            pack.writestr(key[7:], apk.read(key))
+PYTHON
+python3 tools/check_apk.py build/0.35.0.apk --previous build/0.34.0.apk --pack "$pack"
+for test in beacon epilogue flights courier
+do
+  godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
+done
+CAPTURE_DIR="$out/rapports" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/check_return_ui.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/dry" godot --headless --main-pack "$pack" --script "$PWD/tools/escort_run.gd" -- exercise 1 dry
+CAPTURE_DIR="$out/finale" godot --write-movie "$out/finale/play.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/escort_run.gd" -- exercise 1 trace
+cmp "$out/dry/mission.csv" "$out/finale/mission.csv"
+python3 tools/cut_window.py "$out/finale" "$out/Bayeux.mp4" --full-escort
+python3 tools/check_signal_films.py mission "$out/finale" "$out/Bayeux.mp4"
+python3 tools/escort_mobile.py "$out/finale" "$out"
+python3 tools/escort_report.py "$out/finale" "$out/Bayeux.html" "$out/Bayeux-mobile.mp4"
+node tools/check_escort_report.cjs "$out/Bayeux.html" "$out/Bayeux-mobile.mp4"
+```
+
+Le parcours de Bayeux commence au déploiement. Le pilote de test connaît les positions des objectifs et des gardes et commande les sticks, les gâchettes et les boutons. La caméra de jeu reste pilotée par les commandes. La prise suivante isole les cinq fins d’escorte. Elle place le joueur et l’agent au repli, vérifie que le jeu les accepte puis enregistre les plans en temps réel simulé. Pour le comparatif, il faut un pilote compatible OpenGL ES 3.0. Sous Mesa, la variable `MESA_GLES_VERSION_OVERRIDE=3.0` fixe la version utilisée pour ce test.
+
+```sh
+CAPTURE_DIR="$out/signaux" godot --write-movie "$out/signaux/play.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/signal_proof.gd" -- exercise 1 touch signals trace
+python3 tools/cut_window.py "$out/signaux" "$out/Signaux.mp4" --signals
+python3 tools/check_signal_films.py signaux "$out/signaux" "$out/Signaux.mp4"
+CAPTURE_DIR="$out/es" MESA_GLES_VERSION_OVERRIDE=3.0 godot --rendering-driver opengl3_es --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/signal_proof.gd" -- exercise 1 touch eco
+python3 tools/signal_gallery.py "$out/signaux" "$out/es" "$out/Comparatif.html"
+node tools/check_signal_gallery.cjs "$out/Comparatif.html"
+```
+
+Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et dix chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
 
 ### Reproduire les agents de liaison
 
@@ -1251,4 +1315,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.34.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.35.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

@@ -63,4 +63,5 @@ func run():
 			return
 		print("Reopened mission 03 with ", g.lure.stock, " stones, cleared ", g.cleared)
 	print("PROFILE ", phase, " OK")
-	quit(0)
+	g.change("menu")
+	await g.finish_recording(0)

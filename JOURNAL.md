@@ -1,5 +1,40 @@
 # Journal de production
 
+## 0.35.0 • 22 décembre 2026
+
+### Les feux du repli
+
+![Le signal de Marcel à la fin du courrier de Bayeux](docs/signal-0.jpg)
+
+Quand une escorte réussit, la scène commence désormais au point de repli. Le bras de l’agent monte en arc de cercle. Le feu reste attaché à sa main, éclaire le tissu de la veste et produit un son localisé. Les particules suivent les positions successives du poignet, puis se dispersent avec le vent. La lumière et le crépitement varient au cours du geste. Le son est synthétisé à partir de bruit filtré, d’une attaque et de crépitements brefs.
+
+Le mouvement de caméra est calculé en fonction du terrain et des obstacles. L’agent animé pour le plan partage les maillages de celui que le joueur vient de ramener. Le personnage de jeu est masqué et conserve sa pose. S’il n’y a pas d’angle dégagé, le survol classique reste disponible. Après 2,75 secondes, le second plan rejoint les deux avions. Les tourbillons de bout d’aile suivent leur virage sur les 25 missions. La durée reste de 6,75 secondes. En économie, la scène passe de 24 à 12 plans de fumée et de 48 à 16 étincelles, sans les tourbillons.
+
+Le rapport laisse maintenant 30 pixels entre les lignes de base de la récompense et de la prochaine mission au format de référence. **Passer** affiche le bilan et **Revoir** rejoue le plan sans ajouter de récompense. La campagne est enregistrée avant la scène.
+
+![La sortie du poste dans les Ardennes](docs/signal-3.jpg)
+
+### Vérifications de la version
+
+- Les sources puis les ressources extraites de l’APK passent chacune 41 420 contrôles de signal. Les 30 séquences couvrent cinq fronts, les deux niveaux de qualité et trois cadences de simulation, 10, 24 et 60 Hz. Les 6 350 poses de caméra comprennent la transition vers les avions. La garde minimale au sol mesurée est de 47 cm sur ces trajectoires. Les 30 relectures interrompues rendent le personnage visible et libèrent les objets du plan.
+- Pour les sorties sans agent, 10 125 poses de fin, 75 passages directs et quatre changements de région ont été contrôlés. Le test tactile passe par Guider, Passer, Revoir et le bilan aux formats 1280 × 720, 1600 × 720 et 1280 × 960. Après fermeture pendant le vol de la cinquième mission, le profil redémarre sur la sixième avec ses succès. Une autre vérification reprend une sauvegarde de la 0.34.0 et confirme le quatrième galet après escorte.
+- Les scénarios de campagne passent les 25 victoires, les 120 chemins et les 50 distinctions. Les vérifications complémentaires portent sur les 15 arrivées des agents, les patrouilles, les 25 premiers plans de mission, la détente, la visée, la marche, la météo et les 25 tirages du carnet.
+- Le premier essai préparé dans les Vosges plaçait Lucien à 7,02 m du point de repli en tenant compte de la pente. Le pilote vérifie maintenant la distance en trois dimensions et la visibilité avant de placer le personnage. La limite du jeu reste de sept mètres.
+
+### Images et films
+
+Le film **Bayeux** commence au déploiement. Un pilote de test utilise des entrées de manette simulées avec trajet et visée assistés. Trois tirs, aucune blessure, victoire à 24,46 secondes. Les positions et transitions du [parcours de référence](docs/liaison-0.34.0.csv) permettent de comparer les deux versions. **Signaux** rassemble les cinq scènes d’escorte. Pour ce montage, le joueur et chaque agent ont été placés à la sortie pour tester le dernier objectif.
+
+Les 792 lignes du parcours sont identiques sur les sources, sur le paquet et dans le rendu de la mission. Pour les deux films, les 80 contrôles de luminance en résolution réduite montrent un écart moyen maximal de 0,67 sur 255 entre les images encodées et les captures du moteur. Sur les deux pistes, la corrélation des attaques sonores situe les six allumages, les trois tirs et les quatre salves à 0,00 ms de leurs repères dans la chronologie du moteur.
+
+Le lecteur hors ligne de Bayeux contient la version mobile sous-titrée, dix chapitres et une carte animée. La galerie des cinq fronts propose 30 comparaisons, avec six instants par scène. Chaque paire montre le rendu normal sous OpenGL et l’économie sous OpenGL ES 3.0. Ce sont deux prises distinctes. La végétation et les particules peuvent varier.
+
+### Android et limites
+
+APK ARM64 0.35.0, code 35, minimum Android 7, cible API 36, aucune permission. Signatures v2 et v3, alignement ZIP et ELF, continuité du certificat de test et 148 renvois Godot vérifiés. Les 349 ressources de la copie de test correspondent octet pour octet à celles de l’APK. Empreinte SHA-256 du paquet signé `3f0fddb06da74355cf2e6140ba3871cf969d46a3d0a96b83f539276ea0614f39`.
+
+Les prises sont rendues sous Godot 4.7.2 avec Mesa sur Linux à pas fixe de 24 images par seconde. Les entrées sont simulées. La piste 5.1 des films est reconstruite après capture à partir des sons et des positions du moteur. Les pistes stéréo des films en sont dérivées. La campagne reste un prototype stylisé. Les cinq agents partagent le même modèle et le même geste. L’installation sur téléphone ARM64, la fluidité, les commandes Bluetooth et la sortie surround matérielle restent à vérifier.
+
 ## 0.34.0 • 22 décembre 2026
 
 ### Les agents de liaison

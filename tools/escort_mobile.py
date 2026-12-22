@@ -25,7 +25,8 @@ def mobile(folder, delivery):
         (332, 414, "Marcel nous suit à distance."),
         (432, 517, "Au repli, rester quatre secondes sans alerte."),
         (533, 582, "Attendre Marcel à la sortie."),
-        (593, 688, "Marcel est arrivé. Retour de mission."),
+        (593, 651, "Marcel est arrivé. Il donne le signal."),
+        (652, 731, "Les deux avions survolent la vallée."),
         (748, 791, "Normandie · Un galet de plus au départ.")
     ]
     srt = delivery / "Bayeux-fr.srt"
@@ -57,7 +58,7 @@ def mobile(folder, delivery):
             assert aac == original
     subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", out, "-map", "0:v", "-map", "0:a",
                     "-f", "null", "-"], check=True)
-    print("Mobile · 792 images, 10 sous-titres français, stéréo AAC identique")
+    print("Mobile · 792 images, 11 sous-titres français, stéréo AAC identique")
 
 
 if __name__ == "__main__":

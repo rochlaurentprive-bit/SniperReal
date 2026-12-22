@@ -7,7 +7,7 @@ import film_surround
 from film_levels import mix
 
 
-def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False, chart=False, trail=False, watch=False, witness=False, recon=False, dawn=False, listening=None, pad_run=False, sweep=False, courier=None, full_escort=False):
+def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False, chart=False, trail=False, watch=False, witness=False, recon=False, dawn=False, listening=None, pad_run=False, sweep=False, courier=None, full_escort=False, signals=False):
     trace = folder / "sound.jsonl"
     duration, mission = (10, "01") if bolt else (9, "16")
     if listening is not None:
@@ -32,7 +32,7 @@ def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, a
         duration, mission = 12, "16"
     if fronts:
         duration, mission = 20, None
-    if montage:
+    if montage or signals:
         duration, mission = 15, None
     if return_flight:
         duration, mission = 20, "01"
@@ -52,11 +52,11 @@ def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, a
     paths = ["-i", picture] if picture else []
     subprocess.run([
         "ffmpeg", "-v", "error", "-y", "-i", stereo, "-i", surround, *paths,
-        "-map", "2:v" if picture else "0:v", "-map", "1:a" if full_escort else "0:a", "-map", "1:a",
-        "-t", str(duration), *video, *mix(stereo, surround, duration, .42, radio=recon, listening=listening is not None, fold=full_escort),
+        "-map", "2:v" if picture else "0:v", "-map", "1:a" if full_escort or signals else "0:a", "-map", "1:a",
+        "-t", str(duration), *video, *mix(stereo, surround, duration, .42, radio=recon, listening=listening is not None, fold=full_escort or signals),
         "-c:a", "aac", "-b:a:0", "192k", "-b:a:1", "448k",
-        "-metadata:s:a:0", "title=Stéréo issue du mixage 5.1" if full_escort else "title=Jeu stéréo", "-metadata:s:a:1", "title=Mixage 5.1",
-        "-metadata", "title=Ligne de brume • Les cinq fronts" if montage or fronts else f"title=Ligne de brume • Mission {mission}", "-movflags", "+faststart", output,
+        "-metadata:s:a:0", "title=Stéréo issue du mixage 5.1" if full_escort or signals else "title=Jeu stéréo", "-metadata:s:a:1", "title=Mixage 5.1",
+        "-metadata", "title=Ligne de brume • Les cinq fronts" if montage or fronts or signals else f"title=Ligne de brume • Mission {mission}", "-movflags", "+faststart", output,
     ], check=True)
 
 
@@ -69,6 +69,7 @@ if __name__ == "__main__":
     take.add_argument("--listening", type=int, choices=(0, 15), help="12-second hold and shot, zero-based mission")
     take.add_argument("--dawn", action="store_true", help="14-second first mission from the opening to the road")
     take.add_argument("--recon", action="store_true", help="14-second aircraft, map and shot")
+    take.add_argument("--signals", action="store_true", help="15-second signal montage")
     take.add_argument("--full-escort", action="store_true", help="33-second complete mission 02")
     take.add_argument("--courier", type=int, choices=[2, 7, 12, 17, 22], help="12-second courier mission")
     take.add_argument("--sweep", action="store_true", help="12-second break of contact in Normandy")
@@ -86,4 +87,4 @@ if __name__ == "__main__":
     take.add_argument("--patrol", action="store_true", help="9-second patrol tracking shot")
     take.add_argument("--bolt", "--carry", action="store_true", help="10-second take from mission 01")
     args = parser.parse_args()
-    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail, args.watch, args.witness, args.recon, args.dawn, args.listening, args.pad_run, args.sweep, args.courier, args.full_escort)
+    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail, args.watch, args.witness, args.recon, args.dawn, args.listening, args.pad_run, args.sweep, args.courier, args.full_escort, args.signals)

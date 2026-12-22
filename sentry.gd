@@ -26,6 +26,7 @@ var raised = 0.
 var recoil = 0.
 var offset = 0.
 var unarmed = false
+var beacon_pose = -1.
 var inspecting = false
 var signalling = false
 var crouching = false
@@ -156,6 +157,12 @@ func animate(dt, time, _stride, walking, alert, elevation = 0.):
 			wrist = wrist.lerp(Vector3(.165, .477, .415), low)
 		if i == 1 and wave > 0.:
 			wrist = wrist.lerp(shoulder + Vector3(.237, .49, .127), wave)
+		if i == 1 and beacon_pose >= 0.:
+			# Lift in an outward arc, with a small wrist drift after extension.
+			wrist += Vector3(.21, .035, .22) * sin(PI * wave)
+			wrist += (
+				Vector3(.043 * sin(beacon_pose * 3.), -.026, .056 * cos(beacon_pose * 3.3)) * wave
+			)
 		var reach = wrist - shoulder
 		var pole = Vector3(side * (.38 + .68 * raised), -1., -.26)
 		if i == 1:

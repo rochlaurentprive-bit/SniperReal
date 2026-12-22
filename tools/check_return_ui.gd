@@ -31,6 +31,41 @@ func check_type():
 	print("REPORT TEXT ", seen.size(), " messages")
 
 
+func signal_controls(format):
+	g.change("menu")
+	g.mission = 1
+	g.cleared = [0]
+	g.setup()
+	g.deploy()
+	g.change("play")
+	g.tips = false
+	await redraw()
+	tap("escort")
+	g.stage = g.route.size() - 1
+	g.pos = g.world.floor_at(g.target())
+	g.cam.position = g.pos + Vector3.UP * 1.65
+	g.courier.body.position = g.world.floor_at(g.target() + Vector3(-3.95, 0, -5.45))
+	g.objectives(4.1)
+	if not g.ending.signal_shot or not g.courier.solved:
+		problems.append("touch recruitment")
+		return
+	g._process(1.62)
+	await redraw("signal-%dx%d" % [format.x, format.y])
+	tap("accept")
+	await redraw("agent-%dx%d" % [format.x, format.y])
+	if g.ending.active or not g.courier.body.visible:
+		problems.append("signal skip")
+	tap("rewatch")
+	g._process(1.64)
+	await redraw()
+	if not g.ending.signal_shot or not g.ending.signal_shot.fired:
+		problems.append("signal replay")
+	tap("accept")
+	await redraw()
+	if g.ending.active or not g.hud.buttons.has("accept") or g.record.escorted != [1]:
+		problems.append("signal report")
+
+
 func check():
 	output = OS.get_environment("CAPTURE_DIR")
 	g = load("res://main.tscn").instantiate()
@@ -45,6 +80,8 @@ func check():
 	for format in [Vector2i(1280, 720), Vector2i(1600, 720), Vector2i(1280, 960)]:
 		root.size = format
 		await process_frame
+		g.change("menu")
+		await signal_controls(format)
 		g.change("menu")
 		g.mission = 4
 		g.cleared = range(4)

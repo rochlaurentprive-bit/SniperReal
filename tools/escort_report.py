@@ -65,7 +65,7 @@ output{font-variant-numeric:tabular-nums}strong{color:#eabb73}b{color:#99e3ca}p{
 <p><strong>● Joueur</strong>　 <b>● Marcel</b>　 <span id="gap"></span></p>
 <small>Nord en haut. Le cercle indique les sept mètres autour du repli.</small>
 </aside></main>
-<footer>0.34.0 · 48 vues Godot tirées du film à 24 i/s. Commandes de manette simulées, cadrage et trajet assistés par le pilote de test. Le chronomètre du film inclut la cinématique et le rapport.</footer>
+<footer>0.35.0 · 48 vues Godot tirées du film à 24 i/s. Commandes de manette simulées, cadrage et trajet assistés par le pilote de test. Le chronomètre du film inclut la cinématique et le rapport.</footer>
 <script>
 const frames=FRAMES_DATA,track=TRACK_DATA;
 const chapters=[
@@ -76,6 +76,8 @@ const chapters=[
  [432,'Repli','Restez quatre secondes au point de repli sans alerte. Le cercle sur le plan indique où Marcel doit arriver.'],
  [533,'Attente','Le délai est écoulé. Gardez l’ordre Suivre pour attendre Marcel. Halte permettrait de terminer seul.'],
  [593,'Retour','Marcel est entré dans la zone de repli. La cinématique de fin commence.'],
+ [631,'Signal','Marcel lève le feu de signalisation. Les avions passent au-dessus du poste.'],
+ [670,'Survol','Les deux avions quittent le secteur. Observez les tourbillons derrière les ailes.'],
  [758,'Rapport','Escorte réussie. Chaque prochain déploiement en Normandie donne un quatrième galet.']
 ];
 const el=id=>document.getElementById(id),bar=el('bar'),number=n=>n.toFixed(1).replace('.',',');

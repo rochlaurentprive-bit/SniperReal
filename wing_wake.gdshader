@@ -10,7 +10,7 @@ void vertex(){
 	int j = id % 17;
 	vec3 p = knots[id];
 	vec3 tangent = knots[id + (j == 16 ? 0 : 1)] - knots[id - (j == 0 ? 0 : 1)];
-	vec3 view = (INV_VIEW_MATRIX[3].xyz - p);
+	vec3 view = transpose(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX[3].xyz - MODEL_MATRIX[3].xyz) - p;
 	vec3 axis = cross(view, tangent);
 	axis *= inversesqrt(max(dot(axis, axis), .00001));
 	phase = float(id / 17) * 1.77;

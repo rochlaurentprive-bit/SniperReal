@@ -128,6 +128,7 @@ func _ready():
 	hud.g = self
 	add_child(hud)
 	for n in [
+		"beacon",
 		"pouls",
 		"reprise",
 		"facade",

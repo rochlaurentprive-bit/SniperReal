@@ -11,7 +11,7 @@ const document={
  querySelector:k=>{assert.equal(k,'nav');return {append:b=>chapters.push(b)}}
 }
 vm.runInNewContext(html.split('<script>')[1].split('</script>')[0],{document})
-assert.equal(chapters.length,8)
+assert.equal(chapters.length,10)
 els.prev.onclick()
 const views=new Set()
 for (let i=0;i<48;i++){
@@ -43,7 +43,7 @@ els.bar.value='0'
 els.bar.oninput()
 assert.equal(els.me.cx,-166)
 assert.equal(els.him.cx,-160.49)
-console.log('Bayeux · 8 chapitres, 48 vues et 96 positions vérifiées')
+console.log('Bayeux · 10 chapitres, 48 vues et 96 positions vérifiées')
 
 assert.equal(els.toggle.hidden,!clip)
 if(clip){

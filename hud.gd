@@ -348,7 +348,13 @@ func victory():
 			WHITE
 		)
 	else:
-		label("PROCHAINE MISSION     /     %02d" % (next + 1), right, y + 277, 18, GOLD)
+		label(
+			"PROCHAINE MISSION     /     %02d" % (next + 1),
+			right,
+			y + (294 if rec.has_agent(g.mission) else 277),
+			18,
+			GOLD
+		)
 		label(Campaign.NAMES[next], right, y + 329, 36, WHITE)
 		label(
 			Campaign.REGIONS[region].to_upper() + "     /     " + Campaign.DATES[region],
@@ -984,6 +990,11 @@ func flypast():
 	)
 	var alpha = smoothstep(.25, .9, t)
 	var text = end.NEWS[g.mission]
+	if end.signal_shot and t < end.CUT:
+		text = g.courier.NAMES[g.zone] + " est au point de repli. Le signal est donné."
+		alpha *= 1. - smoothstep(end.CUT - .26, end.CUT, t)
+	elif end.signal_shot:
+		alpha = smoothstep(end.CUT, end.CUT + .32, t)
 	label(text, 56, h - bar * .5 + 9., 22, Color(WHITE, alpha), 0, plain)
 	label("PASSER    ›" if g.touch else "A    PASSER    ›", w - 58, h - bar * .5 + 9., 20, GOLD, 2)
 	var fade = maxf(1. - smoothstep(0., .32, t), smoothstep(end.DURATION - .49, end.DURATION, t))

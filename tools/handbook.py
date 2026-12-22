@@ -23,6 +23,8 @@ if args.prints:
             raise ValueError(f"Tirage invalide pour la mission {index}")
         data["PRINTS"].append(base64.b64encode(buf).decode())
 data["AGENTS"] = json.JSONDecoder().raw_decode((root / "courier.gd").read_text().split("const NAMES = ", 1)[1])[0]
+data["SIGNALS"] = [base64.b64encode((root / f"docs/signal-{i}.jpg").read_bytes()).decode()
+                   for i in range(5)]
 escort = [
     ("marcel", "Retrouver l’agent", "Marcel en Normandie avec son écharpe rouge",
      "Depuis le départ, cherchez le béret et l’écharpe rouge ou repérez le L sur la carte. À moins de huit mètres et sans obstacle, touchez Guider ou appuyez sur ↓ à la manette ou E au clavier."),
@@ -96,10 +98,12 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <p>Escorte facultative. Ramenez l’agent pour commencer les prochaines missions de ce front avec quatre galets au lieu de trois.</p>ESCORT_STEPS</details>
 <details id="search"><summary>Échapper à une patrouille · Mission 01</summary>SWEEP_STEPS</details>
 <details id="guide"><summary>Liaison air-sol en trois images · Mission 01</summary>RECON_STEPS</details>
-<details id="return"><summary>Révéler le message de fin de mission</summary><p id="news"></p></details></article></main>
-<footer>25 missions · 5 agents · 50 distinctions · 25 relevés · 25 clichés · Version 0.34.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+<details id="return"><summary>Révéler le message de fin de mission</summary><p id="news"></p>
+<section id="ending"><img loading="lazy" id="beacon" width="1280" height="720" alt="">
+<p>Si vous ramenez l’agent, son signal précède le survol. Au bilan, touchez Revoir ou appuyez sur Y à la manette pour revoir la scène. La progression reste enregistrée.</p></section></details></article></main>
+<footer>25 missions · 5 agents · 50 distinctions · 25 relevés · 25 clichés · Version 0.35.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
-const {AGENTS,REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
+const {SIGNALS,AGENTS,REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');
 const hint={A:"Attendre l’atterrissage puis s’approcher de la caisse pour porter la réserve à 35.",H:"Rester 3,4 secondes près du récepteur à bande jaune, sans obstacle entre lui et vous.",X:"Rester 4 secondes au point de repli sans soupçon ni contact visuel.",V:"Maintenir le poste dans la lunette pendant 1,3 seconde."};
 let selected=0;
@@ -117,6 +121,11 @@ function render(i){
  one('#person').textContent='Raccompagner '+AGENTS[z]+' au point de repli';
  one('#return').open=false;
  one('#news').textContent=NEWS[i];
+ one('#ending').hidden=i%5!==1;
+ if(i%5===1){
+  one('#beacon').src='data:image/jpeg;base64,'+SIGNALS[z];
+  one('#beacon').alt=AGENTS[z]+' donne le signal · '+REGIONS[z];
+ }
  const [task,value]=TASKS[i];
  const [kind,name]=FRAMES[i];
  if(PRINTS.length){

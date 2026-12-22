@@ -132,7 +132,7 @@ def run(apk, previous, pack=None):
                  "assets/sound/guet.ogg.import", "assets/sound/urgence.ogg.import",
                  "assets/art/courier_near.res", "assets/art/courier_far.res", "assets/art/parcels.png.import", "assets/art/liaison.res", "assets/alloy.gdshader", "assets/propeller.gdshader", "assets/terrain.gdshader", "assets/uniform.gdshader", "assets/contact.gdshader"} <= files, "ressources principales")
         for script in ["main", "campaign", "assemblies", "landscape", "models", "scenery", "world",
-                       "courier", "sweep", "carry", "controls", "trigger", "chart", "reconnaissance", "service_record", "patrol", "satchel", "archive", "diversion", "barrage", "wing_wake", "epilogue", "cinema", "overture", "resonance", "soundscape", "armory", "sentry", "impacts",
+                       "beacon", "courier", "sweep", "carry", "controls", "trigger", "chart", "reconnaissance", "service_record", "patrol", "satchel", "archive", "diversion", "barrage", "wing_wake", "epilogue", "cinema", "overture", "resonance", "soundscape", "armory", "sentry", "impacts",
                        "field_radio", "short_circuit", "gait", "contact", "transport", "fracture"]:
             require(f"assets/{script}.gdc" in files, script)
         require({"assets/art/liaison_mid.res", "assets/art/liaison_far.res",
@@ -161,7 +161,8 @@ def run(apk, previous, pack=None):
         kit = re.search(rb'path="res://([^"]+)"', z.read("assets/sound/kit.ogg.import"))
         require(kit and "assets/" + kit[1].decode() in files, "bruitage de chute")
         print("Six sons d’impact et leurs ressources importées présents")
-        for name in ["pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
+        require("assets/beacon.gdshader" in files, "feu de signalisation")
+        for name in ["beacon", "pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
             path = f"assets/sound/{name}.ogg.import"
             require(path in files, path)
             clip = re.search(rb'path="res://([^"]+)"', z.read(path))
@@ -192,6 +193,7 @@ def run(apk, previous, pack=None):
             for level in ["near", "far"]:
                 require(f"assets/art/{actor}_{level}.res" in files, "maillage de patrouille")
         print("Quatre maillages de patrouille et matériaux présents")
+        print("Signal de repli, matériau animé et son présents")
         print("Deux maillages de liaison et script d’escorte présents")
         for item in files:
             require(not item.startswith(("assets/tools/", "assets/build/")) and

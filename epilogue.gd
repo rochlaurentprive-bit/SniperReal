@@ -39,6 +39,8 @@ var motors = []
 var center
 var axis
 var mirror
+var signal_shot
+var wake
 
 
 func begin(g):
@@ -55,6 +57,13 @@ func begin(g):
 	formation = g.model.group(g.world, center)
 	formation.basis = axis
 	spawn_pair(formation, aircraft, rotors)
+	if not g.economy:
+		wake = preload("res://wing_wake.gd").new()
+		formation.add_child(wake)
+	if g.courier.solved and is_instance_valid(g.courier.body):
+		var insert = preload("res://beacon.gd").new()
+		if insert.begin(g, center):
+			signal_shot = insert
 	for i in 2:
 		var engine = g.sound("passage", -40., center)
 		if engine:
@@ -65,6 +74,10 @@ func begin(g):
 
 func clear():
 	active = false
+	if signal_shot:
+		signal_shot.close()
+		signal_shot = null
+	wake = null
 	if is_instance_valid(formation):
 		formation.free()
 	formation = null
@@ -104,6 +117,19 @@ func sample(g, t):
 			motors[i].position = aircraft[i].global_position
 			motors[i].pitch_scale = .98 + i * .043 + .065 * cos(t * .85)
 			motors[i].volume_db = -8. - i * 4. - 36. * smoothstep(DURATION - .78, DURATION, t)
+	if signal_shot and t >= CUT and t < CUT + .36:
+		for motor in motors:
+			if is_instance_valid(motor):
+				motor.volume_db -= 13. * (1. - smoothstep(CUT, CUT + .36, t))
+	if wake:
+		wake.update_tips(aircraft, t - 2.9, g.zone)
+	if signal_shot and signal_shot.established:
+		if t < CUT:
+			signal_shot.sample(g, t)
+			if g.flakes:
+				g.flakes.position = g.cam.position + Vector3.UP * 8
+			return
+		signal_shot.close()
 	var eye
 	var focus
 	if t < CUT:
