@@ -34,6 +34,7 @@ var sleeve
 var round_in
 var spent
 var direction = Vector2.ZERO
+var carry = preload("res://carry.gd").new()
 var stride = 0.
 var pace = 0.
 var offset = Vector2.ZERO
@@ -114,6 +115,7 @@ func attach(part):
 
 
 func _init(model):
+	carry.configure(model.w.fleet.vehicles)
 	paint.shader = preload("res://lens.gdshader")
 	paint.set_shader_parameter("grain", preload("res://art/weapon/patina.res"))
 	paint.set_shader_parameter("steel", preload("res://art/metal_plate.jpg"))
@@ -138,6 +140,7 @@ func _init(model):
 
 
 func reset():
+	carry.reset()
 	direction = Vector2.ZERO
 	stride = 0.
 	pace = 0.
@@ -182,8 +185,9 @@ func pose(clock, kick, ads, cool, loading, remaining, total):
 		.026 * stop - .023 * push, .016 * lock, .063 * raise_handle - .041 * push - .04 * lock
 	)
 	var align = smoothstep(0., ALIGN, ads)
-	position = base.lerp(Vector3(0, -.082, -.149), align)
-	rotation = turn.lerp(Vector3.ZERO, align)
+	var held = carry.apply(base, turn, stride, cycle, kick)
+	position = held.origin.lerp(Vector3(0, -.082, -.149), align)
+	basis = held.basis.slerp(Basis.IDENTITY, align)
 	action.rotation.z = raise_handle * .79
 	action.position = Vector3(0, 0, -.033 + .094 * pull)
 	var home = Vector3(.034, -.055, .038)

@@ -73,7 +73,7 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 </details>
 <details id="guide"><summary>Liaison air-sol en trois images · Mission 01</summary>RECON_STEPS</details>
 <details id="return"><summary>Révéler le message de fin de mission</summary><p id="news"></p></details></article></main>
-<footer>25 missions · 50 distinctions · 25 relevés · 25 clichés · Version 0.31.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+<footer>25 missions · 50 distinctions · 25 relevés · 25 clichés · Version 0.32.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
 const {REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');

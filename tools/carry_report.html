@@ -1,0 +1,122 @@
+<!doctype html><html lang="fr">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>À couvert • Ligne de brume</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:clamp(12px,3.5vw,55px);max-width:1240px;color:#f6f0df;background:#101718;font:16px/1.45 system-ui,sans-serif}
+header,nav,section,.row,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}header{padding-bottom:20px;border-bottom:1px solid #465254}
+h1,h2{font:normal clamp(38px,5.5vw,70px)/1 Georgia,serif;margin:.15em 0 0}h2{font-size:26px;margin:0}
+small,time,output,.tag{font:600 13px/1.5 monospace;color:#f0be72;letter-spacing:.06em}
+p{color:#c2cdcb;margin:6px 0 14px}nav{margin:18px 0}
+button{font:500 15px system-ui;border:1px solid #516061;background:#1b2829;color:#f6f0df;min-height:42px;padding:8px 14px;border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{color:#101718;background:#efbf71;border-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid #9adac8;outline-offset:3px}
+main{display:grid;grid-template-columns:minmax(0,2.85fr) minmax(230px,1fr);gap:20px}
+figure{margin:0;min-width:0}#view{position:relative;width:100%;aspect-ratio:16/9;touch-action:pan-y;overflow:hidden;background:#050908;border-radius:5px;cursor:ew-resize}
+img{position:absolute;inset:0;width:100%;height:100%;user-select:none;pointer-events:none}
+.tag{position:absolute;top:6px;right:8px;background:#101718dc;color:white;padding:2px 7px;border-radius:3px}
+#prior{left:8px;right:auto}#bar{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 5px black}
+input{accent-color:#eab366;flex:1;min-width:80px;cursor:pointer;height:38px}
+aside{background:#192526;padding:20px;border-radius:6px}
+aside p,footer p,figcaption{font-size:14px}
+aside small{display:block;margin:0 0 8px}
+meter{width:100%;height:12px;display:block;background:#39494b;border:0;border-radius:6px;overflow:hidden}
+meter::-webkit-meter-bar{height:12px;background:#39494b;border:0}
+meter::-webkit-meter-optimum-value{background:var(--ink)}meter::-moz-meter-bar{background:var(--ink)}
+.legend{margin:20px 0 6px;justify-content:space-between;color:var(--ink)}
+.legend output{color:inherit}#timeline{background:#162122;border:1px solid #344142;border-radius:5px;width:100%;height:88px;cursor:pointer;touch-action:pan-y}
+.track{margin:22px 0 4px}footer{margin-top:18px;padding-top:13px;border-top:1px solid #465254}
+@media(max-width:780px){main{grid-template-columns:1fr;gap:10px}aside{padding:14px}.legend{margin:8px 0 2px}button{font-size:14px;padding:7px 9px}nav{gap:5px}header{padding-bottom:12px}}
+</style>
+<header><div><small>LIGNE DE BRUME &nbsp; / &nbsp; NORMANDIE</small><h1>À couvert</h1></div>
+<div><small>MISSION 01 &nbsp; / &nbsp; LE CLOCHER MUET</small><p>Le même trajet sur deux versions du jeu</p></div></header>
+<nav id="stages" aria-label="Moments du trajet"></nav>
+<main>
+<figure>
+<div id="view">
+<img id="next" alt="Pose du fusil en 0.32.0"><img id="old" alt="Pose en 0.31.0">
+<div id="bar"></div><span class="tag" id="prior">0.31.0</span><span class="tag" id="current">0.32.0</span>
+</div>
+<section><span>Avant</span><input type="range" id="split" min="0" max="100" value="42" aria-label="Séparer les deux versions"><span>Après</span></section>
+<figcaption>Glissez sur l’image pour comparer les deux poses. Le curseur du bas parcourt les 30 prises.</figcaption>
+</figure>
+<aside aria-live="polite">
+<small id="clock"></small><h2 id="name"></h2>
+<p id="story"></p>
+<div class="legend" style="--ink:#efbe73"><span>Course</span><output id="v0"></output></div>
+<meter id="m0" aria-label="Course" style="--ink:#efbe73"></meter>
+<div class="legend" style="--ink:#99ddce"><span>Obstacle</span><output id="v1"></output></div>
+<meter id="m1" aria-label="Obstacle" style="--ink:#99ddce"></meter>
+<div class="legend" style="--ink:#bfc5fc"><span>Visée</span><output id="v2"></output></div>
+<meter id="m2" aria-label="Visée" style="--ink:#bfc5fc"></meter>
+</aside></main>
+<div class="row track"><small>ANIMATION DU FUSIL &nbsp; / &nbsp; 0.32.0</small><time id="moment"></time></div>
+<canvas id="timeline" width="1100" height="100" aria-label="Évolution des trois mouvements en dix secondes"></canvas>
+<section><button id="prev" aria-label="Vue précédente">←</button>
+<input type="range" min="0" max="29" value="2" id="step" aria-label="Vue enregistrée">
+<button id="forward" aria-label="Vue suivante">→</button></section>
+<footer><p>Les courbes indiquent la progression des trois animations entre 0 et 100 %. Sélectionnez un point pour voir la capture la plus proche. Le premier plan est pris après le déploiement du fusil.</p>
+<p>Godot 4.7.2 · Ressources des APK ARM64 · Commandes tactiles simulées à 24 images/s sur ordinateur · Aperçus JPEG issus de captures de 1 280 × 720 pixels.</p></footer>
+<script>
+const data=RECORDING;
+const el=id=>document.getElementById(id)
+const frames=data.frames, tabs=new Map()
+const stories=[
+ "Le balancement suit la distance parcourue.",
+ "Le fusil bascule en travers du torse et libère le centre de la vue.",
+ "À proximité du camion, le personnage ramène le fusil contre lui.",
+ "En quittant le capot, le fusil retrouve sa position de marche.",
+ "La lunette revient dans l’axe et prend la priorité sur la course.",
+ "Le personnage quitte la lunette puis repart en diagonale.",
+ "L’arme accompagne le déplacement latéral avant de se stabiliser."
+]
+function split(){
+ const s=Number(el('split').value)
+ el('old').style.clipPath='inset(0 '+(100-s)+'% 0 0)'
+ el('bar').style.left=s+'%'
+ el('prior').hidden=s<20
+ el('current').hidden=s>80
+}
+function display(i){
+ i=Math.max(0,Math.min(frames.length-1,i))
+ const f=frames[i],n=f.frame
+ el('step').value=i
+ el('old').src=f.old;el('next').src=f.new
+ el('clock').textContent='IMAGE '+String(n).padStart(3,'0')+'   /   '+(i+1)+' SUR 30'
+ el('moment').textContent=((n+1)/24).toFixed(2).replace('.',',')+' s / 10 s'
+ const active=Array.from(tabs.keys()).filter(k=>k<=i).pop()
+ tabs.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===active)))
+ el('name').textContent=frames[active].title
+ el('story').textContent=stories[[22,51,83,119,139,184].filter(t=>n>=t).length]
+ const ctx=el('timeline').getContext('2d')
+ ctx.clearRect(0,0,1100,100)
+ f.pose.forEach((x,k)=>{
+  el('m'+k).value=x
+  el('v'+k).textContent=Math.round(100*x)+' %'
+  ctx.strokeStyle=['#efbe73','#99ddce','#bfc5fc'][k];ctx.lineWidth=3
+  ctx.beginPath()
+  data.lines.forEach((line,j)=>ctx.lineTo(j*1100/239,93-85*line[k]))
+  ctx.stroke()
+ })
+ ctx.fillStyle='white';ctx.fillRect(n*1100/239,0,2,100)
+}
+frames.forEach((f,i)=>{
+ if(!f.title)return
+ const b=document.createElement('button')
+ b.textContent=f.title;b.onclick=()=>display(i)
+ el('stages').append(b);tabs.set(i,b)
+})
+function drag(target,action){
+ let owner=null
+ target.onpointerdown=e=>{if(owner!==null||e.button!==0)return;owner=e.pointerId;target.setPointerCapture(owner);target.onpointermove(e)}
+ target.onpointermove=e=>{if(owner!==e.pointerId)return;const r=target.getBoundingClientRect();action(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)))}
+ target.onlostpointercapture=target.onpointerup=target.onpointercancel=e=>{if(owner===e.pointerId)owner=null}
+}
+drag(el('view'),p=>{el('split').value=Math.round(100*p);split()})
+drag(el('timeline'),p=>display(frames.reduce((best,f,i)=>Math.abs(f.frame-p*239)<Math.abs(frames[best].frame-p*239)?i:best,0)))
+el('split').oninput=split
+el('step').oninput=()=>display(Number(el('step').value))
+el('prev').onclick=()=>display(Number(el('step').value)-1)
+el('forward').onclick=()=>display(Number(el('step').value)+1)
+split();display(2)
+</script></html>

@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.31.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.32.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## À couvert
+
+![Course sur la route du clocher](docs/course-normandie.jpg)
+
+Dans **Le clocher muet**, touchez **Courir** ou maintenez **L3** à la manette, puis avancez vers le camion. Quand vous prenez de la vitesse, le personnage abaisse le fusil en travers du torse. Au freinage, la crosse remonte légèrement avant de se stabiliser. Devant le capot, le personnage ramène le fusil contre lui. Faites un pas vers la gauche pour reprendre la vue sur la route.
+
+La course dépend du déplacement réel. Pousser le stick contre un mur ne suffit pas à la maintenir. En levant la lunette avec **LT** ou **Visée**, le fusil revient dans l’axe. Le tir reste immédiat avec la détente directe. L’animation ne change ni le rayon de tir, ni les obstacles, ni la portée des bruits de pas.
+
+[Comparer les 30 vues de contrôle](docs/course-0.32.0.csv) ou [reproduire les films et le comparateur](#reproduire-à-couvert).
 
 ## Le vent des cinq fronts
 
@@ -422,7 +432,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.31.0.apk --previous build/0.30.0.apk
+python3 tools/check_apk.py build/0.32.0.apk --previous build/0.31.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -432,7 +442,35 @@ godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
 
+### Reproduire À couvert
+
+Utiliser Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg. Les commandes suivantes supposent les APK dans `build` et deux ZIP contenant chacun les ressources de la version correspondante. Extraire dans chaque ZIP le contenu du répertoire `assets` de l’APK à la racine, dossiers cachés compris. Les pilotes de capture sont externes au jeu. Un écran ou un serveur X virtuel est nécessaire pour les rendus.
+
+```sh
+out="$PWD/build/0.32.0"
+pack="$PWD/build/0.32.0.zip"
+mkdir -p "$out"/{before,run,es,film,pad-film}
+python3 tools/check_apk.py build/0.32.0.apk --previous build/0.31.0.apk --pack "$pack"
+godot --headless --main-pack "$pack" --script "$PWD/tools/check_carry.gd" -- exercise 0 touch
+godot --headless --main-pack "$pack" --script "$PWD/tools/check_carry_cover.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/before" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$PWD/build/0.31.0.zip" --script "$PWD/tools/carry_take.gd" -- exercise 0 touch proof baseline
+CAPTURE_DIR="$out/run" godot --write-movie "$out/run/play.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/carry_take.gd" -- exercise 0 touch trace
+CAPTURE_DIR="$out/es" godot --rendering-driver opengl3_es --audio-driver Dummy --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/carry_take.gd" -- exercise 0 touch proof
+python3 tools/carry_report.py "$out/before" "$out/run" "$out/es" "$out/Mouvements.html" "$out/Comparaison.csv"
+node tools/check_carry_report.cjs "$out/Mouvements.html"
+CAPTURE_DIR="$out/film" godot --write-movie "$out/film/play.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/barrage_take.gd" -- exercise 15 touch trace
+CAPTURE_DIR="$out/pad-film" godot --write-movie "$out/pad-film/play.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/pad_run.gd" -- exercise 20 trace
+python3 tools/cut_window.py "$out/run" "$out/Course.mp4" --carry
+python3 tools/cut_window.py "$out/film" "$out/Ardennes.mp4" --barrage
+python3 tools/cut_window.py "$out/pad-film" "$out/Manette.mp4" --pad-run
+python3 tools/check_carry_films.py "$out/run" "$out/film" "$out/Course.mp4" "$out/Ardennes.mp4" "$out/pad-film" "$out/Manette.mp4"
+```
+
+Les prises des missions 01 et 16 utilisent des événements tactiles. Celle de la mission 21 simule les axes et boutons de la manette. Les pilotes du test orientent la visée pendant les prises. Le mode `proof` conserve les 240 pas de simulation et dessine les instants de contrôle avec quelques images de préparation. Les particules peuvent évoluer différemment d’un rendu continu. Vérifier dans le journal de Godot que le pilote ES a bien été utilisé. Pour demander ES 3.0 à Mesa, définir `MESA_GLES_VERSION_OVERRIDE=3.0`.
+
 ### Reproduire les ciels de la 0.31.0
+
+Pour reproduire ce contrôle historique, utiliser les outils du commit `2303960`.
 
 Installer Godot 4.7.2, Python avec NumPy, Pillow et SciPy, Node et FFmpeg. Déposer les APK dans `build`. Pour chaque version, extraire le contenu de `assets` à la racine d’un ZIP en conservant les chemins relatifs et les dossiers cachés. Les scripts de prise de vues sont externes à l’APK. Utiliser un écran ou un serveur X virtuel pour les prises et conserver la résolution de 1 280 × 720.
 
@@ -1092,4 +1130,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.31.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.32.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

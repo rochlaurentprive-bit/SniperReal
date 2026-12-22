@@ -1122,6 +1122,12 @@ func tick(dt):
 		pitch + kick * kick * .054 + sin(clock * 2.5) * sway, yaw + sin(clock * 1.4) * sway, 0
 	)
 	controls.trigger.commit(self)
+	var local_velocity = (pos - old_pos).rotated(Vector3.UP, -yaw) / maxf(dt, .0001)
+	var busy = cool > 0. or reload_time > 0. or lure.busy()
+	var close = gun.carry.proximity(cam.transform, world.blocks) if not scope and not busy else 0.
+	gun.carry.advance(
+		dt, Vector2(local_velocity.x, local_velocity.z), sprint and not crouch, close, scope, busy
+	)
 	present_weapon(dt, actual_speed)
 	lure.tick(self, dt)
 	patrol.step(self, dt, actual_speed)

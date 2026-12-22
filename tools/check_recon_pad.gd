@@ -20,7 +20,7 @@ func pad(button):
 	g._input(event)
 
 
-func follow(dt):
+func track_plane(dt):
 	var stick = Vector2.ZERO
 	var flight = g.barrage
 	var lt = 0.
@@ -40,6 +40,10 @@ func follow(dt):
 		var power = pow(clampf(diff.length() * 16. / speed, 0., 1.), 1. / 1.8)
 		stick = diff.normalized() * lerpf(g.controls.option(2), 1., power)
 	g.controls.poll(g, dt, Vector2.ZERO, stick, lt, 0., false, false)
+
+
+func follow(dt):
+	track_plane(dt)
 	g.tick(dt)
 
 

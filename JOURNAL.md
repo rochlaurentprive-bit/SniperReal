@@ -1,5 +1,47 @@
 # Journal de production
 
+## 0.32.0 • 22 décembre 2026
+
+### À couvert
+
+![Course en Normandie, le fusil en travers du torse](docs/course-normandie.jpg)
+
+Le personnage accompagne désormais les pas latéraux avec les bras. En course, il abaisse le fusil et l’oriente en travers du torse. À l’arrêt, la crosse remonte un peu puis se stabilise. Le geste dépend de la vitesse horizontale réellement parcourue, mesurée après la résolution des collisions. Son amplitude augmente progressivement entre 3,85 et 6,4 m/s avec la commande de course active. Une marche lente au stick ou un déplacement bloqué ne provoque pas de sprint sur place.
+
+![Retrait devant le capot](docs/course-capot.jpg)
+
+Devant un obstacle, un segment de 1,42 m placé à hauteur du fusil mesure le dégagement. La pose de retrait atteint son maximum à 42 cm. Les volumes proches sont remis en mémoire après un déplacement de 55 cm. Un volume complémentaire reprend la position, le tangage et le roulis de chaque capot sans modifier les collisions du joueur. Cette approximation ne représente pas chaque détail du modèle.
+
+Les deux poses utilisent un amortissement critique. La rotation de l’ensemble précède l’alignement de l’oculaire. La main reste attachée à la poignée pendant les changements de posture. Le recul et le maniement de la culasse ont la priorité. Le système ne déplace pas la caméra et ne modifie ni le calcul du tir ni les dégâts.
+
+### Contrôles des mouvements
+
+Les 6 326 contrôles de posture par exécution couvrent les 25 missions avec les profils normal et Éco. La simulation compare les cadences de 24, 30, 60, 90 et 120 Hz sur chacun des cinq fronts. Sont aussi vérifiés le passage de la marche à la course à la manette, les interruptions, la remise à zéro, le tir immédiat et le rechargement. Les contrôles du mécanisme et de la lunette totalisent respectivement 15 357 et 6 790 vérifications.
+
+Sur les sources comme sur le paquet Android, le contrôle des 43 camions donne 5 644 vérifications sans échec. À deux hauteurs, 64 points par véhicule permettent de comparer la recherche locale à un examen de tous les volumes. Le maximum observé pendant ces parcours est de quatre volumes proches à tester. Les contrôles incluent un demi-tour devant le capot et vérifient que les volumes de navigation sont intacts.
+
+Le [relevé de 30 poses](docs/course-0.32.0.csv) compare les deux versions avec les mêmes gestes tactiles en Normandie. Les positions horizontales, le cap, la phase des pas et la progression de la visée correspondent aux 240 instants enregistrés, à la précision du relevé. Sur la moitié basse de l’image, l’écart moyen des canaux RVB atteint 14,35 sur 255 à l’image 33 en course et 17,35 à l’image 69 contre le camion. À l’image 131, lunette en place, l’écart est nul.
+
+Le comparateur hors ligne réunit 60 captures, onze raccourcis et trois courbes de 240 points. Les mesures proviennent des PNG originaux. Le contrôle des 30 poses entre OpenGL et OpenGL ES 3.0 donne un écart moyen de 0,415 sur 255, avec un maximum de 0,938. Le contrôle ES et la prise de référence en 0.31.0 dessinent les images sélectionnées, avec des instants de préparation. Le film 0.32.0 est rendu en continu. Les effets de particules peuvent donc varier.
+
+### Version de test
+
+L’APK ARM64 de 86 938 038 octets porte le code 32. Android 7 minimum, cible API 36, paysage, aucune permission demandée. Signatures v2 et v3 et alignements ZIP et ELF vérifiés. Même certificat de test que la 0.31.0. Les 338 fichiers du paquet d’essai ont été comparés octet par octet aux ressources de l’APK signé. Les 144 renvois Godot sont résolus. SHA-256 de l’APK `376317e943d4b298e9bda8d309e156ab3b47c5c88a9f7b0075dfe3229e447c9f`.
+
+Les tests automatiques terminent 25 missions et vérifient 120 itinéraires et 50 distinctions sur les sources puis sur les ressources Android. Les contrôles des commandes couvrent 36 dispositions tactiles, 72 gestes à la lunette et 15 essais de changement de périphérique. Les 525 contrôles de météo de la version précédente restent valides.
+
+### Prises de jeu
+
+- **Course** suit dix secondes d’approche en Normandie, avec 37 événements tactiles simulés. Le personnage quitte la protection du capot et lève la lunette.
+- **Ardennes** montre douze secondes de la mission 16. Le tir de l’image 76 détruit la radio pendant le grondement, avant le rechargement et un déplacement de 8,50 m.
+- **Manette** montre sept secondes de la mission 21 en Rhénanie. Les commandes simulées comprennent les deux sticks, L3 et LT. Le personnage parcourt 12,79 m et le relevé est obtenu après 5,29 s.
+
+Le contrôle vidéo compare 68 images témoins aux prises du moteur. L’écart moyen maximal par témoin est de 0,72 sur 255 en luminance. Les trois thèmes, six salves et six échos sont contrôlés. Le premier test sonore comptait les tirs spatialisés des gardes comme des tirs du joueur. Le contrôle corrigé distingue huit tirs des patrouilles et un seul tir du joueur sur les trois prises.
+
+**À couvert** réunit les trois prises dans un montage de 29 s à 24 images/s, 960 × 540 en stéréo. Les originaux en 1 280 × 720 proposent la stéréo du jeu et un mixage 5.1 reconstitué hors ligne. Les pilotes externes simulent les entrées et dirigent la visée pendant les captures. Ils sont exclus du jeu livré.
+
+Prototype stylisé. Les rendus proviennent de Godot 4.7.2 sur ordinateur avec Mesa llvmpipe. Aucun appareil Android n’était connecté. Installation, performances sur téléphone, autonomie, manette physique et sortie multicanale restent à valider.
+
 ## 0.31.0 • 22 décembre 2026
 
 ### Le vent des cinq fronts
