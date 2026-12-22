@@ -168,6 +168,15 @@ func menu():
 		55
 	)
 	record_panel(w - 435, h - 312, false)
+	var earned = g.mission in g.record.surveys
+	label(
+		"RELEVÉ AÉRIEN" + ("   •   VALIDÉ" if earned else "   •   À FAIRE"),
+		w - 413,
+		h - 94,
+		18,
+		GOLD if earned else WHITE
+	)
+	label("%02d   /   25" % g.record.surveys.size(), w - 84, h - 94, 18, GOLD, 2)
 	label("%02d   /   25    MISSIONS RÉUSSIES" % g.cleared.size(), w - 60, h - 53, 21, WHITE, 2)
 
 
@@ -299,12 +308,19 @@ func victory():
 		18,
 		WHITE
 	)
+	label(
+		g.recon.status() + "     •     %02d / 25 VALIDÉS" % rec.surveys.size(),
+		right,
+		y + 237,
+		18,
+		GOLD if g.recon.complete() else accent
+	)
 	if finale:
 		label("FIN DES OPÉRATIONS", right, y + 298, 24, GOLD)
 		draw_multiline_string(
 			plain,
 			Vector2(right, y + 348),
-			"Les cinq fronts ont livré leurs secrets. Les missions restent accessibles pour compléter vos distinctions et votre album.",
+			"Les cinq fronts ont livré leurs secrets. Les missions restent accessibles pour compléter vos relevés, vos distinctions et votre album.",
 			HORIZONTAL_ALIGNMENT_LEFT,
 			473,
 			23,
@@ -527,6 +543,7 @@ func play():
 	if g.ads < .74:
 		objective()
 		g.chart.ribbon(self)
+	g.recon.strip(self)
 	photo_overlay()
 
 
@@ -928,6 +945,7 @@ func overlay():
 	if g.state == "pause":
 		if w >= 1230:
 			record_panel(29, 402, true)
+			label(g.recon.status(), 51, 620, 18, GOLD)
 		map_view()
 		button("album", "ALBUM" if g.touch else "P / SELECT    ALBUM", 29, 42, 225, 56)
 		button("controls", "COMMANDES" if g.touch else "RB   COMMANDES", w - 269, 42, 212, 56)

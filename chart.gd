@@ -99,6 +99,11 @@ func open(g):
 	center = Vector2.ZERO
 	cursor = Vector2(pins.get(g.mission, flat(g.pos)))
 	message = ""
+	if g.recon.fresh(g) and not pins.has(g.mission):
+		var post = flat(g.World.SITES[g.recon.sector])
+		cursor = flat(g.pos).lerp(post, .5)
+		ratio = 2.
+		recenter()
 	if pins.has(g.mission):
 		rebuild(g, pins[g.mission])
 
@@ -481,6 +486,8 @@ func draw_sheet(h):
 			if segment.size() > 1:
 				h.draw_polyline(segment, BLUE, 6., true)
 				h.draw_polyline(segment, SEA, 2.4, true)
+	if g.recon.fresh(g):
+		g.recon.plot(h, frame, corners)
 	var markers = {3: flat(g.spawn), 1: flat(g.target()), 0: flat(g.pos)}
 	if pins.has(g.mission):
 		markers[2] = Vector2(pins[g.mission])
@@ -488,6 +495,14 @@ func draw_sheet(h):
 		var at = screen(h, markers[k])
 		if frame.grow(.1).has_point(at):
 			symbol(h, at, k)
+	# An objective diamond can cover the guard standing at its centre.
+	if g.recon.fresh(g):
+		var aim = screen(h, markers[1])
+		for contact in g.recon.contacts:
+			var p = screen(h, contact[0])
+			if frame.has_point(p) and p.distance_to(aim) < 13.:
+				h.ring(aim, 17., g.recon.INK, 2.)
+				h.line(aim + contact[1] * 16., aim + contact[1] * 24., g.recon.INK, 3.)
 	var cross = screen(h, cursor)
 	for i in 4:
 		var dir = Vector2.UP.rotated(i * PI / 2)
@@ -522,7 +537,23 @@ func draw(h):
 		h.line(compass + vec * (25 if i % 4 == 0 else 31), compass + vec * 35, h.GOLD, 1.2)
 	arrow(h, compass + Vector2(0, 6), Vector2.UP, h.GOLD, 13.)
 	h.label("N", compass.x, compass.y - 12, 16, h.WHITE, 1)
-	h.label(Campaign.NAMES[g.mission], x, y + 99, 24, h.WHITE, 0, h.plain)
+	if g.recon.fresh(g):
+		var report = g.recon
+		var pos = flat(g.World.SITES[report.sector])
+		h.draw_circle(Vector2(x + 7, y + 93), 6, report.RED)
+		h.label(
+			(
+				"POSTE %s    •    GARDES  %d    •    IL Y A %d s"
+				% [square(pos), report.contacts.size(), int(g.elapsed - report.reported)]
+			),
+			x + 23,
+			y + 99,
+			18,
+			report.RED
+		)
+		h.label(report.status(), x + 499, y + 99, 18, h.GOLD, 2)
+	else:
+		h.label(Campaign.NAMES[g.mission], x, y + 99, 24, h.WHITE, 0, h.plain)
 	h.line(Vector2(x, y + 119), Vector2(x + 500, y + 119), Color("c2c5af55"))
 	var here = flat(g.pos)
 	var goal = flat(g.target())

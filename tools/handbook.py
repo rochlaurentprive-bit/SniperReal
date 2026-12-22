@@ -23,6 +23,20 @@ if args.prints:
             raise ValueError(f"Tirage invalide pour la mission {index}")
         data["PRINTS"].append(base64.b64encode(buf).decode())
 art = base64.b64encode((root / "docs/largage.jpg").read_bytes()).decode()
+guide = [
+    ("liaison", "Lever les yeux", "Deux avions au-dessus du clocher",
+     "En Normandie, repérez les avions en vue libre. À la manette, tournez avec le stick droit et attendez que l’un des avions s’éloigne avant de maintenir LT."),
+    ("transmission", "Suivre le vol", "Confirmation turquoise à la lunette",
+     "Gardez le fuselage près du centre de la lunette pendant une demi-seconde, sans tirer. Le message turquoise indique combien de gardes le pilote a signalés."),
+    ("releve", "Lire la carte", "Relevé du poste D4 et direction des trois gardes",
+     "Touchez Carte ou appuyez sur ↑, puis zoomez avec + ou RB. Les éventails montrent la direction du regard lors du message. Les positions restent fixes et disparaissent après 40 secondes de jeu."),
+]
+steps = []
+for number, (filename, name, alt, text) in enumerate(guide, 1):
+    image = base64.b64encode((root / f"docs/{filename}.jpg").read_bytes()).decode()
+    steps.append(f'<section><b>0{number}　{name}</b><p>{text}</p>'
+                 f'<img loading="lazy" width="1280" height="720" alt="{alt}" '
+                 f'src="data:image/jpeg;base64,{image}"></section>')
 html = """<!doctype html><html lang="fr">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ligne de brume · Carnet des opérations</title>
@@ -40,6 +54,9 @@ ol{padding:0;list-style:none;counter-reset:step}li{padding:9px 0;border-top:1px 
 li:before{content:counter(step,decimal-leading-zero);margin-right:12px;color:#efc889;font:14px monospace}
 em{font-style:normal;display:block;margin-left:28px;color:#afc8ca;font-size:14px}
 details{margin-top:18px;padding:13px 18px;background:#10191c;border-left:2px solid #eac487}
+em+b{display:block;margin-top:18px}
+section{margin:20px auto}
+section img{width:100%;height:auto;display:block}
 summary{cursor:pointer;color:#efc889;font-weight:600}
 figure{margin:16px auto 0;max-width:480px}
 figure img{display:block;width:100%;height:auto;border:9px solid #e8deca}
@@ -50,12 +67,13 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <header><small>LIGNE DE BRUME　/　1944–45</small><h1>Carnet des opérations</h1></header>
 <nav aria-label="Régions"></nav>
 <main><aside aria-label="Missions"></aside>
-<article aria-live="polite"><small id="date"></small><h2></h2><p id="brief"></p><ol></ol><b>DISTINCTIONS FACULTATIVES</b><p id="bonus"></p><b>ALBUM DE RECONNAISSANCE</b><p id="photo"></p><em>Cadrez à la lunette, à plus de 4 m. Lorsque les coins dorés apparaissent, utilisez Photo, A sur la manette ou P au clavier. Ouvrez l’album en pause ou depuis le menu.</em><p>Quand les avions passent, attendez que le témoin « Tir assourdi » apparaisse. Les gardes proches peuvent toujours vous entendre.</p>
+<article aria-live="polite"><small id="date"></small><h2></h2><p id="brief"></p><ol></ol><b>DISTINCTIONS FACULTATIVES</b><p id="bonus"></p><b>RELEVÉ AÉRIEN FACULTATIF</b><p id="recon"></p><em>Suivez le même avion au centre de la lunette pendant une demi-seconde. Le dernier message indique pendant 40 secondes la position et l’orientation des gardes au moment du survol. Ouvrez la carte pour les consulter. Un autre passage permet de les actualiser.</em><b>ALBUM DE RECONNAISSANCE</b><p id="photo"></p><em>Cadrez à la lunette, à plus de 4 m. Lorsque les coins dorés apparaissent, utilisez Photo, A sur la manette ou P au clavier. Ouvrez l’album en pause ou depuis le menu.</em><p>Quand les avions passent, attendez que le témoin « Tir assourdi » apparaisse. Les gardes proches peuvent toujours vous entendre.</p>
 <details hidden><summary>Voir un exemple de cadrage</summary>
 <figure><img alt="" width="480" height="360"><figcaption>Vue de test du moteur avec une caméra placée pour vérifier ce sujet. Le tirage dans le jeu dépend de votre position et du moment choisi.</figcaption></figure>
 </details>
+<details id="guide"><summary>Liaison air-sol en trois images · Mission 01</summary>RECON_STEPS</details>
 <details id="return"><summary>Révéler le message de fin de mission</summary><p id="news"></p></details></article></main>
-<footer>25 missions · 50 distinctions · 25 clichés · Version 0.25.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+<footer>25 missions · 50 distinctions · 25 relevés · 25 clichés · Version 0.26.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
 const {REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');
@@ -68,6 +86,8 @@ function render(i){
  one('ol').replaceChildren(...ROUTES[i].split(' ').map(code=>{
  const li=document.createElement('li');li.textContent=ORDERS[code[0]];
  if(hint[code[0]]){let e=document.createElement('em');e.textContent=hint[code[0]];li.append(e)}return li}));
+ const sites=new Set(ROUTES[i].split(' ').map(step=>step[1]));
+ one('#recon').textContent=(sites.size===2?'Deux postes. Faites un relevé avant de changer de secteur, puis un autre au passage suivant.':'Un poste. Obtenez un relevé au cours de la mission.')+' Terminez la mission pour le valider.';
  one('#return').open=false;
  one('#news').textContent=NEWS[i];
  const [task,value]=TASKS[i];
@@ -93,4 +113,4 @@ REGIONS.forEach((r,z)=>{
 </script></html>"""
 out = args.output
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(html.replace("ARTWORK", art).replace("DATASET", json.dumps(data, ensure_ascii=False)))
+out.write_text(html.replace("RECON_STEPS", "".join(steps)).replace("ARTWORK", art).replace("DATASET", json.dumps(data, ensure_ascii=False)))

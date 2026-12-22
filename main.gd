@@ -28,6 +28,7 @@ var zone = -1
 var flakes
 var trailer = false
 var cleared = []
+var recon = preload("res://reconnaissance.gd").new()
 var record = preload("res://service_record.gd").new()
 var delivery
 var receiver
@@ -250,6 +251,7 @@ func save():
 
 func change(next):
 	chart.close(self)
+	recon.release()
 	ending.clear()
 	album.reset()
 	if state == "intro":
@@ -434,6 +436,7 @@ func deploy():
 	world.impacts.reset()
 	world.architecture.reset(world)
 	record.begin()
+	recon.begin(route)
 	chart.deploy(self)
 	hold_time = 0.
 	foot = 0.
@@ -571,7 +574,7 @@ func objectives(dt):
 	if stage + 1 == route.size():
 		if mission not in cleared:
 			cleared.append(mission)
-		record.complete(mission, elapsed, shots, patrol.contacts)
+		record.complete(mission, elapsed, shots, patrol.contacts, recon.complete())
 		save()
 		change("win")
 	else:
@@ -1112,6 +1115,7 @@ func tick(dt):
 	if hp < 100.:
 		record.wounded = true
 	if state == "play":
+		recon.step(self, dt)
 		objectives(dt)
 		album.tick(self, dt)
 

@@ -1,5 +1,39 @@
 # Journal de production
 
+## 0.26.0 • 22 décembre 2026
+
+### Liaison air-sol
+
+![Au-dessus du clocher, au début de la mission 01](docs/liaison.jpg)
+
+La patrouille aérienne devient une source de renseignements sur les cinq fronts. Le joueur suit un seul appareil à ×6 ou ×10 pendant une demi-seconde. Un changement d’avion, un obstacle détecté par le jeu ou une pause interrompt le suivi. Le récepteur confirme le contact. Aucun tir n’est requis.
+
+![Réception du message dans la lunette](docs/transmission.jpg)
+
+Chaque passage concerne le poste actif à l’arrivée des avions. La carte conserve la dernière position et la direction des gardes encore debout à la réception du message. Après 40 secondes de jeu ou un nouveau relevé, cette information disparaît. Le chronomètre s’arrête pendant la consultation. Un repère personnel conserve la priorité sur le centrage automatique.
+
+![Relevé du poste D4, trois gardes et âge du message](docs/releve.jpg)
+
+Les missions 10, 13, 15, 19, 22, 23, 24 et 25 demandent un survol à chacun des deux postes pour obtenir le relevé complet. Les 17 autres demandent un seul contact. L’objectif reste facultatif. Le rapport de fin et le menu comptabilisent les relevés des missions réussies. Les distinctions, les meilleurs temps et l’album restent indépendants. Un exemple en trois images rejoint le carnet hors ligne.
+
+### Vérifications
+
+- Les 25 scénarios automatisés aboutissent à la victoire. Le calcul de 120 trajets réussit sur les sources comme sur les ressources extraites de l’APK.
+- Le test de reconnaissance exécute 416 contrôles par version sur 33 survols. Il vérifie notamment les obstacles, l’interruption, la pause, les anciens fichiers de campagne, l’expiration des positions et le cumul après plusieurs parties. Il place la caméra pour isoler ces conditions.
+- Un second pilote se sert uniquement du stick droit simulé et de LT pour observer le premier passage depuis les 25 points de départ. Il ouvre ensuite la carte, la passe à ×4 et reprend la partie. Les 36 dispositions tactiles et les 50 itinéraires de patrouille passent les contrôles précédents.
+- En mission 10, un profil isolé conserve ses distinctions et son ancien record après la migration. Le relevé des deux postes entre dans la sauvegarde à l’extraction. Ce test saute les objectifs principaux pour provoquer le retour.
+- Le paquet ARM64 porte le code 26 et conserve le certificat de la 0.25.0. Les signatures v2 et v3, les alignements et la correspondance des 313 fichiers de ressources avec le paquet de simulation ont été contrôlés.
+
+- Le carnet inclut 25 cadrages contrôlés et les trois captures du guide. Le test de la carte couvre 150 itinéraires dont 91 détours. Les 32 paires de vues de la mission 01 présentent un écart absolu RGB moyen de 0,187 sur 255 entre OpenGL et OpenGL ES 3.0 sous Mesa llvmpipe.
+
+### Films et limites
+
+La prise de 14 secondes en Normandie utilise 241 événements tactiles simulés. La carte occupe 66 images, entre le signal radio et la reprise. La prise de 12 secondes dans les Ardennes montre la destruction du poste radio sous le bruit du survol. Les pilotes de test dirigent le regard et sont exclus du jeu distribué.
+
+Les films à 24 images par seconde ont été comparés à 54 captures du moteur. Dans la première prise stéréo, le bip local précédait le message visuel de 41 ms. Le montage recale ce son seul. Sur les deux films, l’écart mesuré pour les tirs du joueur reste inférieur à 1 ms et celui des détonations antiaériennes à 4 ms. La seconde piste 5.1 est reconstruite hors ligne à partir des sons et des positions du jeu.
+
+Ces mesures proviennent du moteur sur ordinateur. La carte donne des orientations simplifiées, sans modéliser les obstacles dans les éventails. La prise en main réelle, le rendu sur GPU mobile, la chauffe, le débit d’images et le son multicanal sur matériel restent à vérifier. Le jeu reste un prototype.
+
 ## 0.25.0 • 22 décembre 2026
 
 ### Le signal

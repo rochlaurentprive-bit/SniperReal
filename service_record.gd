@@ -28,6 +28,7 @@ const TASKS = [
 	["time", 155],
 	["shots", 5]
 ]
+var surveys = []
 var awards = {}
 var best = {}
 var last = 0
@@ -44,11 +45,18 @@ func begin():
 
 
 func read(config):
+	surveys.clear()
+	var saved = config.get_value("campagne", "releves", [])
+	if saved is Array:
+		for index in 25:
+			if index in saved:
+				surveys.append(index)
 	awards = config.get_value("campagne", "distinctions", {}).duplicate()
 	best = config.get_value("campagne", "temps", {}).duplicate()
 
 
 func write(config):
+	config.set_value("campagne", "releves", surveys.duplicate())
 	config.set_value("campagne", "distinctions", awards.duplicate())
 	config.set_value("campagne", "temps", best.duplicate())
 
@@ -92,7 +100,9 @@ func flags(index, seconds, shots, contacts):
 	return (0 if wounded else 1) | (2 if passed else 0)
 
 
-func complete(index, seconds, shots, contacts):
+func complete(index, seconds, shots, contacts, surveyed = false):
+	if surveyed and index not in surveys:
+		surveys.append(index)
 	last = flags(index, seconds, shots, contacts)
 	awards[index] = awards.get(index, 0) | last
 	new_best = not best.has(index) or seconds < best[index]

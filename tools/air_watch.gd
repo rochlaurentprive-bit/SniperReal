@@ -95,6 +95,9 @@ func run():
 		or g.scope
 		or g.zoom != 10
 		or not fingers.is_empty()
+		or not g.recon.complete()
+		or not g.recon.fresh(g)
+		or g.recon.contacts.size() != 3
 		or scoped < 30
 		or seen.size() != 2
 		or (

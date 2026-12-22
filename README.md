@@ -1,6 +1,18 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.25.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.26.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Liaison air-sol
+
+![Les avions au-dessus du clocher de Normandie](docs/liaison.jpg)
+
+Pendant le passage des deux avions, gardez le même appareil près du centre de la lunette pendant une demi-seconde. La barre dorée indique la progression. Si l’avion disparaît derrière une maison ou sort du centre de la lunette, reprenez le suivi. À la manette, commencez en vue libre avec le stick droit. Attendez que l’avion s’éloigne et ralentisse à l’écran, puis maintenez **LT**. Aucun tir ni déclenchement photo n’est nécessaire.
+
+Au signal radio, touchez **Carte** ou appuyez sur **↑** de la croix directionnelle. La carte indique la position des gardes du poste au moment du message. Chaque éventail représente leur orientation approximative. Les gardes continuent de se déplacer une fois la carte fermée. Au bout de **40 secondes de jeu**, les annotations s’effacent. Vous pouvez remplacer le dernier message en suivant un autre survol. Si vous avez déjà placé un repère personnel, la carte conserve sa vue d’ensemble.
+
+![Trois positions relevées au poste D4, zoom ×4](docs/releve.jpg)
+
+Chaque mission propose un relevé facultatif, enregistré au retour. Dans les missions **10, 13, 15, 19, 22, 23, 24 et 25**, faites un relevé au premier poste avant de le quitter, puis attendez un nouveau survol au second. Le passage concerne le poste de l’objectif actif à l’arrivée des avions. Les deux observations peuvent être espacées de plus de 40 secondes. Consultez le décompte en pause et le bilan dans la campagne. Les 25 relevés se cumulent indépendamment des 50 distinctions et des 25 clichés.
 
 ## Le signal
 
@@ -232,7 +244,7 @@ Les 25 missions restent accessibles dans l’ordre de votre choix. La campagne p
 | Écoute | Restez près du récepteur à bande jaune, sans obstacle pendant 3,4 secondes. |
 | Repli discret | Restez au point de repli 4 secondes sans « Soupçon » ni « Repéré ». |
 
-Pour générer le carnet consultable hors connexion, exécutez `python3 tools/handbook.py` à la racine du dépôt puis ouvrez `build/Carnet.html` dans un navigateur. Il présente les objectifs et les défis sans lire les sauvegardes.
+Pour générer le carnet consultable hors connexion, exécutez `python3 tools/handbook.py` à la racine du dépôt puis ouvrez `build/Carnet.html` dans un navigateur. Il présente les objectifs et les défis sans lire les sauvegardes. Dans la rubrique « Liaison air-sol en trois images », les captures de la mission 01 montrent comment obtenir et lire un relevé.
 
 ![Recherche en Normandie](docs/recherche.jpg)
 
@@ -362,7 +374,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.25.0.apk --previous build/0.24.0.apk
+python3 tools/check_apk.py build/0.26.0.apk --previous build/0.25.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -371,6 +383,27 @@ godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
+
+### Tester la liaison et reproduire les films de la 0.26.0
+
+Sous Linux, extraire le contenu de `assets` de l’APK directement à la racine de `build/0.26.0.zip`. Les commandes utilisent Godot 4.7.2, Python avec NumPy, SciPy et Pillow, et FFmpeg. La simulation de manette emploie la fonction de lecture des sticks du jeu à 30 pas par seconde. Le contrôle de sauvegarde simule la progression des objectifs principaux avant le retour et exige un répertoire utilisateur de test neuf.
+
+```sh
+out="$PWD/build/0.26.0"
+pack="$PWD/build/0.26.0.zip"
+mkdir -p "$out/recon" "$out/film"
+CAPTURE_DIR="$out" godot --headless --main-pack "$pack" --script "$PWD/tools/check_recon.gd" -- exercise 0 touch
+godot --headless --main-pack "$pack" --script "$PWD/tools/check_recon_pad.gd" -- exercise 0 touch
+testdir="$(mktemp -d)"
+CAPTURE_DIR="$testdir" XDG_DATA_HOME="$testdir/isolate" godot --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/check_recon_save.gd" -- touch
+CAPTURE_DIR="$out/recon" godot --fixed-fps 24 --write-movie "$out/recon/play.avi" --main-pack "$pack" --script "$PWD/tools/recon_take.gd" -- exercise 0 touch trace
+CAPTURE_DIR="$out/film" godot --fixed-fps 24 --write-movie "$out/film/play.avi" --main-pack "$pack" --script "$PWD/tools/barrage_take.gd" -- exercise 15 touch trace
+python3 tools/cut_window.py "$out/recon" "$out/Liaison-air-sol.mp4" --recon
+python3 tools/cut_window.py "$out/film" "$out/Sous-les-sapins.mp4" --barrage
+python3 tools/check_recon_films.py "$out" "$out"
+```
+
+Les deux prises utilisent des gestes tactiles injectés par les pilotes de test. Le suivi automatique des pilotes reste exclu de l’APK. La piste stéréo provient du jeu. Le second mixage, en 5.1, est reconstruit à partir des sources sonores et des positions enregistrées dans le moteur.
 
 ### Reproduire la découverte et les films de la 0.25.0
 
@@ -860,4 +893,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.25.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.26.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

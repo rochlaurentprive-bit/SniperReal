@@ -14,6 +14,7 @@ const LENGTH = 7.8
 var next = FIRST
 var start = -1.
 var salvo = 0
+var sector = -1
 var events = []
 var voices = []
 var covered = 0.
@@ -82,7 +83,8 @@ func begin(g):
 	rng.seed = 1944 + g.mission * 127 + salvo
 	next = start + rng.randf_range(13., 19.)
 	salvo += 1
-	var target = g.World.SITES[g.site()]
+	sector = g.site()
+	var target = g.World.SITES[sector]
 	var forward = g.spawn.direction_to(target)
 	forward.y = 0.
 	if forward.length() < .1:

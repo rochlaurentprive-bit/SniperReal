@@ -24,13 +24,13 @@ def pebble_offset(path, track, frame, pitch):
     return cue_offset(path, track, frame, pitch, "gravel")
 
 
-def cue_offset(path, track, frame, pitch, key):
+def cue_offset(path, track, frame, pitch, key, filters='anull'):
     """Locate a known, short attack in either mix, in samples at 48 kHz."""
     from scipy.signal import correlate
 
-    def mono(sound, index):
+    def mono(sound, index, fx='anull'):
         buf = subprocess.check_output([
-            "ffmpeg", "-v", "error", "-i", sound, "-map", f"0:a:{index}",
+            "ffmpeg", "-v", "error", "-i", sound, "-map", f"0:a:{index}", "-af", fx,
             "-ac", "1", "-ar", "48000", "-f", "f32le", "-"
         ])
         return np.frombuffer(buf, dtype="<f4")
@@ -38,7 +38,7 @@ def cue_offset(path, track, frame, pitch, key):
     original = mono(Path(__file__).resolve().parents[1] / "sound" / f"{key}.ogg", 0)
     cue = np.interp(np.arange(3200) * pitch, np.arange(len(original)), original)
     origin = frame * 2000
-    signal = mono(path, track)[origin - 3600:origin + 6800]
+    signal = mono(path, track, filters)[origin - 3600:origin + 6800]
     corr = correlate(signal, cue, mode="valid")
     best = int(corr.argmax())
     norm = np.linalg.norm(cue) * np.linalg.norm(signal[best:best + len(cue)])
@@ -188,7 +188,39 @@ def return_to_spatial(stereo, trace, delay):
     return ""
 
 
-def mix(stereo, surround, duration, fade):
+def align_radio(stereo, trace, offset):
+    """Move just the local mono radio cue in the original stereo recording.
+
+    The non-spatial receiver can lead the nearby spatial bursts in a take
+    mastered for positional sound. Cancel its measured early copy and reinsert the same PCM
+    at the cue-sheet time. Do not shift aircraft, score or explosions.
+    """
+    for frame, _, _, events in map(json.loads, trace.read_text().splitlines()):
+        for event in events:
+            if event[1] != "signal" or len(event) != 4 or event[3] != 1.:
+                continue
+            delta, confidence = cue_offset(stereo, 0, frame, 1., "signal",
+                                           offset.rstrip(",") or "anull")
+            origin = frame * 2000
+            if abs(delta) < 96:
+                return offset
+            if confidence < .25 or abs(delta) > 3000 or origin + delta < 0:
+                raise ValueError("Signal de liaison non localisé dans la prise stéréo")
+            print(f"Recalage du récepteur • {-delta/48:+.2f} ms")
+            # FFmpeg movie sources use a filter-escaped path. The asset name
+            # is fixed and relative to the project root.
+            if not Path("sound/signal.ogg").is_file():
+                raise ValueError("Lancer le montage depuis la racine du projet")
+            return (offset + "aformat=sample_fmts=fltp:channel_layouts=stereo[base];"
+                    "amovie=sound/signal.ogg,aresample=48000,pan=stereo|c0=c0|c1=c0,"
+                    f"volume={event[2]}dB,asplit=2[before][after];"
+                    f"[before]volume=-1,adelay={origin+delta}S:all=1[remove];"
+                    f"[after]adelay={origin}S:all=1[insert];"
+                    "[base][remove][insert]amix=inputs=3:duration=first:normalize=0,")
+    raise ValueError("Signal de liaison absent")
+
+
+def mix(stereo, surround, duration, fade, radio=False):
     # Trim the engine's empty shutdown frames before measuring. Use one
     # constant gain per track, leaving headroom for overshoots after AAC.
     effects = f"atrim=end={duration},afade=t=out:st={duration-fade:.2f}:d={fade}"
@@ -200,6 +232,8 @@ def mix(stereo, surround, duration, fade):
     elif delay > 0:
         offset = before_shot(stereo, stereo.parent / "sound.jsonl", delay) or f"adelay={delay}:all=1,"
     offset += return_to_spatial(stereo, stereo.parent / "sound.jsonl", delay)
+    if radio:
+        offset = align_radio(stereo, stereo.parent / "sound.jsonl", offset)
     filters = [offset + effects, effects]
     tracks = [level(p, fx) for p, fx in zip((stereo, surround), filters, strict=True)]
     # Tame isolated near-field peaks before gain matching. Compensate
