@@ -5,7 +5,7 @@ extends RefCounted
 static func run(g):
 	var errors = []
 	var a = g.audio
-	for i in 3:
+	for i in 4:
 		var stem = a.score.get_sync_stream(i)
 		if not stem.loop or absf(stem.get_length() - 48.) > .001:
 			errors.append(["stem", i, stem.get_length()])
@@ -20,7 +20,7 @@ static func run(g):
 			var expected = a.targets(g)
 			for i in hz * 3:
 				a.update(g, 1. / hz)
-			for i in 3:
+			for i in 4:
 				if absf(a.score.get_sync_stream_volume(i) - expected[i]) > .5:
 					errors.append(["convergence", hz, mode, i])
 		var before = a.score.get_sync_stream_volume(1)
@@ -38,7 +38,7 @@ static func run(g):
 	g.patrol.level = original_level
 	g.ads = original_ads
 	a.shot_dip = 0.
-	print("SCORE 3 stems, 4 rates, 4 patrol states, errors ", errors)
+	print("SCORE 4 stems, 4 rates, 4 patrol states, errors ", errors)
 	return errors
 
 
@@ -46,6 +46,13 @@ static func region(g):
 	var errors = []
 	var a = g.audio
 	a.place(g)
+	var solo = a.score.get_sync_stream(3)
+	if (
+		not solo.loop
+		or absf(solo.get_length() - 48.) > .001
+		or solo != load("res://sound/" + a.THEMES[g.zone] + ".ogg")
+	):
+		errors.append(["regional score", g.zone])
 	for i in 2:
 		var voice = a.voices[i]
 		if (

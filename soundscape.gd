@@ -1,7 +1,10 @@
 extends RefCounted
-## Three phase-locked stems. World audio keeps playing when the score is muted.
+## Three phase-locked stems and a regional soloist. World audio keeps playing when the score is muted.
 const Patrol = preload("res://patrol.gd")
 const STEMS = ["veille", "guet", "urgence"]
+const THEMES = ["estuaire", "lavande", "sapins", "givre", "acier"]
+var solo = ""
+var edition = 0
 const AMBIENCE = [
 	["cloche", "pinsons"],
 	["moulin", "cigales"],
@@ -14,7 +17,7 @@ var score = AudioStreamSynchronized.new()
 var music = AudioStreamPlayer.new()
 var voices = []
 var anchors = []
-var levels = [-13., -60., -65.]
+var levels = [-13., -60., -65., -60.]
 var shot_dip = 0.
 var refresh = 0.
 var trace: FileAccess
@@ -33,15 +36,11 @@ func start(g):
 		var safety = AudioEffectHardLimiter.new()
 		safety.ceiling_db = -1.
 		AudioServer.add_bus_effect(0, safety)
-	score.stream_count = STEMS.size()
+	score.stream_count = STEMS.size() + 1
 	for i in STEMS.size():
 		score.set_sync_stream(i, load("res://sound/" + STEMS[i] + ".ogg"))
 		score.set_sync_stream_volume(i, levels[i])
 	g.add_child(music)
-	music.stream = score
-	if not g.testing:
-		music.play()
-	music.stream_paused = not g.music_on
 	for i in 2:
 		var voice = AudioStreamPlayer3D.new()
 		g.add_child(voice)
@@ -63,6 +62,19 @@ func start(g):
 
 
 func region(g):
+	# Rebind all four parts at the same downbeat. Keep only this front's
+	# soloist active, including after returning to a previously visited front.
+	music.stop()
+	solo = THEMES[g.zone]
+	edition += 1
+	levels = [-13., -60., -65., -60.]
+	score.set_sync_stream(3, load("res://sound/" + solo + ".ogg"))
+	for i in levels.size():
+		score.set_sync_stream_volume(i, levels[i])
+	music.stream = score
+	if not g.testing:
+		music.play()
+	music.stream_paused = not g.music_on or g.state == "pause"
 	anchors = [[], []]
 	for i in g.World.SITES.size():
 		var site = g.World.SITES[i]
@@ -107,19 +119,19 @@ func place(g):
 
 func targets(g):
 	if g.state == "intro":
-		return [-12., -21., -36.]
+		return [-12., -21., -36., -10.]
 	if g.state == "lost":
-		return [-21., -54., -61.]
+		return [-21., -54., -61., -34.]
 	if g.state != "play":
-		return [-13., -60., -65.]
+		return [-13., -60., -65., -8. if g.state == "win" else -13.]
 	match g.patrol.status:
 		Patrol.CONTACT:
-			return [-23., -15., -10.]
+			return [-23., -15., -10., -28.]
 		Patrol.CURIOUS:
-			return [-20., lerpf(-23., -13., clampf(g.patrol.level, 0., 1.)), -33.]
+			return [-20., lerpf(-23., -13., clampf(g.patrol.level, 0., 1.)), -33., -19.]
 		Patrol.SEARCH:
-			return [-20., -15., -23.]
-	return [-17., -43., -60.]
+			return [-20., -15., -23., -18.]
+	return [-17., -43., -60., -14.]
 
 
 func update(g, dt):
@@ -130,7 +142,7 @@ func update(g, dt):
 		place(g)
 		refresh = .16
 	var goal = targets(g)
-	var dip = shot_dip * 7. + g.ads * 3.
+	var dip = maxf(shot_dip * 7., g.barrage.covered * 4.) + g.ads * 3.
 	for i in levels.size():
 		var speed = 7. if goal[i] > levels[i] else 1.7
 		levels[i] = lerpf(levels[i], goal[i], 1. - exp(-speed * dt))
@@ -166,9 +178,10 @@ func log_frame(g):
 				[local.x, local.y, local.z, n.unit_size, n.max_distance, n.bus == MUFFLED]
 			)
 		events.append(event)
-	for i in STEMS.size():
-		if not music.stream_paused:
-			events.append([STEMS[i], STEMS[i], score.get_sync_stream_volume(i), 1.])
+	if not music.stream_paused:
+		for i in levels.size():
+			var clip = STEMS[i] if i < 3 else solo
+			events.append([clip + str(edition), clip, score.get_sync_stream_volume(i), 1.])
 	trace.store_line(JSON.stringify([frame, g.state, g.patrol.status, events]))
 	frame += 1
 

@@ -91,7 +91,7 @@ def run(apk, previous):
                  "assets/sound/guet.ogg.import", "assets/sound/urgence.ogg.import",
                  "assets/art/parcels.png.import", "assets/art/liaison.res", "assets/alloy.gdshader", "assets/propeller.gdshader", "assets/terrain.gdshader", "assets/uniform.gdshader", "assets/contact.gdshader"} <= files, "ressources principales")
         for script in ["main", "campaign", "assemblies", "models", "scenery", "world",
-                       "controls", "patrol", "satchel", "archive", "diversion", "epilogue", "cinema", "soundscape", "armory", "sentry", "impacts",
+                       "controls", "patrol", "satchel", "archive", "diversion", "barrage", "epilogue", "cinema", "soundscape", "armory", "sentry", "impacts",
                        "field_radio", "short_circuit", "gait", "contact", "transport", "fracture"]:
             require(f"assets/{script}.gdc" in files, script)
         for surface in ("wood", "steel", "stone", "soil", "snow", "glass"):
@@ -102,12 +102,12 @@ def run(apk, previous):
         kit = re.search(rb'path="res://([^"]+)"', z.read("assets/sound/kit.ogg.import"))
         require(kit and "assets/" + kit[1].decode() in files, "bruitage de chute")
         print("Six sons d’impact et leurs ressources importées présents")
-        for name in ["swing", "gravel", "clack", "shutter", "passage"]:
+        for name in ["swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
             path = f"assets/sound/{name}.ogg.import"
             require(path in files, path)
             clip = re.search(rb'path="res://([^"]+)"', z.read(path))
             require(clip and "assets/" + clip[1].decode() in files, name)
-        print("Survol, obturateur, lancer et deux sons de contact présents")
+        print("Cinq thèmes régionaux, détonation, écho, survol, obturateur, lancer et contacts présents")
         for name in ["panel.jpg", "dial.png", "flare.png", "soot.png", "arc.ogg"]:
             folder = "sound" if name.endswith(".ogg") else "art/relay"
             path = f"assets/{folder}/{name}.import"

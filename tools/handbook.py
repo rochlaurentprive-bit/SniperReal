@@ -50,12 +50,12 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <header><small>LIGNE DE BRUME　/　1944–45</small><h1>Carnet des opérations</h1></header>
 <nav aria-label="Régions"></nav>
 <main><aside aria-label="Missions"></aside>
-<article aria-live="polite"><small id="date"></small><h2></h2><p id="brief"></p><ol></ol><b>DISTINCTIONS FACULTATIVES</b><p id="bonus"></p><b>ALBUM DE RECONNAISSANCE</b><p id="photo"></p><em>Cadrez à la lunette, à plus de 4 m. Lorsque les coins dorés apparaissent, utilisez Photo, A sur la manette ou P au clavier. Ouvrez l’album en pause ou depuis le menu.</em>
+<article aria-live="polite"><small id="date"></small><h2></h2><p id="brief"></p><ol></ol><b>DISTINCTIONS FACULTATIVES</b><p id="bonus"></p><b>ALBUM DE RECONNAISSANCE</b><p id="photo"></p><em>Cadrez à la lunette, à plus de 4 m. Lorsque les coins dorés apparaissent, utilisez Photo, A sur la manette ou P au clavier. Ouvrez l’album en pause ou depuis le menu.</em><p>Quand les avions passent, attendez que le témoin « Tir assourdi » apparaisse. Les gardes proches peuvent toujours vous entendre.</p>
 <details hidden><summary>Voir un exemple de cadrage</summary>
 <figure><img alt="" width="480" height="360"><figcaption>Vue de test du moteur avec une caméra placée pour vérifier ce sujet. Le tirage dans le jeu dépend de votre position et du moment choisi.</figcaption></figure>
 </details>
 <details id="return"><summary>Révéler le message de fin de mission</summary><p id="news"></p></details></article></main>
-<footer>25 missions · 50 distinctions · 25 clichés · Version 0.19.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+<footer>25 missions · 50 distinctions · 25 clichés · Version 0.20.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
 const {REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');

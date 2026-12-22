@@ -466,6 +466,21 @@ func play():
 		draw_rect(Rect2(24, 114, 318, 43), Color("0c151abd"))
 		label(note, 55, 141, 18, GOLD)
 		draw_rect(Rect2(24, 154, 318 * fill, 3), GOLD)
+	if g.barrage.covered > 0.:
+		var x = w - 359.
+		var mix = g.barrage.covered / g.barrage.WINDOW
+		var cyan = Color("9be2d3")
+		draw_rect(Rect2(x, 33, 213, 46), PANEL)
+		for j in 9:
+			var height = (4. + absf(sin(g.elapsed * 14. + j * 1.34)) * 17.) * (.48 + .52 * mix)
+			line(
+				Vector2(x + 15 + j * 4, 54 - height * .5),
+				Vector2(x + 15 + j * 4, 54 + height * .5),
+				cyan,
+				2.
+			)
+		label("TIR ASSOURDI", x + 64, 61, 20, cyan)
+		draw_rect(Rect2(x, 76, 213 * mix, 3), cyan)
 	awareness()
 	g.lure.draw(self)
 	if g.ttl > 0 and g.lure.owner == -1:

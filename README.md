@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.19.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.20.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Profiter du passage des avions
+
+![Deux avions au-dessus de la Normandie et premier éclatement](docs/salve.jpg)
+
+Dans les cinq régions, deux avions traversent le ciel sous le feu de la défense antiaérienne. L’éclair vient avant le bruit. **Attendez le témoin turquoise « Tir assourdi »** en haut à droite. Sa barre indique le temps restant. La seconde détonation peut prolonger cet intervalle.
+
+Dans *Sur le fil*, mission 16 des Ardennes, repérez la radio dans la neige, passez à la lunette et essayez de détruire le poste pendant le grondement. Le rayon dans lequel les gardes réagissent au départ du coup passe de 98 à 33 m. Un guetteur proche peut toujours entendre le tir. La vue, les soupçons en cours et les contacts déjà établis restent actifs.
+
+![À la lunette, juste avant le tir dans les Ardennes](docs/assourdi.jpg)
 
 ## Retour de mission
 
@@ -227,17 +237,19 @@ Le mode Éco limite la cadence à 30 images par seconde, réduit la végétation
 
 ## Son et infiltration
 
-Le thème « Veille » et deux pistes originales de 48 secondes tournent en synchronisation à 80 pulsations par minute. Les cordes de « Guet » montent avec le soupçon. Les percussions et les cuivres d’« Urgence » entrent au contact, puis reculent pendant la recherche. La lunette baisse la musique et les ambiances de 3 dB. Le départ du coup les baisse de 7 dB supplémentaires pendant un peu plus d’une demi-seconde. Le bouton **Musique** dans le menu coupe les trois pistes et conserve les bruitages.
+Quatre parties de 48 secondes tournent ensemble à 80 pulsations par minute. Le thème « Veille » accompagne un motif différent par région. Le motif s’efface quand le combat commence et revient au premier plan après l’extraction. Les cordes de « Guet » montent avec le soupçon. Les percussions et les cuivres d’« Urgence » entrent au contact, puis reculent pendant la recherche. La lunette baisse la musique et les ambiances de 3 dB. Le départ du coup les baisse de 7 dB supplémentaires pendant un peu plus d’une demi-seconde. Le bouton **Musique** dans le menu coupe les quatre pistes et conserve les bruitages.
 
-| Front | Deux sources placées dans la carte |
-| --- | --- |
-| Normandie | Cloche du village et pinsons |
-| Provence | Moulin et cigales |
-| Vosges | Scierie et corbeaux |
-| Ardennes | Groupe électrogène et rafales de vent |
-| Rhénanie | Presse et vapeur |
+| Front | Partie régionale | Deux sources placées dans la carte |
+| --- | --- | --- |
+| Normandie | Estuaire | Cloche du village et pinsons |
+| Provence | Lavande | Moulin et cigales |
+| Vosges | Sapins | Scierie et corbeaux |
+| Ardennes | Givre | Groupe électrogène et rafales de vent |
+| Rhénanie | Acier | Presse et vapeur |
 
-Les bruits de pas des gardes suivent leurs déplacements à moins de 38 m. Les tirs adverses sont spatialisés à la bouche du canon. Un obstacle solide atténue les pas, les tirs adverses, le tonnerre et les ambiances locales. La direction et la distance sont calculées à partir de la caméra. Le son réel sur Android dépend du pilote et des haut-parleurs ou du casque utilisés.
+Chaque salve comprend deux éclatements espacés de 0,63 s. Le son direct arrive à 343 m/s et chaque écho part d’un point distinct sur le versant opposé. À moins de 132 m, la couverture dure 0,84 s en terrain dégagé. Un obstacle la réduit à 0,588 s. Seul le bruit du tir du joueur est concerné. Les avions et les éclats sont des éléments de décor et ne causent aucun dégât. Le mode Éco conserve les délais et désactive la lumière locale de la salve.
+
+Les bruits de pas des gardes suivent leurs déplacements à moins de 38 m. Les tirs adverses sont spatialisés à la bouche du canon. Un obstacle solide atténue les pas, les tirs adverses, les détonations et les ambiances locales. La direction et la distance sont calculées à partir de la caméra. Le son réel sur Android dépend du pilote et des haut-parleurs ou du casque utilisés.
 
 ![Lunette en Normandie](docs/lunette.jpg)
 
@@ -284,7 +296,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.19.0.apk --previous build/0.18.0.apk
+python3 tools/check_apk.py build/0.20.0.apk --previous build/0.19.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -293,6 +305,30 @@ godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
+
+### Reproduire les salves et la musique en 0.20.0
+
+Sous Linux avec Godot 4.7.2, OpenGL, zip, unzip, FFmpeg, Python 3.10+, NumPy, SciPy et Pillow. Utiliser une copie locale du paquet signé. Le test de logique vérifie les deux niveaux de détail et la propagation pour un auditeur immobile. Les deux films emploient des événements tactiles simulés. Dans le premier, le pilote suit la radio à partir de la position de déploiement de la mission 16. Le second enchaîne cinq départs de mission. La visée automatique de ces essais appartient uniquement aux scripts de capture.
+
+```sh
+out="$PWD/build/0.20.0"
+mkdir -p "$out/film" "$out/aerial" "$out/music"
+unzip -qo "$out.apk" 'assets/*' -d "$out"
+(cd "$out/assets" && zip -q -0 -r "$out/pack.zip" .)
+godot --headless --main-pack "$out/pack.zip" --script "$PWD/tools/check_barrage.gd" -- exercise 0 touch
+CAPTURE_DIR="$out" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$out/pack.zip" --script "$PWD/tools/profile_barrage.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/film" godot --write-movie "$out/film/play.avi" --fixed-fps 24 --main-pack "$out/pack.zip" --script "$PWD/tools/barrage_take.gd" -- exercise 15 touch trace
+CAPTURE_DIR="$out/aerial" godot --write-movie "$out/aerial/play.avi" --fixed-fps 24 --main-pack "$out/pack.zip" --script "$PWD/tools/skyline_take.gd" -- exercise 0 touch trace
+python3 tools/cut_window.py "$out/film" "$out/Sous-la-salve.mp4" --barrage
+python3 tools/cut_window.py "$out/aerial" "$out/Partitions.mp4" --fronts
+python3 tools/check_barrage_films.py "$out/film" "$out/aerial" "$out/Sous-la-salve.mp4" "$out/Partitions.mp4"
+godot --resolution 160x90 --write-movie "$out/music/play.avi" --fixed-fps 12 --main-pack "$out/pack.zip" --script "$PWD/tools/listen.gd" -- exercise 0 touch
+python3 tools/music_suite.py "$out/music/play.avi" "$out/Cinq-fronts.m4a"
+```
+
+Le fichier musical isole le mixeur de Godot et fait défiler des états de patrouille simulés. Ses cinq chapitres de 48 secondes passent de l’introduction au calme, puis au soupçon, au contact, à la recherche et au retour. Le générateur des nouvelles parties et des deux sons de la salve est dans `tools/fronts.py`. Les fichiers Ogg sont inclus dans le dépôt. Le mixage 5.1 des films utilise les positions exportées par le moteur. La stéréo vient de l’enregistrement du jeu, avec ajustement du niveau et de la synchronisation.
+
+Consulter les [20 vues de référence](docs/rendu-0.20.0.csv) et les [30 mesures pendant les salves](docs/salve-0.20.0.csv). La seconde série compare la même scène avec la formation et ses effets visibles, puis masqués.
 
 ### Reproduire les survols et la transition en 0.19.0
 
@@ -590,4 +626,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.19.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.20.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

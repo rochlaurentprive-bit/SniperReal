@@ -54,24 +54,8 @@ func begin(g):
 	)
 	formation = g.model.group(g.world, center)
 	formation.basis = axis
-	var skin = ShaderMaterial.new()
-	skin.shader = preload("res://alloy.gdshader")
-	skin.set_shader_parameter("wear", preload("res://art/metal_plate.jpg"))
+	spawn_pair(formation, aircraft, rotors)
 	for i in 2:
-		var body = MeshInstance3D.new()
-		body.mesh = FRAME
-		body.material_override = skin
-		formation.add_child(body)
-		aircraft.append(body)
-		var disc = MeshInstance3D.new()
-		disc.mesh = QuadMesh.new()
-		disc.mesh.size = Vector2(3.36, 3.36)
-		disc.material_override = ShaderMaterial.new()
-		disc.material_override.shader = preload("res://propeller.gdshader")
-		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		body.add_child(disc)
-		disc.position.z = -4.32
-		rotors.append(disc)
 		var engine = g.sound("passage", -40., center)
 		if engine:
 			engine.unit_size = 23.
@@ -146,3 +130,24 @@ func advance(g):
 		g.hud.buttons.clear()
 	else:
 		sample(g, g.phase)
+
+
+static func spawn_pair(formation_node, bodies, props):
+	var skin = ShaderMaterial.new()
+	skin.shader = preload("res://alloy.gdshader")
+	skin.set_shader_parameter("wear", preload("res://art/metal_plate.jpg"))
+	for i in 2:
+		var body = MeshInstance3D.new()
+		body.mesh = FRAME
+		body.material_override = skin
+		formation_node.add_child(body)
+		bodies.append(body)
+		var disc = MeshInstance3D.new()
+		disc.mesh = QuadMesh.new()
+		disc.mesh.size = Vector2(3.36, 3.36)
+		disc.material_override = ShaderMaterial.new()
+		disc.material_override.shader = preload("res://propeller.gdshader")
+		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(disc)
+		disc.position.z = -4.32
+		props.append(disc)

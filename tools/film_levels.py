@@ -52,11 +52,11 @@ def cue_delay(stereo, trace):
     seen = set()
     marks = []
     rows = list(map(json.loads, trace.read_text().splitlines()))
-    # The return flight follows a single shot without a terrain impact.
+    # A hit on the observer or the radio can leave no terrain impact.
     # Locate the player's local trigger in the stereo recording.
-    if any(e[1] == "passage" for row in rows for e in row[-1]):
+    if any(e[1] in ("passage", "salve") for row in rows for e in row[-1]):
         for frame, _, _, sources in rows:
-            shot = next((s for s in sources if s[1] == "shot"), None)
+            shot = next((s for s in sources if s[1] == "shot" and len(s) == 4), None)
             if shot is not None and frame >= 2:
                 shift, confidence = cue_offset(stereo, 0, frame, shot[3], "shot")
                 if confidence > .25 and abs(shift) <= 2304:
@@ -107,6 +107,35 @@ def cue_delay(stereo, trace):
     return round(float(np.median(delays)))
 
 
+def before_shot(stereo, trace, delay):
+    """Bridge different start latencies of the 3D reports and the local shot."""
+    if delay <= 0 or not trace.is_file():
+        return ""
+    seen, salvos = set(), []
+    for frame, _, _, events in map(json.loads, trace.read_text().splitlines()):
+        for e in events:
+            if e[0] in seen:
+                continue
+            seen.add(e[0])
+            if e[1] == "salve":
+                salvos.append((frame, e[3]))
+            if e[1] != "shot" or len(e) != 4:
+                continue
+            if len(salvos) != 2 or frame - salvos[-1][0] < 9:
+                return ""
+            shifts = [cue_offset(stereo, 0, n, pitch, "salve") for n, pitch in salvos]
+            if any(conf < .45 or not 0 < shift < 1600 for shift, conf in shifts):
+                return ""
+            lead = np.mean([s for s, _ in shifts])/48000
+            # Crossfade during the decay, with no time stretch or pitch change.
+            cut = (frame - 4.5)/24
+            print(f"Recalage des salves • {-1000*lead:.1f} ms")
+            return (f"asplit=2[pre][post];[pre]atrim=start={lead:.6f}:end={cut+lead+.03:.6f},"
+                    f"asetpts=PTS-STARTPTS[early];[post]atrim=start={cut-delay/1000-.03:.6f},"
+                    "asetpts=PTS-STARTPTS[late];[early][late]acrossfade=d=0.06,")
+    return ""
+
+
 def mix(stereo, surround, duration, fade):
     # Trim the engine's empty shutdown frames before measuring. Use one
     # constant gain per track, leaving headroom for overshoots after AAC.
@@ -117,7 +146,7 @@ def mix(stereo, surround, duration, fade):
     if delay < 0:
         offset = f"atrim=start={-delay/1000:.3f},asetpts=PTS-STARTPTS,"
     elif delay > 0:
-        offset = f"adelay={delay}:all=1,"
+        offset = before_shot(stereo, stereo.parent / "sound.jsonl", delay) or f"adelay={delay}:all=1,"
     filters = [offset + effects, effects]
     tracks = [level(p, fx) for p, fx in zip((stereo, surround), filters, strict=True)]
     # Tame isolated near-field peaks before gain matching. Compensate

@@ -7,9 +7,13 @@ import film_surround
 from film_levels import mix
 
 
-def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False):
+def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False):
     trace = folder / "sound.jsonl"
     duration, mission = (10, "01") if bolt else (9, "16")
+    if barrage:
+        duration, mission = 12, "16"
+    if fronts:
+        duration, mission = 20, None
     if montage:
         duration, mission = 15, None
     if return_flight:
@@ -34,7 +38,7 @@ def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, a
         "-t", str(duration), *video, *mix(stereo, surround, duration, .42),
         "-c:a", "aac", "-b:a:0", "192k", "-b:a:1", "448k",
         "-metadata:s:a:0", "title=Jeu stéréo", "-metadata:s:a:1", "title=Mixage 5.1",
-        "-metadata", "title=Ligne de brume • Les cinq fronts" if montage else f"title=Ligne de brume • Mission {mission}", "-movflags", "+faststart", output,
+        "-metadata", "title=Ligne de brume • Les cinq fronts" if montage or fronts else f"title=Ligne de brume • Mission {mission}", "-movflags", "+faststart", output,
     ], check=True)
 
 
@@ -44,6 +48,8 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--picture", type=Path, help="Already encoded picture with fade")
     take = parser.add_mutually_exclusive_group()
+    take.add_argument("--barrage", action="store_true", help="12-second masked shot in the Ardennes")
+    take.add_argument("--fronts", action="store_true", help="Five 4-second deployments with regional score")
     take.add_argument("--montage", action="store_true", help="15-second five-front flight montage")
     take.add_argument("--return-flight", action="store_true", help="20-second mission and flypast")
     take.add_argument("--airdrop", action="store_true", help="9-second photo run in Provence")
@@ -51,4 +57,4 @@ if __name__ == "__main__":
     take.add_argument("--patrol", action="store_true", help="9-second patrol tracking shot")
     take.add_argument("--bolt", action="store_true", help="10-second take from mission 01")
     args = parser.parse_args()
-    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage)
+    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts)

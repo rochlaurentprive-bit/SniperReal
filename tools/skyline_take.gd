@@ -1,0 +1,55 @@
+extends "touch_run.gd"
+## Five four-second deployments. Each starts at the real insertion point.
+## In Provence the touch drag lowers the view from the airborne supply crate.
+
+
+func run():
+	var dest = OS.get_environment("CAPTURE_DIR")
+	g = load("res://main.tscn").instantiate()
+	root.add_child(g)
+	g.set_process(false)
+	if not g.exercise or not g.touch or not DirAccess.dir_exists_absolute(dest):
+		quit(2)
+		return
+	var frames = 0
+	for id in [0, 5, 10, 15, 20]:
+		g.change("menu")
+		g.mission = id
+		g.setup()
+		g.deploy()
+		g.change("play")
+		for n in 96:
+			if n == 2:
+				touch(1, Vector2(692, 355), true)
+			if n > 2 and n < 34:
+				drag(
+					1,
+					Vector2(
+						(g.yaw * 0.16 / .0033) if id == 5 else .16, (g.pitch - .06) * .155 / .0033
+					)
+				)
+			if n == 34:
+				release(1)
+			g._process(1. / 24.)
+			if g.state != "play" or g.audio.solo != g.audio.THEMES[g.zone]:
+				errors.append([id, n])
+			var still = n in [36, 46, 48, 54, 61, 64, 71, 83]
+			if still or "proof" not in g.args:
+				await RenderingServer.frame_post_draw
+			if still:
+				var path = dest.path_join("sky-%03d.png" % frames)
+				if root.get_texture().get_image().save_png(path) != OK:
+					errors.append("save")
+			frames += 1
+		print(
+			"REGION ",
+			id,
+			" score ",
+			g.audio.solo,
+			" reported ",
+			g.barrage.events[0].heard,
+			" ",
+			g.barrage.events[1].heard
+		)
+	print("FRONTS ", frames, " errors ", errors)
+	g.finish_recording(0 if errors.is_empty() else 1)

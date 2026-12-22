@@ -26,7 +26,9 @@ def check_tracks(movie, length, shot=None):
 
 def flight_events(log):
     planes = {}
-    for frame, _, _, sources in log:
+    for frame, state, _, sources in log:
+        if state != 'win':
+            continue
         for voice in sources:
             if voice[1] == "passage":
                 assert len(voice) == 10

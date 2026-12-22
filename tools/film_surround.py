@@ -17,7 +17,7 @@ from scipy.signal import butter, sosfilt
 SR = 48000
 BLOCK = SR // 24
 ASSETS = {p.stem: p for p in (Path(__file__).resolve().parents[1] / "sound").glob("*.ogg")}
-MUSIC = {"veille", "guet", "urgence"}
+MUSIC = {"veille", "guet", "urgence", "estuaire", "lavande", "sapins", "givre", "acier"}
 # FL, FR, FC, LFE, BL, BR. Wrap the rear pair through 180 degrees.
 ANGLES = (-250, -110, -30, 0, 30, 110, 250)
 ORDER = (5, 4, 0, 2, 1, 5, 4)
@@ -69,7 +69,12 @@ def render(track, key, cues):
     gain[-240:] *= np.linspace(1, 0, 240)
     sample = signal * gain[:, None]
     mono = sample.mean(axis=1)
-    block = track[start:start + count]
+    if cues[-1][0] - cues[0][0] + 1 != len(cues):
+        # A pause or mute suspends the source cursor. Scatter the mixed blocks
+        # back onto their original film frames, keeping the silent intervals.
+        block = np.zeros((count, 6))
+    else:
+        block = track[start:start + count]
     if len(events[0]) == 10:
         pan, wall = zip(*(direction(event) for event in events))
         amount = interpolate(wall, count)
@@ -85,6 +90,9 @@ def render(track, key, cues):
     else:
         block[:, :2] += .49 * sample
         block[:, 2] += .74 * mono
+    if not np.shares_memory(track, block):
+        for j, (frame, _) in enumerate(cues):
+            track[frame*BLOCK:(frame+1)*BLOCK] += block[j*BLOCK:(j+1)*BLOCK]
 
 
 def main(path, output):

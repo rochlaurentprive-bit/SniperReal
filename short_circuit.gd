@@ -20,6 +20,10 @@ var clouds = []
 
 
 func batch(mesh, count, texture = null, bright = false):
+	return make_batch(burst, mesh, count, texture, bright)
+
+
+static func make_batch(parent, mesh, count, texture = null, bright = false):
 	var m = StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -40,7 +44,7 @@ func batch(mesh, count, texture = null, bright = false):
 	multi.mesh = mesh
 	multi.instance_count = count
 	inst.multimesh = multi
-	burst.add_child(inst)
+	parent.add_child(inst)
 	return multi
 
 
@@ -91,7 +95,7 @@ func start(mesh, economy):
 	step(0.)
 
 
-func sprite(multi, index, p, size, tint):
+static func sprite(multi, index, p, size, tint):
 	multi.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * size), p))
 	multi.set_instance_color(index, tint)
 

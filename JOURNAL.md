@@ -1,5 +1,34 @@
 # Journal de production
 
+## 0.20.0 • 22 décembre 2026
+
+### Tirer sous la salve
+
+![Passage des avions et détonation au-dessus du clocher](docs/salve.jpg)
+
+Deux avions traversent le secteur. Le son de leur moteur monte à l’approche et descend lorsqu’ils s’éloignent. Les éclatements éclairent le décor et projettent des étincelles. La fumée dérive et se dissipe. La première salve commence après 1,88 s de jeu. Les suivantes reviennent à des intervalles de 13 à 19 s, à proximité du site de l’objectif en cours. Les éclats sont visuels et n’infligent aucun dégât.
+
+Le bruit se propage à 343 m/s depuis chaque éclatement. Le jeu compare le trajet de l’onde à la position de la caméra. Il ajoute un écho depuis un point distinct du versant opposé. À portée, le témoin turquoise **Tir assourdi** est synchronisé avec l’arrivée du son. Chaque détonation ouvre une fenêtre de 0,84 s en terrain dégagé ou 0,588 s derrière un obstacle. Le rayon d’audition du coup de fusil passe alors de 98 à 33 m. Les gardes proches restent une menace et les soupçons déjà éveillés persistent.
+
+![La radio dans les Ardennes une image avant le tir](docs/assourdi.jpg)
+
+### Musique
+
+Les cinq nouvelles parties de 48 s s’appellent *Estuaire*, *Lavande*, *Sapins*, *Givre* et *Acier*. Elles associent selon la région des timbres synthétisés de vents, cordes pincées, cordes frottées, lames frappées et cuivres. Seule celle du secteur courant joue avec les trois parties existantes. L’ensemble repart sur le même temps au changement de région. Quand un garde confirme un contact, le motif régional cède la place aux percussions. Il revient au premier plan pendant le survol de fin.
+
+La suite stéréo *Cinq fronts* enregistre le mixeur du jeu pendant quatre minutes, avec des états de patrouille déclenchés par le script de test. Contrôle de chaque chapitre par corrélation avec le motif régional et les percussions. Niveau intégré de −18 LUFS et crête vraie à −2,5 dBTP après ajustement du gain. Les films conservent la stéréo de Godot avec un réglage des niveaux et du décalage des sons locaux et spatiaux. Leur seconde piste 5.1 est calculée hors ligne à partir des positions des sources.
+
+### Essais sur la version signée
+
+- Les 276 fichiers de jeu extraits pour les essais concordent avec l’APK ARM64 de code 20. Signatures v2 et v3 vérifiées avec le même certificat que la 0.19.0, alignement ZIP et segments ELF de 16 Kio contrôlés. Android 7 minimum, cible API 36 et aucune permission demandée.
+- Sur les sources puis sur les ressources extraites, les tests logiques terminent 25 missions, vérifient 120 chemins et 50 distinctions. Contrôle de la propagation à 24, 30, 60 et 90 Hz dans les deux niveaux de détail. Sur chaque exécution, 40 500 poses et 800 arrivées du son, avec une erreur inférieure à un pas de simulation. La pause fige les avions et le compte à rebours.
+- Essai comparatif à position fixe dans *Sur le fil*. Six gardes réagissent au tir avant la salve, aucun pendant, puis six après. Un garde déplacé à trois mètres réagit encore pendant la salve. Ce test mesure les réactions au son, indépendamment de la vision.
+- *Sous la salve* suit les 181 événements tactiles simulés du pilote de test depuis le déploiement de la mission 16. Un seul tir détruit la radio à l’image 76. Le joueur recharge et avance de 8,50 m. *Partitions* enchaîne quatre secondes de jeu au départ de chacune des cinq régions. Les deux films sont rendus en 1 280 × 720 à 24 i/s. Les 768 images se décodent et 62 images témoins concordent avec les captures du moteur. Les détonations des deux pistes sont à moins de 11 ms des instants inscrits par le jeu.
+- Sur les [20 vues fixes](docs/rendu-0.20.0.csv), le total des appels et des primitives reste stable, avec 151 nœuds supplémentaires cumulés. Pour mesurer la charge au moment des éclatements, le test [compare 30 paires d’images](docs/salve-0.20.0.csv) à caméra et acteurs identiques. La formation et ses effets ajoutent sept appels par vue et augmentent le total des primitives de 5,02 % en qualité normale et 9,43 % en mode Éco. Le mode Éco part d’une scène plus légère et utilise 12 particules par éclatement au lieu de 30, sans lumière de salve.
+- Les contrôles de régression couvrent notamment 36 dispositions tactiles, la sauvegarde, 331 vérifications de l’album, les fenêtres, les radios, les 50 trajets de patrouille et les survols de fin.
+
+Ces essais utilisent Godot 4.7.2 et Mesa llvmpipe sur ordinateur. Les cinq cartes restent séparées. La propagation emploie un seul trajet réfléchi par détonation. La simulation des commandes, le rendu hors ligne et les contrôles statiques du paquet laissent à vérifier l’installation sur téléphone, la fluidité, la chauffe, la manette physique et les sorties audio Android. Le jeu reste un prototype.
+
 ## 0.19.0 • 21 décembre 2026
 
 ### Le retour de mission

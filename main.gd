@@ -65,7 +65,7 @@ var hit = 0.0
 var pain = 0.0
 var scan = 0.0
 var foot = 0.0
-var amb = 6.0
+var barrage = preload("res://barrage.gd").new()
 var shots = 0
 var downs = 0
 var left_id = -1
@@ -147,7 +147,8 @@ func _ready():
 		"seat",
 		"latch",
 		"step",
-		"thunder",
+		"salve",
+		"revers",
 		"hit",
 		"air"
 	]:
@@ -201,10 +202,7 @@ func sound(key, vol, at = null):
 		if key == "step":
 			s.max_distance = 38.
 			s.unit_size = 7.
-		if (
-			key in ["step", "shot", "thunder", "gravel", "clack"]
-			and not clear_path(cam.position, at)
-		):
+		if key in ["step", "shot", "gravel", "clack"] and not clear_path(cam.position, at):
 			s.bus = audio.MUFFLED
 	s.set_meta("clip", key)
 	add_child(s)
@@ -277,6 +275,7 @@ func change(next):
 		pain = 0.
 		ending.begin(self)
 	audio.transition(self)
+	barrage.transition(self)
 
 
 func quality():
@@ -296,6 +295,7 @@ func quality():
 
 
 func setup():
+	barrage.stop()
 	ending.clear()
 	album.reset()
 	lure.reset()
@@ -675,7 +675,10 @@ func shoot():
 	shots += 1
 	cool = Rifle.CYCLE
 	kick = 1
-	patrol.noise(self, pos, 98., 8.)
+	var damped = barrage.covered > 0.
+	if damped:
+		barrage.masked_shots += 1
+	patrol.noise(self, pos, 33. if damped else 98., 8.)
 	audio.shot_dip = 1.
 	sound("shot", -2)
 	if (
@@ -1024,10 +1027,7 @@ func tick(dt):
 	ttl -= dt
 	hit -= dt
 	pain -= dt
-	amb -= dt
-	if amb <= 0:
-		amb = 9.7
-		sound("thunder", -8, pos + Vector3(48 * cos(clock), 0, -62))
+	barrage.step(self, dt)
 	for remains in model.field.ruins:
 		remains.step(dt)
 	advance_weapon(dt)
