@@ -62,6 +62,14 @@ def cue_delay(stereo, trace):
                 if confidence > .25 and abs(shift) <= 2304:
                     return round(-shift / 48)
                 break
+    # On a dispatch take the near-field latch is audible before the wings.
+    for frame, _, _, sources in rows:
+        latch = next((s for s in sources if s[1] == "plumes"), None)
+        if latch is not None and frame >= 2:
+            shift, confidence = cue_offset(stereo, 0, frame, latch[3], "plumes")
+            if confidence > .25 and abs(shift) <= 2304:
+                return round(-shift / 48)
+            break
     # A positional impact can arrive later than a local sound in the engine.
     # Prefer the non-spatial shutter over a distant gravel hit in a photo take.
     for frame, _, _, sources in rows:

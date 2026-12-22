@@ -1,6 +1,20 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.41.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.42.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Les ailes du réseau
+
+**Mission 01, Le clocher muet.** À gauche de la route, près de la clôture, cherchez le panier aux bandes rouges et blanches. Il se trouve à 11 m du départ, dans la case C4. La carte indique sa direction avec deux ailes turquoise. Accroupissez-vous avec B, le bouton Bas ou C, baissez la lunette et regardez le panier à moins de 2,65 m. Restez immobile pendant 1,25 seconde. Le loquet s’ouvre et le pigeon prend son envol.
+
+| Le poste dans les Ardennes | L’envol en Normandie |
+| --- | --- |
+| ![Jauge de l’envoi devant la cage](docs/poste-ardennes.jpg) | ![Pigeon au-dessus du clocher, extrait du jeu](docs/poste-envol.jpg) |
+
+**Rejoignez le point de repli pour valider le message.** Une défaite ou un redémarrage avant la victoire annule l’envoi. Chaque mission comporte un poste facultatif. La récompense ouvre un autre départ dans la mission suivante de la même région. Le cinquième poste ramène à la première mission du front. Les 25 missions restent accessibles dès le départ.
+
+Quand le rapport propose **Déployer par le passage**, touchez ce bouton, pressez le stick droit (R3) ou appuyez sur F. A conserve le lancement habituel. Si la prochaine mission proposée est différente de celle que vous venez de débloquer, retrouvez celle-ci dans le menu de campagne. Au briefing, appuyez sur le nom du départ, R3 ou F pour alterner entre les deux positions. Le jeu conserve les passages acquis. Après fermeture de l’application, le départ initial est sélectionné par défaut.
+
+Le carnet hors ligne affiche [les 25 postes](docs/postes-0.42.0.csv) sur les cartes de la campagne. Pour chaque trajet, comparez les essais à la course et accroupi. Les deux suivent le même tracé sans combattre. En mission, adaptez votre approche aux déplacements de la patrouille. Le panier est un objet d’interaction sans collision et ne protège pas des tirs.
 
 ## Dans les hautes herbes
 
@@ -564,7 +578,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.41.0.apk --previous build/0.40.0.apk
+python3 tools/check_apk.py build/0.42.0.apk --previous build/0.41.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -578,22 +592,22 @@ godot --headless --script tools/check_routes.gd -- check 0
 
 Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
 
-Utiliser un APK signé de la 0.41.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+Utiliser un APK signé de la 0.42.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
 
 ```sh
 set -eu
-out="$PWD/build/0.41.0"
-pack="$PWD/build/0.41.0.zip"
+out="$PWD/build/0.42.0"
+pack="$PWD/build/0.42.0.zip"
 mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
 python3 - "$pack" <<'PYTHON'
 from zipfile import ZipFile
 import sys
-with ZipFile('build/0.41.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+with ZipFile('build/0.42.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
     for key in apk.namelist():
         if key.startswith('assets/') and not key.endswith('/'):
             pack.writestr(key[7:], apk.read(key))
 PYTHON
-python3 tools/check_apk.py build/0.41.0.apk --previous build/0.40.0.apk --pack "$pack"
+python3 tools/check_apk.py build/0.42.0.apk --previous build/0.41.0.apk --pack "$pack"
 for test in beacon epilogue flights courier coda barrage
 do
   godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
@@ -621,6 +635,59 @@ node tools/check_signal_gallery.cjs "$out/Comparatif.html"
 ```
 
 Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et douze chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
+
+### Vérifier les postes et filmer l’enchaînement des missions 01 et 02
+
+Utiliser le répertoire `out` et le paquet `pack` extraits ci-dessus. Les pilotes de test restent hors de l’APK. Le premier vérifie les règles depuis des positions contrôlées. Le second suit chaque itinéraire avec les sticks simulés et les gardes actifs. Le troisième vérifie les boutons et rend les cinq fronts depuis des points de contrôle.
+
+```sh
+export CAPTURE_DIR="$out"
+godot --headless --main-pack "$pack" --script "$PWD/tools/check_dispatch.gd" -- exercise 0 touch
+cmp "$out/chemins.json" docs/chemins-0.42.0.json
+export POST_PATHS="$out/chemins.json"
+for style in fast quiet
+do
+  godot --headless --main-pack "$pack" --script "$PWD/tools/check_dispatch_walk.gd" -- exercise 0 touch "$style"
+done
+godot --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/profile_dispatch.gd" -- exercise 0 touch
+python3 tools/handbook.py "$out/Carnet.html" --fronts "$out"
+node tools/check_handbook.cjs "$out/Carnet.html" --fronts
+```
+
+Le test de migration Linux demande aussi les ressources extraites de la 0.41.0. Le script refuse de travailler hors du profil isolé.
+
+```sh
+(
+export POST_TEST_DATA="$(mktemp -d "$out/post-test-XXXXXX")"
+export XDG_DATA_HOME="$POST_TEST_DATA"
+for POST_PHASE in legacy release reopen
+do
+  export POST_PHASE
+  current="$pack"
+  if test "$POST_PHASE" = legacy; then current="$PWD/build/0.41.0.zip"; fi
+  godot --headless --fixed-fps 24 --main-pack "$current" --script "$PWD/tools/check_dispatch_save.gd"
+done
+)
+```
+
+Les trois prises commencent au départ initial en Normandie. Le pilote dirige la vue par les commandes du jeu. La version longue poursuit la même partie jusqu’à l’arrivée au départ bis de Bayeux. Les courts extraits gardent le son stéréo du moteur. Le film long utilise une réduction stéréo du mixage 5.1. Le mixage six canaux est calculé hors ligne à partir des sons et positions enregistrés à chaque image.
+
+```sh
+for style in pad touch full
+do
+  export CAPTURE_DIR="$out/$style"
+  mkdir -p "$CAPTURE_DIR"
+  pilot=dispatch_take
+  controls=pad
+  duration=--bolt
+  audit=""
+  if test "$style" = touch; then controls=eco; fi
+  if test "$style" = full; then pilot=dispatch_route; duration=--dispatch; audit=--full; fi
+  godot --fixed-fps 24 --write-movie "$CAPTURE_DIR/play.avi" --main-pack "$pack" --script "$PWD/tools/$pilot.gd" -- exercise 0 touch trace "$controls"
+  python3 tools/cut_window.py "$CAPTURE_DIR" "$out/$style.mp4" "$duration"
+  python3 tools/check_dispatch_films.py "$CAPTURE_DIR" "$out/$style.mp4" $audit
+done
+```
 
 ### Reproduire les essais dans les hautes herbes
 
@@ -1575,4 +1642,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.41.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.42.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

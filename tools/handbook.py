@@ -1,6 +1,7 @@
 """Build a self-contained French operations index from the shipped campaign data."""
 import argparse
 import base64
+import csv
 import json
 from pathlib import Path
 
@@ -16,6 +17,15 @@ data = {}
 for name in ["REGIONS", "DATES", "NAMES", "ORDERS", "ROUTES", "BRIEF", "TASKS", "FRAMES", "HINTS", "TITLES", "NEWS"]:
     value = source.split("const " + name + " = ", 1)[1]
     data[name] = json.JSONDecoder().raw_decode(value)[0]
+data["MAPS"] = [base64.b64encode((root / f"art/charts/{z}.jpg").read_bytes()).decode() for z in range(5)]
+data["TRAILS"] = json.loads((root / "docs/chemins-0.42.0.json").read_text())
+data["WALKS"] = []
+for style in ["course", "discret"]:
+    with (root / f"docs/{style}-0.42.0.csv").open(encoding="utf-8") as trials:
+        rows = list(csv.DictReader(trials))
+    assert len(rows) == 50
+    assert all(int(r["Mission"]) == n//2+1 and int(r["Départ bis"]) == n%2 for n,r in enumerate(rows))
+    data["WALKS"].append(rows)
 data["FRONTS"] = []
 if args.fronts:
     from io import BytesIO
@@ -98,6 +108,13 @@ figure img{display:block;width:100%;height:auto;border:9px solid #e8deca}
 figcaption{font-size:14px;color:#bbcdca;margin:14px 0}
 footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 @media(max-width:700px){main{display:block}header{padding:20px 8px;min-height:165px}aside{display:grid;grid-template-columns:repeat(5,1fr);margin-bottom:12px}aside button{min-height:46px;text-align:center}aside span{margin:0}aside strong{display:none}button{padding:8px 10px;font-size:14px}article{padding:16px}}
+#runs{width:100%;border-collapse:collapse;font-size:clamp(12px,2.2vw,15px);font-variant-numeric:tabular-nums}
+#runs th,#runs td{padding:9px 2px;text-align:right;border-bottom:1px solid #ffffff22}
+#runs th:first-child,#runs td:first-child{text-align:left}#runs th{color:#f2d29a}
+#runs caption{text-align:left;color:#c5ebe3;font-weight:600}
+#lab{font-size:14px;color:#abc1c3}#sheet{display:block;width:100%;max-width:420px;margin:16px auto;background:#d0ba91}
+#paths{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}#paths button{flex:1}
+#mapnote{font-size:.93em;color:#b7d9d2}#postal{border-color:#94d5c5}
 </style>
 <header><small>LIGNE DE BRUME　/　1944–45</small><h1>Carnet des opérations</h1></header>
 <nav aria-label="Régions"></nav>
@@ -106,12 +123,35 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <details hidden><summary>Voir un exemple de cadrage</summary>
 <figure><img alt="" width="480" height="360"><figcaption>Vue de test du moteur avec une caméra placée pour vérifier ce sujet. Le tirage dans le jeu dépend de votre position et du moment choisi.</figcaption></figure>
 </details>
+<details id="postal" open><summary id="dispatch">Le réseau des pigeons</summary>
+<p id="award"></p>
+<div id="paths" role="group" aria-label="Itinéraire vers le panier">
+<button id="regular">Départ initial</button><button id="flank">Départ bis</button></div>
+<svg id="sheet" viewBox="0 0 390 390" role="img" aria-labelledby="mapnote">
+<image id="base" width="390" height="390" x="-195" y="-195"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path id="border" stroke="#183339" stroke-width="1.35"/>
+<path id="trail" stroke="#8af1de" stroke-width=".59"/></g>
+<g id="start"><circle r="2.5" fill="#122933" stroke="#fff6d9" stroke-width=".4"/>
+<path d="M0 -1.6 L1.4 1.1 L0 .5 L-1.4 1.1 Z" fill="#fff6d9"/></g>
+<g id="bird"><circle r="2.6" fill="#0b4850" stroke="#a1f2dd" stroke-width=".4"/>
+<path d="M-1.8 -.8 L0 1 L1.8 -.8 M-1.3 -1.5 L0 -.3 L1.3 -1.5" stroke="#a1f2dd" stroke-width=".46" fill="none"/></g>
+</svg>
+<p id="mapnote"></p>
+<table id="runs"><caption>Deux essais sur ce trajet</caption>
+<thead><tr><th>Allure</th><th>Durée</th><th>Détecté</th><th>Envoi</th></tr></thead>
+<tbody><tr><td>Course</td><td id="time0"></td><td id="risk0"></td><td id="sent0"></td></tr>
+<tr><td>Accroupi</td><td id="time1"></td><td id="risk1"></td><td id="sent1"></td></tr></tbody></table>
+<p id="lab">Un essai par allure dans le moteur, à la manette simulée, sans tir. La course s’arrête à 4 m du panier pour finir en marchant. La durée inclut l’envoi ou s’arrête à l’échec. Les déplacements des gardes peuvent changer le résultat.</p>
+<p>Près du panier, baissez la lunette, accroupissez-vous et regardez le pigeon sans bouger pendant 1,25 s. Terminez la mission pour transmettre le message.</p>
+<p id="access"></p></details>
 <details id="play"><summary>Jouer sur Android · manette et tactile</summary>
 <p>Associez la manette dans Android avant le lancement. La croix directionnelle choisit la mission et A confirme. En sélection, X ouvre les réglages des commandes.</p>
 <p><b>Se déplacer</b><br>Utilisez les deux sticks ou glissez un doigt de chaque côté de l’écran. B ou Bas permet de s’accroupir. Pour vous pencher, appuyez sur ← ou → ou touchez une silhouette près du joystick.</p>
 <p><b>Observer</b><br>Maintenez LT ou touchez Visée. Y change le grossissement. A ou Photo déclenche l’obturateur. Pour ouvrir la carte, appuyez sur ↑ ou touchez Carte.</p>
 <p><b>Tirer</b><br>Maintenez LB ou Souffle pour stabiliser la vue. Pressez RT ou Tir, puis relâchez. X ou Recharger lance la recharge. Appuyez de nouveau pour fermer la culasse après la cartouche en cours.</p>
 <p><b>Se dissimuler</b><br>Sur la carte, zoomez avec RB ou +. Les épis verts signalent les hautes herbes. Accroupissez-vous au centre et relâchez le stick jusqu’à l’apparition de DISSIMULÉ. Un garde peut vous voir de près ou suivre votre entrée s’il vous a déjà repéré. Après un tir, attendez trois secondes avant de vous dissimuler de nouveau.</p>
+<p><b>Pigeons voyageurs.</b> Sur la carte, repérez les deux ailes turquoise. Accroupissez-vous devant le panier et regardez-le sans bouger, lunette baissée, pendant 1,25 s. Terminez la mission pour ouvrir un second départ dans la mission suivante du même front. La cinquième ouvre un passage pour rejouer la première. Au briefing, touchez le départ ou pressez R3 ou F pour changer de côté.</p>
 <p>Les arbres servent de repères visuels. Cherchez un mur ou une caisse pour vous mettre à couvert.</p>
 <section id="panorama" hidden><b id="place"></b><img id="sector" width="1280" height="720" alt=""></section></details>
 <details id="escort"><summary id="person"></summary>
@@ -121,14 +161,49 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <details id="return"><summary>Révéler le message de fin de mission</summary><p id="news"></p>
 <section id="ending"><img loading="lazy" id="beacon" width="1280" height="720" alt="">
 <p>Si vous ramenez l’agent, son signal précède le survol. Au bilan, touchez Revoir ou appuyez sur Y à la manette pour revoir la scène. La progression reste enregistrée.</p></section></details></article></main>
-<footer>25 missions · 5 agents · 50 distinctions · 25 relevés · 25 clichés · Version 0.41.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+<footer>25 missions · 25 pigeons · 5 agents · 50 distinctions · 25 relevés · 25 clichés · Version 0.42.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
-const {FRONTS,SIGNALS,AGENTS,REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
+const {MAPS,TRAILS,WALKS,FRONTS,SIGNALS,AGENTS,REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');
 const hint={A:"Attendre l’atterrissage puis s’approcher de la caisse pour porter la réserve à 35.",H:"Rester 3,4 secondes près du récepteur à bande jaune, sans obstacle entre lui et vous.",X:"Rester 4 secondes au point de repli sans soupçon ni contact visuel.",V:"Maintenir le poste dans la lunette pendant 1,3 seconde."};
 let selected=0;
+function showPath(which){
+ const z=Math.floor(selected/5), start=z*5;
+ const cells=TRAILS[selected][which], last=cells.at(-1);
+ const span=Math.max(40,...[0,1].map(k=>{
+  const coords=cells.map(p=>p[k]);
+  return Math.max(...coords)-Math.min(...coords)+18
+ }));
+ const offsets=[0,1].map(k=>{
+  const coords=cells.map(p=>p[k]);
+  return Math.min(195-span,Math.max(-195,(Math.max(...coords)+Math.min(...coords)-span)/2))
+ });
+ one('#sheet').setAttribute('viewBox',[...offsets,span,span].join(' '));
+ one('#base').setAttribute('href','data:image/jpeg;base64,'+MAPS[z]);
+ const d='M'+cells.map(p=>p.join(' ')).join(' L');
+ for(const line of ['#trail','#border']) one(line).setAttribute('d',d);
+ for(const [id,point] of [['#start',cells[0]],['#bird',last]]){
+  one(id).setAttribute('transform','translate('+point.join(' ')+') scale('+span/57+')');
+ }
+ one('#regular').setAttribute('aria-pressed',String(which===0));
+ one('#flank').setAttribute('aria-pressed',String(which===1));
+ WALKS.forEach((rows,n)=>{
+  const sample=rows[2*selected+which];
+  one('#time'+n).textContent=Number(sample.Secondes).toFixed(1).replace('.',',')+' s';
+  one('#risk'+n).textContent=Number(sample.Contacts)?'Oui':'Non';
+  one('#sent'+n).textContent=Number(sample.Envoi)?'Réussi':'Échec';
+ });
+ const metres=cells.slice(1).reduce((sum,p,j)=>sum+Math.hypot(p[0]-cells[j][0],p[1]-cells[j][1]),0);
+ one('#mapnote').textContent='Nord en haut. De la flèche aux ailes, environ '+Math.round(metres)+' m par le tracé turquoise. Le trajet tient compte des obstacles fixes. Surveillez les patrouilles.';
+ one('#access').textContent=which?'Pour utiliser ce départ, terminez la mission '+pad(start+(selected+4)%5+1)+' avec son message, puis sélectionnez Départ bis au briefing avec R3, F ou le bouton tactile.':'Le départ initial est accessible dès la première partie.';
+ if (WALKS[1][2*selected+which].Envoi==="0") one("#access").textContent+=" Dans cet essai, le joueur accroupi a été intercepté. Essayez le départ initial ou contournez la patrouille.";
+ one('#award').textContent='Le pigeon de cette mission ouvre un autre départ pour la mission '+pad(start+(selected+1)%5+1)+' · '+NAMES[start+(selected+1)%5]+'.';
+ one('#dispatch').textContent='Poste '+pad(selected+1)+' · Trouver le pigeon';
+}
+one('#regular').onclick=()=>showPath(0);
+one('#flank').onclick=()=>showPath(1);
 function render(i){
- const z=Math.floor(i/5);selected=i;
+ const z=Math.floor(i/5);selected=i;showPath(0);
  if(FRONTS.length){
   const url='data:image/jpeg;base64,'+FRONTS[z];
   one('header').style.setProperty('--cover','url('+url+')');

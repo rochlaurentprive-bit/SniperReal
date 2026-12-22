@@ -1,4 +1,28 @@
 # Journal de production
+## 0.42.0 • 22 décembre 2026
+
+### Les ailes du réseau
+
+Chaque opération possède un panier numéroté. En Normandie, celui de la mission 01 se trouve près de la clôture, à 11 m du départ initial. Le joueur s’accroupit face au panier et tient la position 1,25 seconde sans lunette. La trappe bascule, l’oiseau replie ses pattes et prend son envol. Un son original suit le déplacement du pigeon. Le message est enregistré à la victoire, après vérification des conditions de repli et d’escorte.
+
+![Envol en Normandie, image 124 de la prise à la manette simulée](docs/poste-envol.jpg)
+
+Un message ouvre le départ bis de la mission suivante sur le même front. La cinquième mission de chaque région ouvre un autre accès à la première. On choisit son départ au briefing ou directement dans le rapport avec le bouton tactile, R3 ou F. Le jeu garde les 25 accès en sauvegarde et revient au départ initial à la réouverture. La progression existante reste intacte.
+
+### Vérifications
+
+- Les [25 postes](docs/postes-0.42.0.csv) ont fait l’objet de deux séries de 21 332 contrôles, sur les sources puis sur les ressources de l’APK. Chaque série couvre 75 chemins et 6 470 pas d’animation à cinq cadences. Le premier essai a détecté un obstacle dans le couloir de vol de la mission 02. Le placement vérifie désormais la courbe de montée avec une marge pour les ailes.
+- Le carnet affiche [les itinéraires](docs/chemins-0.42.0.json) vers chaque poste depuis les deux départs. Le pilote à la manette simulée a parcouru ces 50 trajets à deux allures avec les patrouilles en activité. [En courant](docs/course-0.42.0.csv), il a envoyé les 50 messages et a été détecté sur 43 trajets. [Accroupi](docs/discret-0.42.0.csv), il a envoyé 47 messages et a été détecté sur 7 trajets. Les départs bis des missions 10, 17 et 18 ont conduit à un échec en restant accroupi sur ce tracé. Chaque essai s’arrête à l’envoi ou à la défaite. Ces mesures décrivent un parcours donné, sans combat.
+- Trois lancements isolés vérifient la migration depuis la 0.41.0, l’absence de récompense avant le repli et la persistance après victoire. Les missions, escortes, relevés et réglages précédents sont conservés.
+- Les tests de campagne depuis des points de contrôle valident 25 victoires et 120 trajets par série. Le parcours complet de Bayeux depuis le départ initial reproduit la trace de 792 images de la 0.34.0. Les contrôles des patrouilles couvrent 50 rondes et 15 000 pas. Les tests tactiles couvrent 36 configurations et les vérifications de l’interface des postes comptent 129 contrôles sous OpenGL ES 3.0.
+- Deux extraits de 10 secondes montrent l’envol en vue subjective avec la manette et en mode Éco tactile. La prise longue de 36 secondes suit sans coupe le départ initial, l’envoi, le tir, la fuite, le rapport, la pression sur R3 et l’arrivée par le nouveau passage à Bayeux. Les pilotes de capture connaissent la position des objectifs et utilisent les commandes du jeu. Les films comportent une piste stéréo et un mixage 5.1 calculé hors ligne depuis les événements du moteur.
+
+### Android et limites
+
+APK ARM64 de test signé, code 42, API minimale 24 et cible 36, aucune permission demandée. Même certificat que la 0.41.0, signatures v2 et v3 vérifiées. Les 381 ressources de simulation sont identiques à celles de l’APK. SHA-256 `f9d72d0174d883843da2180aef0c979ee3dd380bb7c1bec299457a52db5f9df5`.
+
+Godot 4.7.2 sous Linux, Mesa llvmpipe. Le rendu hors temps réel ne mesure pas les performances mobiles. L’installation, la chauffe, les commandes Bluetooth et la spatialisation sur appareil physique restent à tester. Les paniers sont traversables. Les oiseaux sont procéduraux et leur animation suit une trajectoire prédéfinie. La finition visuelle reste celle d’un prototype.
+
 ## 0.41.0 • 22 décembre 2026
 
 ### Dans les hautes herbes

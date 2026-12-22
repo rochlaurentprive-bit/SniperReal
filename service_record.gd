@@ -28,6 +28,7 @@ const TASKS = [
 	["time", 155],
 	["shots", 5]
 ]
+var letters = []
 var escorted = []
 var surveys = []
 var awards = {}
@@ -54,6 +55,12 @@ func support(zone):
 
 
 func read(config):
+	letters.clear()
+	var posts = config.get_value("campagne", "colombiers", [])
+	if posts is Array:
+		for i in posts:
+			if typeof(i) == TYPE_INT and i >= 0 and i < 25 and i not in letters:
+				letters.append(i)
 	escorted.clear()
 	var agents = config.get_value("campagne", "liaisons", [])
 	if agents is Array:
@@ -71,6 +78,7 @@ func read(config):
 
 
 func write(config):
+	config.set_value("campagne", "colombiers", letters.duplicate())
 	config.set_value("campagne", "liaisons", escorted.duplicate())
 	config.set_value("campagne", "releves", surveys.duplicate())
 	config.set_value("campagne", "distinctions", awards.duplicate())

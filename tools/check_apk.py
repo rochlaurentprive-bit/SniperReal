@@ -163,12 +163,14 @@ def run(apk, previous, pack=None):
         print("Six sons d’impact et leurs ressources importées présents")
         require({"assets/grove.gdc", "assets/leaves.gdshader", "assets/bark.gdshader"} <= files, "arbres et vent")
         print("Gestion des troncs et matériaux du vent et de l’écorce présents")
+        require({"assets/dispatch.gdc", "assets/pigeon.gdc"} <= files, "postes de liaison")
+        print("Postes de liaison et pigeons présents")
         require({"assets/reeds.gdc", "assets/reeds.gdshader"} <= files, "hautes herbes")
         print("Dissimulation et matériau des hautes herbes présents")
         require({"assets/stores.gdc", "assets/stores.gdshader"} <= files, "dépôts et ferrures")
         require("assets/beacon.gdshader" in files, "feu de signalisation")
         # Include the seven new recordings in the import-path integrity check.
-        for name in ["ailier", "coda_estuaire", "coda_lavande", "coda_sapins", "coda_givre", "coda_acier", "coda_courrier", "beacon", "pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
+        for name in ["plumes", "ailier", "coda_estuaire", "coda_lavande", "coda_sapins", "coda_givre", "coda_acier", "coda_courrier", "beacon", "pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
             path = f"assets/sound/{name}.ogg.import"
             require(path in files, path)
             clip = re.search(rb'path="res://([^"]+)"', z.read(path))

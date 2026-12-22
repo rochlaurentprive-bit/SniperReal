@@ -35,6 +35,28 @@ for (const [z, tab] of tabs.entries()) {
     mission.onclick()
     const number = String(z*5+i+1).padStart(2,'0')
     assert.ok(elements.h2.textContent.startsWith(number))
+    const normal = elements['#trail'].d
+    for (const mode of ['#flank','#regular']) {
+      elements[mode].onclick()
+      assert.equal(elements[mode]['aria-pressed'],'true')
+      for(const strategy of [0,1]){
+        assert.match(elements['#time'+strategy].textContent,/^[0-9]+,[0-9] s$/)
+        assert.ok(['Oui','Non'].includes(elements['#risk'+strategy].textContent))
+        assert.ok(['Réussi','Échec'].includes(elements['#sent'+strategy].textContent))
+      }
+      const path = elements['#trail'].d
+      const [x,y,w,h] = elements['#sheet'].viewBox.split(' ').map(Number)
+      assert.ok(w===h && x>=-195 && y>=-195 && x+w<=195 && y+h<=195)
+      for (const xy of path.slice(1).split(' L')) {
+        const [a,b] = xy.split(' ').map(Number)
+        assert.ok(a>=x && a<=x+w && b>=y && b<=y+h)
+      }
+      assert.equal(path===normal,mode==='#regular')
+      assert.equal(path.split(' L').at(-1),normal.split(' L').at(-1))
+      assert.equal(elements['#border'].d,path)
+      assert.ok(elements['#award'].textContent.includes('mission '+String(z*5+(i+1)%5+1).padStart(2,'0')))
+      assert.ok(elements['#mapnote'].textContent.includes(' m '))
+    }
     headings.add(elements.h2.textContent)
     assert.equal(mission['aria-pressed'],'true')
     assert.equal(tab['aria-pressed'],'true')

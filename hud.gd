@@ -173,6 +173,41 @@ func menu():
 	button("music", "MUSIQUE   " + ("OUI" if g.music_on else "NON"), w - 224, 45, 165, 48)
 	button("eco", "ÉCO   " + ("OUI" if g.economy else "NON"), w - 224, 104, 165, 48)
 	button("sens", "VISÉE   %d %%" % roundi(100 * g.sensitivity), w - 224, 163, 165, 48)
+	var flight = g.dispatch
+	var px = w - 544
+	var hint = "" if g.touch else ("R3   " if g.pad >= 0 else "F   ")
+	if flight.allowed(g, g.mission):
+		button(
+			"passage",
+			hint + ("DÉPART BIS" if flight.selected == g.mission else "DÉPART INITIAL"),
+			px,
+			222,
+			272,
+			56,
+			flight.selected == g.mission
+		)
+	else:
+		draw_rect(Rect2(px, 222, 272, 56), PANEL)
+		label(
+			"PASSAGE   •   PIGEON %02d" % (flight.previous(g.mission) + 1),
+			px + 136,
+			257,
+			19,
+			WHITE,
+			1
+		)
+	draw_rect(Rect2(w - 435, h - 433, 376, 36), PANEL)
+	flight.icon(self, Vector2(w - 413, h - 415))
+	label(
+		(
+			("MESSAGE REÇU" if g.mission in g.record.letters else "PIGEON À LIBÉRER")
+			+ "    •    %02d / 25" % g.record.letters.size()
+		),
+		w - 389,
+		h - 409,
+		17,
+		flight.INK
+	)
 	button("controls", "COMMANDES" if g.touch else "X   COMMANDES", w - 256, 222, 197, 56)
 	button(
 		"album",
@@ -373,6 +408,19 @@ func victory():
 			5,
 			WHITE
 		)
+	if g.dispatch.sent:
+		label(
+			"MESSAGE REÇU   •   PASSAGE %02d OUVERT" % (g.dispatch.following(g.mission) + 1),
+			x,
+			y + 277,
+			18,
+			g.dispatch.INK
+		)
+	else:
+		label("PIGEONS VOYAGEURS   •   %02d / 25" % rec.letters.size(), x, y + 277, 18, accent)
+	if not finale and g.dispatch.allowed(g, next):
+		var key = "" if g.touch else ("R3   " if g.pad >= 0 else "F   ")
+		button("passage", key + "DÉPLOYER PAR LE PASSAGE", right, y + 493, 483, 54)
 	if g.write_failed:
 		label("ÉCHEC DE LA SAUVEGARDE", x, y + 550, 18, Color("ff9777"))
 	button("rewatch", "REVOIR" if g.touch else "Y / R    REVOIR", x + 345, y + 79, 165, 51)
@@ -621,6 +669,7 @@ func play():
 	if g.ads < .74:
 		objective()
 		g.chart.ribbon(self)
+	g.dispatch.draw(self)
 	g.recon.strip(self)
 	photo_overlay()
 
@@ -1090,6 +1139,18 @@ func overlay():
 			record_panel(29, 402, true)
 			label(g.recon.status(), 51, 620, 18, GOLD)
 		map_view()
+		label(
+			(
+				"Message en route"
+				if g.dispatch.sent
+				else "Pigeon sur la carte   •   Accroupi face au panier, 1,25 s"
+			),
+			c.x,
+			320,
+			17,
+			g.dispatch.INK,
+			1
+		)
 		button("album", "ALBUM" if g.touch else "P / SELECT    ALBUM", 29, 42, 225, 56)
 		button("controls", "COMMANDES" if g.touch else "RB   COMMANDES", w - 269, 42, 212, 56)
 		label(

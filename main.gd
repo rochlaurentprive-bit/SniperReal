@@ -76,6 +76,7 @@ var right_id = -1
 var origin = Vector2.ZERO
 var walk = Vector2.ZERO
 var pad = -1
+var dispatch = preload("res://dispatch.gd").new()
 var chart = preload("res://chart.gd").new()
 var controls = preload("res://controls.gd").new()
 var touch = false
@@ -129,6 +130,7 @@ func _ready():
 	hud.g = self
 	add_child(hud)
 	for n in [
+		"plumes",
 		"beacon",
 		"pouls",
 		"reprise",
@@ -263,6 +265,7 @@ func save():
 
 
 func change(next):
+	dispatch.transition(next)
 	chart.close(self)
 	recon.release()
 	ending.clear()
@@ -325,6 +328,7 @@ func quality():
 
 
 func setup():
+	dispatch.reset()
 	courier.reset()
 	barrage.stop()
 	ending.clear()
@@ -413,7 +417,7 @@ func set_route():
 		Vector3(0, 0, 68),
 		Vector3(42, 0, -2)
 	][mission % 5]
-	spawn = world.floor_at(World.SITES[int(route[0][1])] + approach)
+	dispatch.plan(self, World.SITES[int(route[0][1])], approach)
 	pos = spawn
 	for step in route:
 		var center = World.SITES[int(step[1])]
@@ -462,6 +466,7 @@ func deploy():
 	lure.reset()
 	patrol.reset(enemies)
 	courier.deploy(self)
+	dispatch.deploy(self)
 	if record.support(zone):
 		lure.stock = 4
 	kick = 0
@@ -490,7 +495,7 @@ func deploy():
 	if goal() == "A":
 		pitch += .06
 		yaw -= .135
-	if zone == 3 and mission % 5 == 0:
+	if zone == 3 and mission % 5 == 0 and dispatch.selected != mission:
 		yaw = 0.
 		pitch = atan2(world.height(pos.x, pos.z - 51) + 1.3 - pos.y - 1.65, 51)
 	change("intro")
@@ -602,6 +607,7 @@ func objectives(dt):
 	if stage + 1 == route.size():
 		if mission not in cleared:
 			cleared.append(mission)
+		dispatch.finish(self)
 		record.complete(mission, elapsed, shots, patrol.contacts, recon.complete())
 		save()
 		change("win")
@@ -854,6 +860,14 @@ func action(a):
 			save()
 		return
 	match a:
+		"passage":
+			if state == "menu":
+				dispatch.toggle(self)
+			elif state == "win" and cleared.size() < 25:
+				var next = record.next_open(mission, cleared)
+				if dispatch.allowed(self, next):
+					dispatch.selected = next
+					action("accept")
 		"lean_left", "lean_right":
 			controls.lean.toggle(self, -1 if a == "lean_left" else 1)
 		"escort":
@@ -984,6 +998,9 @@ func _input(e):
 				)
 			)
 			return
+		if state in ["win", "menu"] and e.keycode == KEY_F:
+			action("passage")
+			return
 		if state in ["pause", "menu"] and e.keycode == KEY_K:
 			action("controls")
 			return
@@ -1077,6 +1094,8 @@ func _input(e):
 		if state == "win":
 			binding[JOY_BUTTON_Y] = "rewatch"
 			binding[JOY_BUTTON_X] = "restart" if cleared.size() == 25 else "menu"
+		if state in ["menu", "win"]:
+			binding[JOY_BUTTON_RIGHT_STICK] = "passage"
 		if state in ["pause", "play"]:
 			binding[JOY_BUTTON_DPAD_UP] = "map"
 		if e.button_index in binding:
@@ -1209,6 +1228,7 @@ func tick(dt):
 	if state == "play":
 		recon.step(self, dt)
 		courier.step(self, dt)
+		dispatch.tick(self, dt, actual_speed)
 		objectives(dt)
 		album.tick(self, dt)
 

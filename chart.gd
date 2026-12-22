@@ -521,6 +521,22 @@ func draw_sheet(h):
 		var at = screen(h, markers[k])
 		if frame.grow(.1).has_point(at):
 			symbol(h, at, k)
+	# Keep a visible pointer when the player and supply symbols cover the basket.
+	if not g.dispatch.sent:
+		var post = screen(h, flat(g.dispatch.spot))
+		var inside = frame.grow(-14.)
+		if inside.has_point(post):
+			var badge = post
+			var gap = post - screen(h, flat(g.pos))
+			if gap.length() < 36.:
+				var dir = gap.normalized() if gap.length() > .1 else Vector2.UP
+				badge = screen(h, flat(g.pos)) + dir.rotated(.28) * 52.
+				if not inside.has_point(badge):
+					badge = post + post.direction_to(frame.get_center()) * 54.
+				h.line(post, badge, h.INK, 4.)
+				h.line(post, badge, g.dispatch.INK, 2.)
+				h.draw_circle(post, 3., g.dispatch.INK)
+			g.dispatch.icon(h, badge)
 	# An objective diamond can cover the guard standing at its centre.
 	if g.recon.fresh(g):
 		var aim = screen(h, markers[1])
@@ -600,13 +616,25 @@ func draw(h):
 		h.label(text[k], x + 44, row, 21, color)
 		h.label(info[k], x + 499, row, 21, color, 2)
 	grass_icon(h, Vector2(x + 15, y + 259))
-	h.label("Hautes herbes", x + 44, y + 266, 20, Color("d9f5b4"))
 	h.label(
-		"Zoom ×2" if ratio < 2. else "Accroupi et immobile",
+		"Herbes  •  Zoom ×2" if ratio < 2. else "Herbes  •  Rester accroupi",
+		x + 38,
+		y + 266,
+		18,
+		Color("d9f5b4")
+	)
+	g.dispatch.icon(h, Vector2(x + 277, y + 259))
+	var basket = flat(g.dispatch.spot)
+	h.label(
+		(
+			"Message envoyé"
+			if g.dispatch.sent
+			else "Pigeon   %s   /   %d m" % [square(basket), roundi(here.distance_to(basket))]
+		),
 		x + 499,
 		y + 266,
 		19,
-		Color("d9f5b4"),
+		g.dispatch.INK,
 		2
 	)
 	h.line(Vector2(x, y + 276), Vector2(x + 500, y + 276), Color("c2c5af55"))
@@ -634,7 +662,9 @@ func draw(h):
 			if pad
 			else "Flèches ou clic   •   Entrée pour poser le repère"
 		)
-	if grass_at(g, cursor):
+	if not g.dispatch.sent and flat(g.dispatch.spot).distance_to(cursor) < 3.:
+		hint = "Pigeon voyageur  •  Accroupissez-vous face au panier"
+	elif grass_at(g, cursor):
 		hint = "Hautes herbes  •  Un garde proche peut vous voir"
 	h.label(
 		message if message != "" else hint,
