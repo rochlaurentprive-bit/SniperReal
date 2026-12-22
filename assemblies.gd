@@ -4,6 +4,7 @@ extends RefCounted
 var landscape
 var fleet
 var architecture
+var stores
 var contacts
 var library = {}
 var actors = []
@@ -78,6 +79,8 @@ func detail(camera):
 		landscape.detail(camera, scale_)
 	if fleet:
 		fleet.detail(frame, scale_, aspect)
+	if stores:
+		stores.detail(frame, scale_, aspect)
 	if architecture:
 		architecture.detail(frame, scale_, aspect)
 	for i in range(actors.size() - 1, -1, -1):

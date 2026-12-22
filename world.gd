@@ -23,7 +23,7 @@ var blocks: Array[AABB] = []
 var mats = {}
 var batches = {}
 var cylinders = {}
-var labels = []
+var stores = preload("res://stores.gd").new()
 var surface: ShaderMaterial
 var atmosphere: Environment
 var base_fog: float
@@ -209,6 +209,7 @@ func submit(mesh, m, transforms, shadows):
 	if not shadows:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(n)
+	return n
 
 
 func round_part(parent, p, r, h, m, rot = Vector3.ZERO, top = -1.0, segments = 12):
@@ -320,44 +321,7 @@ func truck(p):
 	blocks.append(AABB(p - Vector3(1, 0, 3), Vector3(2, 2.7, 5)))
 
 
-# Retain the old cover volume. Seams, slats, battens and steel clasps share
-# materials across all 25 crates to stay in the existing static batches.
-func supply_crate(base, index):
-	var grain = mat("bb956d", "wood_table_worn", .42)
-	var weathered = mat("6c5034", "wood_table_worn", .5)
-	var rim = mat("837862", "metal_plate", .45, .49)
-	box(self, base + Vector3.UP * .42, Vector3(1.3, 1.1, 1.35), weathered, Vector3.ZERO, true)
-	for j in 5:
-		var y = .051 + j * .203
-		box(
-			self,
-			base + Vector3.UP * y,
-			Vector3(1.314, .193, 1.366),
-			grain if (index + j) % 3 == 1 else plank
-		)
-		box(
-			self,
-			base + Vector3((j - 2) * .26, .984, 0),
-			Vector3(.251, .032, 1.35),
-			plank if j % 2 else grain
-		)
-	for side in [-1, 1]:
-		box(self, base + Vector3(side * .45, .468, 0), Vector3(.09, 1.077, 1.39), iron)
-		box(self, base + Vector3(side * .652, .835, 0), Vector3(.058, .17, 1.355), weathered)
-		for a in [-1, 1]:
-			box(self, base + Vector3(side * .45, .752, a * .704), Vector3(.125, .178, .028), rim)
-			box(self, base + Vector3(side * .45, .771, a * .728), Vector3(.066, .077, .034), dark)
-			for y in [.16, .91]:
-				box(self, base + Vector3(side * .45, y, a * .7), Vector3(.033, .033, .016), rim)
-		labels.append(
-			Transform3D(
-				Basis(Vector3.UP, 0. if side == 1 else PI), base + Vector3(0, .66, side * .685)
-			)
-		)
-
-
-# One worn handling label on each end panel. Use a single shared cutout
-# instead of submitting hundreds of tiny painted boxes to shadow passes.
+# All deposits use the same worn ink, composited in the solid colour pass.
 func crate_labels():
 	var ink = Image.create(256, 64, false, Image.FORMAT_RGBA8)
 	var wear = RandomNumberGenerator.new()
@@ -391,14 +355,30 @@ func crate_labels():
 			elif ink.get_pixel(x, y).a > .5:
 				ink.set_pixel(x, y, color.darkened(wear.randf_range(.02, .29)))
 	ink.generate_mipmaps()
-	var paint = StandardMaterial3D.new()
-	paint.albedo_texture = ImageTexture.create_from_image(ink)
-	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	paint.alpha_scissor_threshold = .32
-	var label = QuadMesh.new()
-	label.size = Vector2(.64, .16)
-	batch(label, paint, labels, false)
-	labels.clear()
+	stores.finish(self, ImageTexture.create_from_image(ink))
+
+
+func shadow_groups():
+	# The depth pass does not need separate batches for timber, stone and iron.
+	# Bound small groups spatially so off-camera casters can still cast into view.
+	var groups = {}
+	for entries in batches.values():
+		for t in entries:
+			var key = Vector2i(roundi(t.origin.x / 56.), roundi(t.origin.z / 56.))
+			if not groups.has(key):
+				groups[key] = []
+			groups[key].append(t)
+	for base in stores.origins:
+		var key = Vector2i(roundi(base.x / 56.), roundi(base.z / 56.))
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(
+			Transform3D(Basis.from_scale(Vector3(1.314, 1.14, 1.39)), base + Vector3.UP * .44)
+		)
+	var shape = BoxMesh.new()
+	for entries in groups.values():
+		var caster = submit(shape, null, entries, true)
+		caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 func village(p, index):
@@ -430,7 +410,7 @@ func village(p, index):
 		house(p + v, rng.randi_range(1, 2))
 	for j in 5:
 		var base = floor_at(p + Vector3(-5 * flip, 0, 9 + j * 2))
-		supply_crate(base, j)
+		stores.place(self, base)
 	for k in [-1, 1]:
 		var fence_count = 15 if index in [0, 3] else 4
 		for j in fence_count if zone in [0, 3] else 0:
@@ -583,8 +563,9 @@ func make(id):
 		shape.top_radius = key[2]
 		shape.height = 1
 		batch(shape, key[0], cylinders[key])
+	shadow_groups()
 	for m in batches:
-		batch(BoxMesh.new(), m, batches[m])
+		batch(BoxMesh.new(), m, batches[m], false)
 	batches.clear()
 	cylinders.clear()
 	for block in blocks:

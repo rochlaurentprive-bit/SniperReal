@@ -3,8 +3,12 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const vm = require('node:vm')
 const html = fs.readFileSync(process.argv[2], 'utf8')
+const depots=html.includes('Dépôt ×10')
+const poses=['intro','route','flanc','x6','x10']
+if(depots)poses.push('depot','visee')
+const count=10*poses.length
 const weather=html.includes('Ciel sur 24 s')
-assert.equal(html.split('data:image/jpeg;base64,').length,weather?131:101)
+assert.equal(html.split('data:image/jpeg;base64,').length,weather?131:2*count+1)
 const elements = {}
 let overlays = 0
 function createElement() {
@@ -42,7 +46,7 @@ for (const tab of tabs) {
   for (const quality of ['eco','normal']) {
     q('mode').value=quality
     q('mode').onchange()
-    for (const name of ['intro','route','flanc','x6','x10']) {
+    for (const name of poses) {
       q('pose').value=name
       q('pose').onchange()
       assert.ok(q('where').textContent.includes(tab.textContent.toUpperCase()))
@@ -82,6 +86,10 @@ if(weather){
   assert.equal(q('left').textContent,'0.30.0')
   console.log('15 comparaisons météo vérifiées')
 }
-assert.equal(overlays,weather?65:50)
-assert.equal(seen.size,50)
-console.log('Comparateur vérifié • 50 vues, 100 images et 50 cartes des écarts')
+assert.equal(overlays,weather?65:count)
+assert.equal(seen.size,count)
+if(depots){
+  assert.equal(q('left').textContent,'0.37.0')
+  assert.equal(q('right').textContent,'0.38.0')
+}
+console.log('Comparateur vérifié • '+count+' vues, '+(2*count)+' images et '+count+' cartes des écarts')

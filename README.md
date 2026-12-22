@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.37.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.38.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Les dépôts de ravitaillement
+
+Au début de la mission **Le clocher muet**, suivez la route vers le village. Les caisses sont à gauche avant le mirador. Accroupissez-vous près de la première pour voir le bois usé, les rivets et le marquage « LOT 44 ». Dans les Ardennes, la neige recouvre les couvercles. Depuis la route, essayez la lunette ×10 sur les sangles métalliques. La visée rétablit les ferrures en relief.
+
+| Provence · Mission 06 | Ardennes · Mission 16 |
+| --- | --- |
+| ![Lot de ravitaillement au soleil](docs/depot-1.jpg) | ![Couvercle enneigé près du poste radio](docs/depot-3.jpg) |
+
+Sur les [70 vues comparées](docs/depot-0.38.0.csv) des cinq régions, la 0.38.0 réduit de **12,35 %** le nombre total de primitives envoyées au moteur et de **5,39 %** le nombre d’appels de dessin. Les mesures portent sur les scènes entières à caméra identique sous Linux. Les performances sur smartphone restent à mesurer.
 
 ## Regarder au coin d’une maison
 
@@ -510,7 +520,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.37.0.apk --previous build/0.36.0.apk
+python3 tools/check_apk.py build/0.38.0.apk --previous build/0.37.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -524,22 +534,22 @@ godot --headless --script tools/check_routes.gd -- check 0
 
 Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
 
-Utiliser un APK signé de la 0.37.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+Utiliser un APK signé de la 0.38.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
 
 ```sh
 set -eu
-out="$PWD/build/0.37.0"
-pack="$PWD/build/0.37.0.zip"
+out="$PWD/build/0.38.0"
+pack="$PWD/build/0.38.0.zip"
 mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
 python3 - "$pack" <<'PYTHON'
 from zipfile import ZipFile
 import sys
-with ZipFile('build/0.37.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+with ZipFile('build/0.38.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
     for key in apk.namelist():
         if key.startswith('assets/') and not key.endswith('/'):
             pack.writestr(key[7:], apk.read(key))
 PYTHON
-python3 tools/check_apk.py build/0.37.0.apk --previous build/0.36.0.apk --pack "$pack"
+python3 tools/check_apk.py build/0.38.0.apk --previous build/0.37.0.apk --pack "$pack"
 for test in beacon epilogue flights courier coda barrage
 do
   godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
@@ -567,6 +577,42 @@ node tools/check_signal_gallery.cjs "$out/Comparatif.html"
 ```
 
 Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et douze chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
+
+### Reproduire les mesures des dépôts
+
+Utiliser `out` et `pack` définis plus haut. Extraire aussi les ressources de la 0.37.0 avec le même bloc Python en adaptant la version des deux fichiers. Les deux profils écrivent dans le même dossier pour chaque APK. Une comparaison exige le même moteur, le même pilote et la même taille de fenêtre.
+
+```sh
+for test in stores impacts houses detail
+do
+  godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
+done
+for version in 0.37.0 0.38.0
+do
+  mkdir -p "$out/$version"
+  for profile in landscape depots
+  do
+    CAPTURE_DIR="$out/$version" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$PWD/build/$version.zip" --script "$PWD/tools/profile_$profile.gd" -- exercise 0 touch
+  done
+done
+python3 tools/landscape_report.py "$out/0.37.0" "$out/0.38.0" "$out/Mesures.csv" "$out/Rendu.html" --depots
+node tools/check_landscape_report.cjs "$out/Rendu.html"
+mkdir -p "$out/es-depots"
+CAPTURE_DIR="$out/es-depots" MESA_GLES_VERSION_OVERRIDE=3.0 godot --rendering-driver opengl3_es --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/profile_depots.gd" -- exercise 0 touch
+python3 tools/check_depot_es.py "$out/0.38.0" "$out/es-depots" "$out/Comparaison-ES.csv"
+```
+
+Les films commencent à côté des dépôts des missions 01 et 16. Le pilote place le joueur puis simule la manette avec une visée assistée. Le tir sur le bois précède celui sur une sangle. Le joueur se décale et vise ensuite l’observateur en Normandie ou le poste radio dans les Ardennes. La prise hivernale utilise le mode Éco. Les deux extraits se terminent avant l’extraction. La piste stéréo provient de Godot. Le 5.1 est reconstruit à partir des sources enregistrées.
+
+```sh
+mkdir -p "$out/film" "$out/winter"
+CAPTURE_DIR="$out/film" godot --fixed-fps 24 --write-movie "$out/film/play.avi" --main-pack "$pack" --script "$PWD/tools/depot_take.gd" -- exercise 0 touch trace
+CAPTURE_DIR="$out/winter" godot --fixed-fps 24 --write-movie "$out/winter/play.avi" --main-pack "$pack" --script "$PWD/tools/depot_take.gd" -- exercise 15 touch trace
+python3 tools/cut_window.py "$out/film" "$out/Depot.mp4" --depot
+python3 tools/cut_window.py "$out/winter" "$out/Givre.mp4"
+python3 tools/check_depot_films.py "$out/film" "$out/Depot.mp4"
+python3 tools/check_depot_films.py "$out/winter" "$out/Givre.mp4"
+```
 
 ### Vérifier les changements d’appui et de périphérique
 
@@ -597,7 +643,7 @@ Les deux prises de dix secondes démarrent à des angles de maison opposés de l
 
 Les sons sont fournis dans le dépôt. Pour les régénérer depuis la racine, utiliser `python3 tools/coda.py` et `python3 tools/flypast.py`, puis relancer l’import dans Godot. Les sons sont synthétisés avec NumPy et SciPy et compressés avec FFmpeg. Les timbres sont des approximations instrumentales.
 
-Après les deux prises de la section précédente, conserver les images originales et les fichiers AVI. Depuis le même terminal, utiliser les variables `out` et `pack` qui pointent vers la 0.37.0.
+Après les deux prises de la section précédente, conserver les images originales et les fichiers AVI. Depuis le même terminal, utiliser les variables `out` et `pack` qui pointent vers la 0.38.0.
 
 ```sh
 godot --resolution 128x72 --write-movie "$out/departs.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/departures.gd" -- exercise 0
@@ -1390,4 +1436,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.37.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.38.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

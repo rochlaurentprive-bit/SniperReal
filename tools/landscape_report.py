@@ -10,12 +10,19 @@ import numpy as np
 from PIL import Image
 
 
-def read(folder):
+def read(folder, depots=False):
     with (folder / "landscape.csv").open(encoding="utf8") as table:
         rows = list(csv.reader(table))[1:]
     names = {f"{z}-{mode}-{view}" for z in range(5) for mode in ("normal", "eco")
              for view in ("intro", "route", "flanc", "x6", "x10")}
     assert len(rows) == 50 and {row[0] for row in rows} == names
+    if depots:
+        with (folder / "depots.csv").open(encoding="utf8") as table:
+            detail = list(csv.reader(table))[1:]
+        expected = {f"{z}-{mode}-{view}" for z in range(5) for mode in ("normal", "eco")
+                    for view in ("depot", "visee")}
+        assert len(detail) == 20 and {row[0] for row in detail} == expected
+        rows.extend(detail)
     return {row[0]: row[1:] for row in rows}
 
 
@@ -68,8 +75,8 @@ def weather_samples(folder, series, names):
     print("45 captures météo vérifiées")
 
 
-def compare(before, after, csv_path, html_path, weather=None):
-    a, b = read(before), read(after)
+def compare(before, after, csv_path, html_path, weather=None, depots=False):
+    a, b = read(before, depots), read(after, depots)
     series = {}
     table = [["Vue", "Région", "Appels avant", "Appels après", "Primitives avant",
               "Primitives après", "Baisse des primitives (%)", "Écart moyen RVB sur 255",
@@ -104,6 +111,12 @@ def compare(before, after, csv_path, html_path, weather=None):
                     .replace("WEATHER_OPTIONS", '<option value="sun">Ciel sur 24 s</option>'
                              '<option value="soil">Sol sur 24 s</option>'
                              '<option value="eco">Ciel Éco sur 24 s</option>'))
+    elif depots:
+        template = (template.replace("0.30.0", "0.38.0").replace("0.29.0", "0.37.0")
+                    .replace("Les cinq vallées", "À hauteur de caisse")
+                    .replace("50 VUES", "70 VUES").replace("50 vues", "70 vues")
+                    .replace("WEATHER_OPTIONS", '<option value="depot" selected>Dépôt</option>'
+                             '<option value="visee">Dépôt ×10</option>'))
     else:
         template = template.replace("WEATHER_OPTIONS", "")
     html_path.write_text(template.replace("MEASUREMENTS", json.dumps(series, separators=(",", ":"))),
@@ -116,6 +129,19 @@ def compare(before, after, csv_path, html_path, weather=None):
     for k in (7, 8):
         worst = max(table[1:], key=lambda row: float(row[k]))
         print(table[0][k], worst[0], worst[k])
+    if depots:
+        # The twenty close-ups intentionally show new surfaces. Apply the
+        # landscape tolerance only to the original camera set.
+        for label, rows, size in [("Référence", table[1:51], 50), ("Dépôts", table[51:], 20)]:
+            assert len(rows) == size
+            for col in (2, 4):
+                assert sum(r[col+1] for r in rows) < sum(r[col] for r in rows)
+            print(label, [sum(r[k] for r in rows) for k in range(2,6)])
+        assert max(float(r[7]) for r in table[1:51]) < 2.
+        assert all(r[5] < r[4] and r[3] < r[2] for r in table[1:])
+        assert sum(r[5] for r in table[1:51]) < .91 * sum(r[4] for r in table[1:51])
+        print("70 paires vérifiées")
+        return
     if weather:
         assert abs(sum(r[5] for r in table[1:]) / sum(r[4] for r in table[1:]) - 1) < .05
         print("50 paires vérifiées")
@@ -131,6 +157,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for label in ("before", "after", "csv", "html"):
         parser.add_argument(label, type=Path)
-    parser.add_argument("--weather", type=Path, help="0.31.0 fixed camera sequence")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--depots", action="store_true", help="0.38.0 fixed routes and depot views")
+    mode.add_argument("--weather", type=Path, help="0.31.0 fixed camera sequence")
     args = parser.parse_args()
-    compare(args.before, args.after, args.csv, args.html, args.weather)
+    compare(args.before, args.after, args.csv, args.html, args.weather, args.depots)

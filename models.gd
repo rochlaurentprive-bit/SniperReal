@@ -13,6 +13,7 @@ func _init(world):
 	actors.landscape = w.landscape
 	actors.fleet = w.fleet
 	actors.architecture = w.architecture
+	actors.stores = w.stores
 	field = preload("res://field_radio.gd").new(w)
 	field.prepare(actors)
 	steel = w.mat("4b5155", "metal_plate", .16, .65)

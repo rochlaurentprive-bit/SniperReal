@@ -85,6 +85,6 @@ if __name__ == "__main__":
     take.add_argument("--airdrop", action="store_true", help="9-second photo run in Provence")
     take.add_argument("--diversion", action="store_true", help="18-second stealth run")
     take.add_argument("--patrol", action="store_true", help="9-second patrol tracking shot")
-    take.add_argument("--bolt", "--carry", "--lean", action="store_true", help="10-second take from mission 01")
+    take.add_argument("--bolt", "--carry", "--lean", "--depot", action="store_true", help="10-second take from mission 01")
     args = parser.parse_args()
     encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail, args.watch, args.witness, args.recon, args.dawn, args.listening, args.pad_run, args.sweep, args.courier, args.full_escort, args.signals)

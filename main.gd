@@ -307,6 +307,7 @@ func quality():
 	world.sun.shadow_enabled = not economy
 	world.weather.quality(economy)
 	world.fleet.economy = economy
+	world.stores.economy = economy
 	world.architecture.economy = economy
 	if is_instance_valid(gun):
 		gun.quality(economy)

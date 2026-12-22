@@ -1,4 +1,32 @@
 # Journal de production
+## 0.38.0 • 22 décembre 2026
+
+### Les dépôts de ravitaillement
+
+Chaque village partage désormais un seul lot de cinq caisses pour le rendu en couleur. Les 125 caisses des cinq régions portent des ferrures, des rivets en relief, des planches teintées et le pochoir « LOT 44 ». Le bois s’assombrit à la base et la brillance du métal varie selon la région. Au loin, le modèle passe de 756 à 60 triangles. La lunette rappelle les reliefs en fonction de la taille projetée. Deux seuils distincts évitent les changements répétés de modèle à la limite.
+
+Les volumes d’impact du bois et de l’acier restent indépendants du niveau de détail. Pour les ombres, les éléments fixes de forme cubique sont désormais regroupés par secteur de 56 m. Chaque caisse projette une silhouette simplifiée commune aux deux niveaux. Le mode Éco conserve son seuil de détail plus proche et ses ombres dynamiques désactivées.
+
+### Mesures des deux APK
+
+[Les 70 paires de vues](docs/depot-0.38.0.csv) reprennent les mêmes positions, orientations et angles de champ sur les ressources des versions 0.37.0 et 0.38.0. Chaque région compte sept cadrages dans chaque mode. Les deux derniers cadrages montrent le dépôt accroupi et à la lunette ×10. Le comparateur hors ligne permet de déplacer la séparation et de repérer les écarts de couleur.
+
+| Mode | Vues | Appels avant → après | Primitives avant → après | Baisse des primitives |
+| --- | ---: | ---: | ---: | ---: |
+| Normal | 35 | 7 745 → 7 138 | 5 861 663 → 4 917 195 | 16,11 % |
+| Éco | 35 | 5 890 → 5 762 | 2 972 873 → 2 825 949 | 4,94 % |
+| Ensemble | 70 | 13 635 → 12 900 | 8 834 536 → 7 743 144 | 12,35 % |
+
+Les deux compteurs diminuent sur chacune des 70 vues. Les appels de dessin baissent de 5,39 % au total. Les 50 cadrages historiques donnent 12,42 % de primitives en moins. Sur les 20 vues centrées sur les caisses de la 0.38.0, l’écart moyen maximal entre OpenGL et OpenGL ES 3.0 vaut 0,035 sur 255, après arrondi. Mesures en 1 280 × 720 avec Godot 4.7.2 et Mesa llvmpipe sur Linux. Les compteurs de géométrie ne mesurent ni le coût par pixel du matériau ni le débit sur GPU mobile.
+
+### Contrôles et prises de jeu
+
+- 32 312 vérifications des maillages, des 119 secteurs d’ombre et de 750 poses, puis 927 contrôles des impacts, sur les sources et sur le paquet extrait. Les essais des 144 maisons et des niveaux de détail passent aussi.
+- 25 missions validées par des scénarios préparés, 50 récompenses, 120 chemins. Le parcours automatisé de Bayeux conserve ses 792 relevés de référence. Les préférences et la reprise de sauvegarde depuis la 0.37.0 sont vérifiées.
+- Normandie en mode normal, 10 secondes. Ardennes en mode Éco, 9 secondes. Le pilote place le joueur, simule la manette et assiste la visée. Deux impacts distincts précèdent le premier objectif de chaque mission. Les 45 captures témoins concordent avec les deux vidéos. Le plus grand écart mesuré sur les six tirs du joueur est inférieur à 6 ms. Stéréo du jeu et mixage 5.1 reconstruit hors ligne. Les extraits à 24 images par seconde simulées s’arrêtent avant l’extraction.
+
+APK ARM64 de test, code 38, 88 071 140 octets, signatures v2 et v3 vérifiées, certificat inchangé, alignement ZIP et ELF contrôlé. Les 368 ressources du paquet testé sont identiques à celles de l’APK. SHA-256 `2ff21d8bbdf72d52e518501ff87195ca6b6d9c41278a9d5fc029bb012b21a0eb`. Aucun téléphone connecté. Installation, chauffe, autonomie, latence des commandes et manette Bluetooth restent à vérifier sur matériel réel. Le rendu reste stylisé.
+
 ## 0.37.0 • 22 décembre 2026
 
 ### Au coin du mur
