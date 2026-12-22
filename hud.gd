@@ -578,7 +578,28 @@ func play():
 		label("M1903   •   A4", w - 67, h - 96, 17, WHITE, 2)
 	draw_rect(Rect2(64, h - 64, 153, 6), Color("101819bb"))
 	draw_rect(Rect2(64, h - 64, 1.53 * g.hp, 6), WHITE)
-	label("ACCROUPI" if g.crouch else "VITALITÉ", 64, h - 79, 16)
+	var reeds = g.world.reeds
+	if reeds.inside:
+		var text = "SE BAISSER" if not g.crouch else "NE PLUS BOUGER"
+		if reeds.exposed > 0.:
+			text = "TIR RÉCENT"
+		elif g.patrol.status == g.patrol.CONTACT:
+			text = "À DÉCOUVERT"
+		elif g.controls.lean.active() and g.crouch:
+			text = "SE RECENTRER"
+		elif reeds.concealed and reeds.seen:
+			text = "EN VUE"
+		elif reeds.concealed:
+			text = "DISSIMULÉ"
+		var ink = Color("a5ebce") if reeds.concealed and not reeds.seen else GOLD
+		draw_rect(Rect2(55, h - 122, 217, 52), PANEL)
+		for j in range(-2, 3):
+			var foot = Vector2(81 + j * 2, h - 82)
+			line(foot, foot + Vector2(j * 6, -26 + abs(j) * 5), ink, 2.)
+		label(text, 104, h - 88, 16, ink)
+		draw_rect(Rect2(55, h - 73, 217 * reeds.rest / reeds.STILL, 3), ink)
+	else:
+		label("ACCROUPI" if g.crouch else "VITALITÉ", 64, h - 79, 16)
 	if g.touch:
 		mobile()
 	elif g.controls.lean.active() or (g.pad >= 0 and g.tips and g.elapsed < 9.):

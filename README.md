@@ -1,6 +1,20 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.40.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.41.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Dans les hautes herbes
+
+**En mission 01, longez la clôture à gauche de la route du clocher.** Au milieu des grands épis, appuyez sur B, Bas ou C et relâchez le stick. Après 0,65 seconde immobile, le témoin passe au vert si aucun garde ne vous voit. Vous pouvez observer à la lunette. Se pencher, se relever ou repartir annule la dissimulation. Un tir impose trois secondes d’attente avant que la jauge puisse se remplir de nouveau.
+
+| Lisière en Rhénanie | Patrouille en recherche en Normandie |
+| --- | --- |
+| ![Arrivée près des épis](docs/herbes-rhin.jpg) | ![Vue du joueur accroupi dans les herbes](docs/herbes-affut.jpg) |
+
+Un garde de passage peut distinguer votre silhouette à six mètres. En recherche active, il peut la voir à dix mètres. Si un garde vous voit déjà clairement, il peut continuer à vous suivre. Un signalement récent rend aussi les autres gardes plus attentifs. Les herbes laissent passer les sons et les tirs.
+
+**Ouvrez la carte avec ↑, Carte ou M.** Zoomez avec RB ou +. Les épis verts apparaissent aux échelles ×2 et ×4. Posez un repère sur un épi avec A ou le bouton de placement pour calculer un chemin. Chaque région compte vingt îlots, quatre près de chaque poste. Le [relevé des emplacements](docs/ilots-0.41.0.csv) donne les distances depuis le point de départ de la première mission de chaque région.
+
+![Repère sur un îlot en Normandie](docs/herbes-carte.jpg)
 
 ## Le temps du geste
 
@@ -550,7 +564,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.40.0.apk --previous build/0.39.0.apk
+python3 tools/check_apk.py build/0.41.0.apk --previous build/0.40.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -564,22 +578,22 @@ godot --headless --script tools/check_routes.gd -- check 0
 
 Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
 
-Utiliser un APK signé de la 0.40.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+Utiliser un APK signé de la 0.41.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
 
 ```sh
 set -eu
-out="$PWD/build/0.40.0"
-pack="$PWD/build/0.40.0.zip"
+out="$PWD/build/0.41.0"
+pack="$PWD/build/0.41.0.zip"
 mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
 python3 - "$pack" <<'PYTHON'
 from zipfile import ZipFile
 import sys
-with ZipFile('build/0.40.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+with ZipFile('build/0.41.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
     for key in apk.namelist():
         if key.startswith('assets/') and not key.endswith('/'):
             pack.writestr(key[7:], apk.read(key))
 PYTHON
-python3 tools/check_apk.py build/0.40.0.apk --previous build/0.39.0.apk --pack "$pack"
+python3 tools/check_apk.py build/0.41.0.apk --previous build/0.40.0.apk --pack "$pack"
 for test in beacon epilogue flights courier coda barrage
 do
   godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
@@ -607,6 +621,34 @@ node tools/check_signal_gallery.cjs "$out/Comparatif.html"
 ```
 
 Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et douze chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
+
+### Reproduire les essais dans les hautes herbes
+
+Conserver les variables `out` et `pack` du bloc d’extraction. Préparer aussi `build/0.40.0.zip` avec les ressources de l’APK précédent en reprenant la même procédure. Les scénarios commencent près de la clôture de Normandie. Le pilote règle les commandes de déplacement et de visée. Les réactions des gardes, l’animation de l’arme et les objectifs sont calculés dans la boucle de jeu.
+
+```sh
+for test in reeds chart sweep diversion
+do
+  godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
+done
+for mode in pad touch
+do
+  opt=pad
+  if [ "$mode" = touch ]; then opt=eco; fi
+  mkdir -p "$out/$mode" "$out/old-$mode"
+  CAPTURE_DIR="$out/old-$mode" godot --headless --main-pack "$PWD/build/0.40.0.zip" --script "$PWD/tools/reeds_take.gd" -- exercise 0 touch "$opt"
+  CAPTURE_DIR="$out/$mode" godot --fixed-fps 24 --write-movie "$out/$mode/play.avi" --main-pack "$pack" --script "$PWD/tools/reeds_take.gd" -- exercise 0 touch trace "$opt"
+  python3 tools/cut_window.py "$out/$mode" "$out/$mode.mp4" --bolt
+  python3 tools/check_reeds_films.py "$out/$mode" "$out/$mode.mp4" "$out/old-$mode"
+done
+mkdir -p "$out/beds" "$out/beds-es"
+CAPTURE_DIR="$out/beds" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/profile_reeds.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/beds-es" MESA_GLES_VERSION_OVERRIDE=3.0 godot --rendering-driver opengl3_es --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/profile_reeds.gd" -- exercise 0 touch
+python3 tools/reeds_report.py "$out/beds" "$out/beds-es" "$out" "$out/Atlas.html"
+node tools/check_reeds_report.cjs "$out/Atlas.html"
+```
+
+Les traces de l’ancienne version laissent vides les quatre champs propres aux herbes. Le comparatif vérifie la position horizontale, la posture, le nombre de tirs, le champ de vision et l’étape de mission à chaque instant. Les deux prises ne suivent pas exactement le même trajet entre elles. Comparez chaque prise à sa propre référence.
 
 ### Vérifier la recharge partielle
 
@@ -1533,4 +1575,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.40.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.41.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

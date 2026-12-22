@@ -246,7 +246,7 @@ func sees(g, e, speed):
 		limit *= .62
 	elif speed > 5.:
 		limit *= 1.33
-	if length > limit:
+	if length > limit or (e.mode != CONTACT and g.world.reeds.masks(e, length, alert)):
 		return false
 	var facing = Vector3.BACK.rotated(Vector3.UP, e.body.rotation.y)
 	delta.y = 0.
@@ -370,6 +370,7 @@ func notice(g, e, dt, speed):
 	var visible_now = sees(g, e, speed)
 	e.timer = maxf(0., e.timer - dt)
 	if visible_now:
+		g.world.reeds.seen = true
 		Sweep.observe(e, g.pos, dt)
 		if e.task != NONE:
 			e.task = NONE

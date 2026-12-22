@@ -1,4 +1,35 @@
 # Journal de production
+## 0.41.0 • 22 décembre 2026
+
+### Dans les hautes herbes
+
+Près de la clôture en Normandie, le joueur peut laisser passer un garde ou le voir revenir vers sa dernière position connue. Il faut s’accroupir au centre des épis et s’immobiliser pendant 0,65 seconde. Le témoin devient vert lorsque le joueur est dissimulé. Une silhouette entrevue peut déclencher une recherche. En cas de détection confirmée, les gardes conservent le contact tant qu’ils voient le joueur.
+
+![En approche du poste en Rhénanie](docs/herbes-rhin.jpg)
+
+La carte tactique indique [100 îlots](docs/ilots-0.41.0.csv) aux zooms ×2 et ×4. Chaque poste en possède quatre. Les brins courbes et les épis en relief suivent le vent régional et s’écartent à l’approche de la caméra. Un même maillage de 112 triangles est répété 144 fois par îlot, 72 en mode Éco. Les deux modes utilisent le même rayon de dissimulation de 1,65 m.
+
+Un garde de passage peut voir le joueur à six mètres, un garde en recherche active à dix mètres. Les gardes prévenus d’un contact récent vérifient la zone. La végétation laisse passer les sons et les projectiles. Se déplacer, se pencher ou se relever interrompt la dissimulation. Un tir impose trois secondes de délai avant le retour de la jauge.
+
+### Deux approches rejouées sur les ressources des APK
+
+| Mission 01 à 24 images/s | Premier contact en 0.40.0 | Premier contact en 0.41.0 | Délai gagné |
+| --- | ---: | ---: | ---: |
+| Manette, le joueur reste baissé | 5,25 s | 8,42 s | 3,17 s |
+| Tactile Éco, le joueur se relève | 5,29 s | 8,67 s | 3,38 s |
+
+Chaque prise a son propre parcours de référence, depuis une position de test près de la clôture. Pour chaque paire, les 240 positions horizontales, postures, champs de vision, nombres de tirs et étapes concordent. Les écarts de temps dépendent de la trajectoire et des gardes. Dans la prise à la manette, le joueur valide le premier objectif. Dans la prise tactile, il se relève après 7,46 s et se fait repérer.
+
+- Sur les sources puis sur les ressources embarquées, 86 145 contrôles de dissimulation par série, 14 400 racines, 200 scénarios répartis sur cinq fréquences et deux qualités. L’outil calcule un itinéraire vers chacun des 100 îlots.
+- Le ratissage valide 51 735 contrôles sur 12 740 pas. La carte valide 150 parcours, dont 91 détours. Les 25 missions, 50 distinctions et 120 chemins passent les simulations de campagne. La trace d’escorte à Bayeux est inchangée.
+- L’interface passe 36 configurations tactiles. La migration de sauvegarde depuis la 0.40.0 et les 34 248 contrôles de recharge passent également.
+- Les deux films de dix secondes sont comparés à 34 images du moteur chacun. Le plus grand écart moyen des miniatures en niveaux de gris atteint 0,76 sur 255. Les pistes stéréo et 5.1 sont présentes, la seconde est reconstruite hors ligne.
+- Comparaison de 25 vues sous OpenGL et OpenGL ES 3.0 avec Mesa. Le cadrage de l’approche en Rhénanie a été déplacé pour éviter un obstacle. Les cinq régions sont parcourues dans le même ordre pour conserver la phase du balancement de la caméra.
+
+APK ARM64 de test, code 41, Android 7 minimum, cible 36. Signatures v2 et v3 et alignement ZIP vérifiés. Les 375 ressources Android correspondent au paquet de simulation. SHA-256 `cc54ec00f05cfca02d36fde55d07369b708b331f22f8602821822b4044c0d184`.
+
+Les vues et les films proviennent de Godot 4.7.2 sous Linux. Les commandes et la visée sont simulées. Les zones de dissimulation reposent sur des distances, sans calcul feuille par feuille. Installation, performances et manette physique sur Android restent à vérifier.
+
 ## 0.40.0 • 22 décembre 2026
 
 ### Le temps du geste

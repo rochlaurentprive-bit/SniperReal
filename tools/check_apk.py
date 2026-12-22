@@ -163,6 +163,8 @@ def run(apk, previous, pack=None):
         print("Six sons d’impact et leurs ressources importées présents")
         require({"assets/grove.gdc", "assets/leaves.gdshader", "assets/bark.gdshader"} <= files, "arbres et vent")
         print("Gestion des troncs et matériaux du vent et de l’écorce présents")
+        require({"assets/reeds.gdc", "assets/reeds.gdshader"} <= files, "hautes herbes")
+        print("Dissimulation et matériau des hautes herbes présents")
         require({"assets/stores.gdc", "assets/stores.gdshader"} <= files, "dépôts et ferrures")
         require("assets/beacon.gdshader" in files, "feu de signalisation")
         # Include the seven new recordings in the import-path integrity check.

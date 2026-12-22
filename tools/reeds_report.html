@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dans les hautes herbes • Ligne de brume</title>
+<style>
+*{box-sizing:border-box}body{background:#0b1416;color:#f3ecde;margin:0;font:16px/1.5 system-ui,sans-serif}main{margin:auto;max-width:1140px;padding:clamp(16px,3.5vw,42px)}header,nav,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+header,.kicker{letter-spacing:.16em;font:700 12px/1.5 monospace;color:#eec284;text-transform:uppercase}header{border-bottom:1px solid #415154;padding-bottom:14px;letter-spacing:.1em}
+h1,h2{font:normal clamp(37px,6.2vw,68px)/1.02 Georgia,serif;letter-spacing:-.034em;margin:24px 0 12px}h2{font-size:clamp(30px,4vw,46px);margin-top:10px}
+p{max-width:78ch;color:#c1cecc;margin:0 0 20px}button,select{cursor:pointer;font:inherit;font-size:15px;color:#ecede6;border:1px solid #425356;border-radius:3px;padding:9px 14px;background:#142124}button:hover,select:hover{border-color:#eac083}button[aria-pressed=true]{background:#f0c586;color:#152123;border-color:#f0c586}button:focus-visible,input:focus-visible{outline:3px solid #9fe6d2;outline-offset:3px}
+nav{justify-content:start}figure{margin:14px 0 18px;background:#152426}img{display:block;width:100%;height:auto;aspect-ratio:16/9}figcaption{padding:14px 18px;color:#e5e6dd}section{margin:42px 0 25px;border-top:1px solid #415154;padding-top:30px}
+#event{color:#a9f1d5;font-weight:600;margin:6px 0 0}#stamp{font:700 16px monospace;color:#f0c586}input{accent-color:#9ae2c6;width:100%;height:30px;margin:5px 0 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.card{background:#122022;padding:18px;min-width:0}.card b{font:normal 27px Georgia,serif;display:block;margin:6px 0}.bar{height:6px;background:#2c4142;margin:12px 0}.bar i{display:block;height:100%;background:#e6b677}#later{background:#91e4c5}
+small,footer{color:#a7bcb9;font-size:14px}footer{border-top:1px solid #415154;margin-top:32px;padding-top:20px}strong{color:#a9f1d5}label{display:flex;align-items:center;gap:8px}
+@media(max-width:660px){nav{width:100%;gap:5px}button,select{font-size:14px;padding:8px 9px}figure{margin-inline:-16px}figcaption{padding:12px 16px}.card{padding:10px}.card b{font-size:21px}.grid{gap:7px}.row{gap:12px}small{font-size:13px}}
+</style>
+<main>
+<header><span>Ligne de brume　/　0.41.0</span><span>Infiltration　•　1944</span></header>
+<h1>Dans les hautes herbes</h1>
+<p>À gauche de la route, le long de la clôture, les épis vous arrivent aux épaules. Accroupissez-vous avec <strong>B</strong> ou <strong>Bas</strong>. Relâchez le stick pendant 0,65 seconde. Observez la patrouille avant de vous relever.</p>
+<div class="row"><nav id="modes" aria-label="Prise de jeu"></nav><span class="kicker">Normandie　 /　 Mission 01</span></div>
+<figure><img id="take" width="1280" height="720" alt=""><figcaption>
+<div class="row"><span id="stamp"></span><small>Faites défiler les 12 instants de la prise</small></div>
+<input id="slider" type="range" min="0" max="11" step="1" value="4" aria-label="Instant de la prise">
+<div id="event" aria-live="polite"></div></figcaption></figure>
+<div class="grid">
+<div class="card"><span class="kicker">0.40.0</span><b id="then"></b><div class="bar"><i id="early"></i></div><small id="before"></small></div>
+<div class="card"><span class="kicker">0.41.0</span><b id="now"></b><div class="bar"><i id="later"></i></div><small id="after"></small></div>
+</div>
+<p id="finding"></p>
+<small>Les barres indiquent le temps écoulé avant la première alerte confirmée sur une prise de dix secondes. Chaque trajet a été rejoué avec les ressources des deux APK. Positions, postures, tirs, angles de champ et étapes concordent sur les 240 images de chaque paire. Les photos proviennent de la version 0.41.0.</small>
+<section>
+<span class="kicker">Atlas　/　100 îlots</span>
+<h2>Cinq fronts, quatre îlots par poste</h2>
+<p>Ouvrez la carte avec ↑ ou Carte. Au zoom ×2 ou ×4, les épis verts indiquent les emplacements. Posez un repère au centre. Un garde de passage peut vous voir à six mètres et un garde en recherche active à dix mètres. Le feuillage laisse passer les tirs et les sons.</p>
+<nav id="zones" aria-label="Régions"></nav>
+<figure><img id="land" width="1280" height="720" alt=""><figcaption id="legend"></figcaption></figure>
+<div class="row"><nav id="views" aria-label="Angle de vue"></nav>
+<label>Rendu <select id="quality"><option value="0">Normal</option><option value="1">Éco</option></select></label></div>
+<p style="margin-top:20px" id="routes"></p>
+</section>
+<footer>Godot 4.7.2 sous Linux. Positions de départ et commandes simulées. La carte utilise les chemins calculés par le jeu. Les distances partent du point de déploiement de la première mission de chaque région. La cadence de capture ne mesure pas la fluidité sur Android.</footer>
+</main>
+<script>
+const {zones,runs}=DATASET
+const el=id=>document.getElementById(id)
+const seconds=n=>(n/24).toFixed(2).replace('.',',')+' s'
+const nav=(key,names,click)=>names.map((label,i)=>{
+ const b=document.createElement('button')
+ b.textContent=label
+ b.onclick=()=>click(i)
+ el(key).append(b)
+ return b
+})
+const set=(buttons,index)=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+let mode=0,zone=0,angle=0
+const modes=nav('modes',['Manette','Tactile · Éco'],i=>{mode=i;show()})
+const regions=nav('zones',zones.map(z=>z.name),i=>{zone=i;scene()})
+const views=nav('views',['Approche','Dissimulation','Carte ×4'],i=>{angle=i;scene()})
+function show(){
+ const r=runs[mode],f=r.frames[+el('slider').value]
+ set(modes,mode)
+ el('take').src=f.photo
+ el('stamp').textContent=seconds(f.n)+'　/　Image '+f.n
+ const state=f.shot?'Objectif atteint. Le tir interrompt la dissimulation.':
+ f.hidden?'Dissimulé. '+(mode?'Le soupçon retombe.':'La patrouille vérifie la dernière position connue.'):
+ f.now==='Repéré'?'Repéré. Les hautes herbes ne protègent pas des balles.':
+ !f.low?'Debout. La silhouette dépasse des épis.':
+ f.seen?'En vue. Un garde distingue votre silhouette.':'Accroupi. Attendez que la jauge se remplisse.'
+ el('event').textContent=state
+ el('take').alt=state
+ el('then').textContent=f.old
+ el('now').textContent=f.now
+ el('early').style.width=r.first/2.4+'%'
+ el('later').style.width=r.last/2.4+'%'
+ el('before').textContent='Premier contact à '+seconds(r.first)
+ el('after').textContent='Premier contact à '+seconds(r.last)
+ el('finding').textContent=(mode?'Le joueur se relève à 7,46 s.':'Un garde s’approche pendant que le joueur reste accroupi.')+' Sur cette prise, la première détection confirmée arrive '+seconds(r.last-r.first)+' plus tard avec les hautes herbes.'
+}
+function scene(){
+ const z=zones[zone],eco=+el('quality').value
+ set(regions,zone);set(views,angle)
+ el('quality').disabled=angle===2
+ el('land').src=z.views[angle===2?2:angle+3*eco]
+ el('land').alt=z.name+' • '+views[angle].textContent
+ el('legend').textContent=z.name+'　/　'+(angle===2?'Repère posé sur le deuxième îlot':(eco?'72 touffes par îlot':'144 touffes par îlot'))
+ el('routes').textContent='Distances guidées vers les quatre îlots du premier poste, dans l’ordre du relevé　·　'+z.distances.join(' m　/　')+' m'
+}
+el('slider').oninput=show
+el('quality').onchange=scene
+show()
+scene()
+</script>
+</html>

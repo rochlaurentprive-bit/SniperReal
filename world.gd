@@ -44,6 +44,7 @@ var iron
 var stone
 var dark
 var foliage = []
+var reeds = preload("res://reeds.gd").new()
 var grove = preload("res://grove.gd").new()
 var sky
 var weather = preload("res://weather.gd").new()
@@ -583,6 +584,7 @@ func make(id):
 	verge()
 	relief.woodland(self)
 	grove.finish(self)
+	reeds.build(self)
 	shade.generate_mipmaps()
 	surface.set_shader_parameter("contact", ImageTexture.create_from_image(shade))
 	shade = null

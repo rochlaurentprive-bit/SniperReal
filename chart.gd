@@ -448,6 +448,21 @@ func symbol(h, p, kind):
 				h.line(p + Vector2(i, 4), p + Vector2(i, -4), h.WHITE, 2.)
 
 
+func grass_icon(h, p):
+	h.draw_circle(p, 10., Color("173e32"))
+	h.ring(p, 10., Color("d3ddb0"), 1.)
+	for j in range(-1, 2):
+		h.line(p + Vector2(j, 5.), p + Vector2(5 * j, -6. + abs(j) * 3.), Color("d9f5b4"), 2.)
+
+
+func grass_at(g, point):
+	if ratio >= 2.:
+		for p in g.world.reeds.beds:
+			if flat(p).distance_to(point) <= g.world.reeds.RADIUS:
+				return true
+	return false
+
+
 func draw_sheet(h):
 	var g = h.g
 	var frame = box(h)
@@ -478,6 +493,11 @@ func draw_sheet(h):
 	var corners = PackedVector2Array(
 		[top, top + Vector2(SIDE, 0), frame.end, top + Vector2(0, SIDE)]
 	)
+	if ratio >= 2.:
+		for plant in g.world.reeds.beds:
+			var icon = screen(h, flat(plant))
+			if frame.grow(-11.).has_point(icon):
+				grass_icon(h, icon)
 	if path.size() > 1:
 		var points = PackedVector2Array()
 		for p in path:
@@ -574,11 +594,21 @@ func draw(h):
 	if marked:
 		info[2] = "%s    /    %d m" % [square(Vector2(pins[g.mission])), length_m(g)]
 	for k in 4:
-		var row = y + 150 + 36 * k
+		var row = y + 146 + 30 * k
 		var color = [h.WHITE, h.GOLD, SEA, h.WHITE][k]
 		symbol(h, Vector2(x + 15, row - 7), k)
 		h.label(text[k], x + 44, row, 21, color)
 		h.label(info[k], x + 499, row, 21, color, 2)
+	grass_icon(h, Vector2(x + 15, y + 259))
+	h.label("Hautes herbes", x + 44, y + 266, 20, Color("d9f5b4"))
+	h.label(
+		"Zoom ×2" if ratio < 2. else "Accroupi et immobile",
+		x + 499,
+		y + 266,
+		19,
+		Color("d9f5b4"),
+		2
+	)
 	h.line(Vector2(x, y + 276), Vector2(x + 500, y + 276), Color("c2c5af55"))
 	h.label(
 		"CURSEUR    %s    /    %d m" % [square(cursor), here.distance_to(cursor)],
@@ -604,6 +634,8 @@ func draw(h):
 			if pad
 			else "Flèches ou clic   •   Entrée pour poser le repère"
 		)
+	if grass_at(g, cursor):
+		hint = "Hautes herbes  •  Un garde proche peut vous voir"
 	h.label(
 		message if message != "" else hint,
 		x + 250,

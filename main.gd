@@ -307,6 +307,7 @@ func change(next):
 func quality():
 	world.sun.shadow_enabled = not economy
 	world.weather.quality(economy)
+	world.reeds.quality(economy)
 	world.fleet.economy = economy
 	world.stores.economy = economy
 	world.architecture.economy = economy
@@ -450,6 +451,7 @@ func deploy():
 		setup()
 	hp = 100
 	world.weather.reset()
+	world.reeds.reset()
 	world.impacts.reset()
 	world.architecture.reset(world)
 	record.begin()
@@ -747,6 +749,7 @@ func shoot():
 		return
 	mag -= 1
 	shots += 1
+	world.reeds.reveal()
 	cool = Rifle.CYCLE
 	kick = 1
 	var damped = barrage.covered > 0.
@@ -1199,6 +1202,7 @@ func tick(dt):
 	)
 	present_weapon(dt, actual_speed)
 	lure.tick(self, dt)
+	world.reeds.advance(self, dt, actual_speed)
 	patrol.step(self, dt, actual_speed)
 	if hp < 100.:
 		record.wounded = true

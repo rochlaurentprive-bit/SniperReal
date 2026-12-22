@@ -45,7 +45,7 @@ img{width:100%;display:none;aspect-ratio:16/9}footer{margin:1.7em 0;color:#b9c5b
 @media(max-width:600px){label{font-size:.86em;padding:.85em .4em;flex:1;text-align:center}}
 @supports not selector(body:has(input)){nav{display:none}img{display:block;margin-bottom:1em}}
 @rules
-</style><body><small>LIGNE DE BRUME　 /　 0.40.0</small>
+</style><body><small>LIGNE DE BRUME　 /　 0.41.0</small>
 <h1>À couvert sur les cinq fronts</h1>
 Choisissez une posture pour changer les cinq vues ensemble. Les pieds restent au même endroit.
 Le mur limite le mouvement à environ 25 cm. Du côté libre, le regard se décale de 43 cm debout et de 32 cm accroupi.
