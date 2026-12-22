@@ -2,6 +2,8 @@ extends RefCounted
 ## Keep one pair of shared meshes per rigid part. Animated legs pivot independently.
 ## The detailed mesh retains the materials and the distant mesh has one surface.
 var landscape
+var sight_cells
+var reeds
 var fleet
 var architecture
 var stores
@@ -75,6 +77,10 @@ func detail(camera):
 	var frame = camera.global_transform.affine_inverse()
 	var size = camera.get_viewport().get_visible_rect().size
 	var aspect = size.x / maxf(1., size.y)
+	if sight_cells:
+		sight_cells.detail(frame, scale_, aspect)
+	if reeds:
+		reeds.detail(camera.global_position, scale_)
 	if landscape:
 		landscape.detail(camera, scale_)
 	if fleet:

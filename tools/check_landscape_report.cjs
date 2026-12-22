@@ -93,6 +93,10 @@ if(html.includes('Sous les branches')){
   assert.equal(q('left').textContent,'0.38.0')
   assert.equal(q('right').textContent,'0.39.0')
 }
+if(html.includes('Au ras des herbes')){
+  assert.equal(q('left').textContent,'0.45.0')
+  assert.equal(q('right').textContent,'0.46.0')
+}
 if(depots){
   assert.equal(q('left').textContent,'0.37.0')
   assert.equal(q('right').textContent,'0.38.0')

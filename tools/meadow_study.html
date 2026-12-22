@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ligne de brume · Au ras des herbes</title>
+<style>
+:root{color-scheme:dark;--gold:#ffcf81;--mint:#90e8ca}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1330px;padding:3vh 3vw;background:#101815;color:#f6f1dc;font:16px/1.45 system-ui}
+header,.toolbar,.stats{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header,output{color:var(--gold);letter-spacing:.12em;text-transform:uppercase;font-size:13px;font-weight:650}
+h1{font:normal clamp(30px,5vw,60px)/1.04 Georgia,serif;margin:2vh 0 1vh}
+h2{font-size:17px;letter-spacing:.02em;margin:0 0 8px}
+p{max-width:88ch;color:#c9d1c7;margin:8px 0 16px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
+img{background:#202e2a;display:block;width:100%;aspect-ratio:16/9;border-radius:3px}
+article{min-width:0}
+.stats{margin:8px 0;font-size:14px;gap:4px 12px}
+b{color:var(--gold)} b[data-covered="1"]{color:var(--mint)}
+button{border:1px solid #526660;background:#1d2b27;color:inherit;font:inherit;cursor:pointer;padding:9px 16px;border-radius:24px;min-height:44px}
+button:hover,button:focus-visible,button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+nav{display:flex;gap:7px;flex-wrap:wrap}
+input{width:100%;margin:0;accent-color:var(--gold);height:40px;cursor:ew-resize}
+footer{border-top:1px solid #47544b;font-size:14px;margin-top:18px}
+@media(max-width:700px) and (orientation:portrait){
+body{padding:12px}header{font-size:10px}main{grid-template-columns:1fr;gap:8px}
+p,button{font-size:13px}h2,.stats{font-size:13px;margin:3px 0}button{padding:6px 9px}
+.toolbar{gap:6px}p{margin:5px 0 10px}}
+</style>
+<header><span>Ligne de brume · 01</span><span>Normandie &nbsp; / &nbsp; Juin 1944</span></header>
+<h1>Au ras des herbes</h1>
+<p>Faites glisser le curseur pour suivre les deux approches du clocher. Quand les épis cachent le joueur, la mention « Dissimulé » apparaît en vert.</p>
+<main>
+<article>
+<h2>A &nbsp; Course depuis la route</h2>
+<img id="scene0" alt="Parcours depuis le point de déploiement">
+<div class="stats"><b id="pose0"></b><span id="alert0"></span><span id="hp0"></span></div>
+</article>
+<article>
+<h2>B &nbsp; Approche depuis le bas-côté</h2>
+<img id="scene1" alt="Parcours accroupi depuis le bord du champ">
+<div class="stats"><b id="pose1"></b><span id="alert1"></span><span id="hp1"></span></div>
+</article>
+</main>
+<input id="slider" type="range" min="0" max="38" aria-label="Instant des deux parcours">
+<div class="toolbar">
+<nav aria-label="Repères">
+<button id="start">Départ</button><button id="hide">À l’abri des regards</button>
+<button id="scope">Lunette</button><button id="bolt">Après le tir</button>
+</nav>
+<output id="stamp" for="slider"></output>
+</div>
+<footer>
+<p id="context"></p>
+<p>Chaque paire correspond au même temps écoulé. Le joueur démarre à deux endroits différents, à 5,8 m du centre des herbes pour le parcours B. Les pourcentages suivent la détection par la patrouille et la santé. Les départs et les commandes diffèrent, ce qui empêche d’isoler l’effet de la posture.</p>
+<p>39 paires d’images enregistrées sous Godot sur PC · commandes simulées · 0.46.0</p>
+</footer>
+<script>
+const series=CAPTURES
+const el=id=>document.getElementById(id), slider=el("slider")
+const stops={start:0,hide:118,scope:207,bolt:248}
+function show(index){
+  slider.value=index
+  const frame=series[0][index][0]
+  for(let i=0;i<2;i++){
+    const [,low,hidden,level,health,,pic]=series[i][index]
+    el("scene"+i).src=pic
+    el("pose"+i).textContent=hidden?"Dissimulé":low?"Accroupi":"Debout"
+    el("pose"+i).setAttribute("data-covered",String(hidden))
+    el("alert"+i).textContent="Détection "+level+" %"
+    el("hp"+i).textContent="Santé "+health+" %"
+  }
+  const time=(frame/24).toFixed(2).replace(".",",")+" s · image "+frame
+  slider.setAttribute("aria-valuetext",time)
+  el("stamp").textContent=time
+  for(const [k,n] of Object.entries(stops)) el(k).setAttribute("aria-pressed",String(n===frame))
+  el("context").textContent=frame<79?"Depuis la route, le joueur court vers la clôture. Sur le bas-côté, il s’accroupit dès les premiers pas.":
+    frame<107?"La première patrouille ouvre le feu sur le coureur. Dans le second parcours, le joueur s’immobilise au milieu des tiges.":
+    frame<188?"Sur le bas-côté, la patrouille cherche encore le joueur. Sur la route, les gardes ont vu le coureur entrer dans les herbes.":
+    frame<244?"Un garde a retrouvé le joueur du second parcours. Les deux lunettes se lèvent presque au même instant.":
+    "L’observateur est neutralisé dans les deux parcours. La mission continue vers le point de repli."
+}
+slider.oninput=()=>show(Number(slider.value))
+for(const [k,n] of Object.entries(stops)) el(k).onclick=()=>show(series[0].findIndex(row=>row[0]===n))
+el("hide").onclick()
+</script>
+</html>

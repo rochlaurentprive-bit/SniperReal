@@ -315,6 +315,7 @@ func quality():
 	world.sun.shadow_enabled = not economy
 	world.weather.quality(economy)
 	world.reeds.quality(economy)
+	world.sight_cells.quality(economy)
 	world.fleet.economy = economy
 	world.stores.economy = economy
 	world.architecture.economy = economy

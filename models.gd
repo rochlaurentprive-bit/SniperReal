@@ -11,6 +11,8 @@ const Sentry = preload("res://sentry.gd")
 func _init(world):
 	w = world
 	actors.landscape = w.landscape
+	actors.sight_cells = w.sight_cells
+	actors.reeds = w.reeds
 	actors.fleet = w.fleet
 	actors.architecture = w.architecture
 	actors.stores = w.stores

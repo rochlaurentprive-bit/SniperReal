@@ -1,4 +1,22 @@
 # Journal de production
+## 0.46.0 • 22 décembre 2026
+
+### Au ras des herbes
+
+Sur le bas-côté, les tiges se couchent dans le sens du mouvement puis reprennent leur place. Six positions espacées de 180 ms donnent la trace du passage. Elle s’efface au redéploiement. Les épis prennent la couleur du soleil en contre-jour.
+
+![Mission 01, dissimulation au bord de la route](docs/epis-normandie.jpg)
+
+**Les cinq régions.** Chaque touffe utilise un maillage de 112, 64 ou 20 triangles selon la distance et la focale. Des seuils de retour distincts évitent les changements répétés au rythme de la respiration. Les racines et la graine de génération restent identiques. Pour les objets statiques sans ombre portée et les plaques d’herbe, les groupes sont subdivisés par secteurs de 29 et 22 m. Le moteur ne renvoie les transformations que si la sélection change. Les marges tiennent compte du vent, de la rotation et des petits déplacements. Les collisions et les règles de dissimulation sont conservées.
+
+**Mesures sur les deux paquets.** Les [50 cadrages](docs/terrain-0.46.0.csv) couvrent le survol, la route, le flanc et les visées ×6 et ×10, en modes normal et Éco. Les primitives cumulées passent de 7 264 086 à 6 364 472, soit une baisse de 12,38 %. Sur les dix vues de la route, la baisse atteint 19,38 %. Les appels de dessin passent de 9 884 à 9 830. L’écart moyen par canal des images originales vaut 0,131 sur 255. Le comparateur hors ligne présente les images et leurs écarts. Ces résultats ne mesurent ni la cadence sur téléphone ni le coût complet de la sélection sur son processeur.
+
+**Vérifications.** Sur les sources et sur les ressources extraites, 25 victoires automatisées, 50 distinctions et 120 chemins. Les contrôles de visibilité couvrent 630 poses et 76 123 instances. Ceux de la végétation couvrent 100 massifs, 14 400 racines et 200 essais de dissimulation. La mission 02 reproduit son relevé de référence. Les 36 configurations tactiles couvrent notamment 54 gestes de zoom et 144 inclinaisons. Le banc graphique attend désormais quatre images entre deux changements de région. Avec un changement par image, Mesa signalait deux textures encore allouées à la fermeture sur les deux versions. Les essais espacés se terminent sans cette alerte. La consommation sur une longue partie reste à mesurer.
+
+**Prises de vue.** En Normandie, la course commence au déploiement et l’approche accroupie à 5,8 m du centre du massif. Dans le second parcours, le témoin de dissimulation reste actif des images 107 à 187. Les deux départs diffèrent. Le pilote de test connaît la cible et simule la manette. Chaque parcours reproduit le relevé obtenu sur les ressources de la 0.45.0. Les films HD durent douze secondes chacun et proposent une piste 5.1 reconstituée hors ligne et une réduction stéréo. Le montage mobile comporte six chapitres. Le [guide de reproduction](README.md#reproduire-les-essais-des-hautes-herbes) inclut la comparaison interactive de 39 paires d’images.
+
+**Android.** Code 46, ARM64, 92 123 669 octets. Signatures v2 et v3, même certificat que la 0.45.0, alignement et 476 ressources vérifiés. SHA-256 `6a55b1a9d67fb8fa309f56fb8174467f54e942f2dae53590715401be75038859`. Essais sur PC Linux avec Godot et Mesa, dont OpenGL ES 3.0. L’installation, les performances, la sortie audio et la manette sur téléphone restent à valider.
+
 ## 0.45.0 • 22 décembre 2026
 
 ### La bague de la lunette

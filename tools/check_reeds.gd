@@ -165,7 +165,13 @@ func run():
 		g.change("play")
 		g.deploy()
 		expect(not r.inside and not r.concealed and r.exposed == 0. and not r.seen, "deployment")
-		await process_frame
+		if DisplayServer.get_name() == "headless":
+			await process_frame
+		else:
+			# Let the compatibility renderer finish its environment passes
+			# before the next region frees the current sky.
+			for frame in 4:
+				await RenderingServer.frame_post_draw
 	print(
 		"REEDS ",
 		checks,

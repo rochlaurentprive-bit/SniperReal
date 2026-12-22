@@ -14,6 +14,7 @@ const SITES = [
 	Vector3(0, 0, 120),
 	Vector3(120, 0, -120)
 ]
+var sight_cells = preload("res://sight_cells.gd").new()
 var landscape = preload("res://landscape.gd").new()
 var architecture = preload("res://architecture.gd").new()
 var fleet = preload("res://transport.gd").new()
@@ -215,6 +216,15 @@ func submit(mesh, m, transforms, shadows):
 				grove.register(transforms, "small" in m.albedo_texture.resource_path, self)
 	if not shadows:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mesh is BoxMesh:
+			sight_cells.add(n, transforms, false)
+		elif (
+			mesh is QuadMesh
+			and m is StandardMaterial3D
+			and m.albedo_texture
+			and "grass_medium" in m.albedo_texture.resource_path
+		):
+			sight_cells.add(n, transforms, true)
 	add_child(n)
 	return n
 

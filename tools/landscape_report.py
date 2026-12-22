@@ -76,7 +76,7 @@ def weather_samples(folder, series, names):
     print("45 captures météo vérifiées")
 
 
-def compare(before, after, csv_path, html_path, weather=None, depots=False, grove=False):
+def compare(before, after, csv_path, html_path, weather=None, depots=False, grove=False, field=False):
     a, b = read(before, depots, grove), read(after, depots, grove)
     series = {}
     table = [["Vue", "Région", "Appels avant", "Appels après", "Primitives avant",
@@ -104,7 +104,11 @@ def compare(before, after, csv_path, html_path, weather=None, depots=False, grov
     with csv_path.open("w", encoding="utf8", newline="") as file:
         csv.writer(file, lineterminator="\n").writerows(table)
     template = Path(__file__).with_name("landscape_report.html").read_text(encoding="utf8")
-    if weather:
+    if field:
+        template = (template.replace("0.30.0", "0.46.0").replace("0.29.0", "0.45.0")
+                    .replace("Les cinq vallées", "Au ras des herbes")
+                    .replace("WEATHER_OPTIONS", ""))
+    elif weather:
         names = [a[f"{i}-normal-route"][0] for i in range(5)]
         weather_samples(weather, series, names)
         template = (template.replace("0.30.0", "0.31.0").replace("0.29.0", "0.30.0")
@@ -176,8 +180,9 @@ if __name__ == "__main__":
     for label in ("before", "after", "csv", "html"):
         parser.add_argument(label, type=Path)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--field", action="store_true", help="0.46.0 sight cells and grass")
     mode.add_argument("--grove", action="store_true", help="0.39.0 forest and wind")
     mode.add_argument("--depots", action="store_true", help="0.38.0 fixed routes and depot views")
     mode.add_argument("--weather", type=Path, help="0.31.0 fixed camera sequence")
     args = parser.parse_args()
-    compare(args.before, args.after, args.csv, args.html, args.weather, args.depots, args.grove)
+    compare(args.before, args.after, args.csv, args.html, args.weather, args.depots, args.grove, args.field)

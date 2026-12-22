@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.45.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.46.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Au ras des herbes
+
+**Normandie, mission 01.** Depuis la route, repérez les épis à gauche du clocher. Accroupissez-vous avant de franchir la clôture par une ouverture, puis arrêtez-vous au milieu des tiges. Quand le témoin « Dissimulé » apparaît, vous pouvez lever la lunette. Surveillez la patrouille. Un garde qui vous a vu entrer peut continuer à vous suivre.
+
+![Lumière du matin sur les épis devant le clocher de Normandie](docs/epis-normandie.jpg)
+
+Les tiges se couchent dans le sens du passage, puis se redressent en une seconde environ. Le soleil éclaire les extrémités en contre-jour. En visée, la géométrie détaillée revient jusque dans les massifs éloignés. Ces effets sont visuels. Ils ne modifient ni les règles de détection ni les trajectoires de tir.
+
+Le moteur écarte une partie des objets hors champ dans les cinq régions. Sur [50 vues fixes](docs/terrain-0.46.0.csv), Godot a soumis 12,38 % de primitives en moins qu’en 0.45.0, dont 19,38 % sur les dix vues depuis la route. Le coût des calculs et des transferts de données dépend de l’appareil. La fluidité sur téléphone reste à mesurer.
 
 ## La bague de la lunette
 
@@ -623,7 +633,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.45.0.apk --previous build/0.44.0.apk
+python3 tools/check_apk.py build/0.46.0.apk --previous build/0.45.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -637,22 +647,22 @@ godot --headless --script tools/check_routes.gd -- check 0
 
 Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
 
-Utiliser un APK signé de la 0.45.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+Utiliser un APK signé de la 0.46.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
 
 ```sh
 set -eu
-out="$PWD/build/0.45.0"
-pack="$PWD/build/0.45.0.zip"
+out="$PWD/build/0.46.0"
+pack="$PWD/build/0.46.0.zip"
 mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
 python3 - "$pack" <<'PYTHON'
 from zipfile import ZipFile
 import sys
-with ZipFile('build/0.45.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+with ZipFile('build/0.46.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
     for key in apk.namelist():
         if key.startswith('assets/') and not key.endswith('/'):
             pack.writestr(key[7:], apk.read(key))
 PYTHON
-python3 tools/check_apk.py build/0.45.0.apk --previous build/0.44.0.apk --pack "$pack"
+python3 tools/check_apk.py build/0.46.0.apk --previous build/0.45.0.apk --pack "$pack"
 for test in beacon epilogue flights courier coda barrage
 do
   godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
@@ -680,6 +690,38 @@ node tools/check_signal_gallery.cjs "$out/Comparatif.html"
 ```
 
 Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et douze chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
+
+### Reproduire les essais des hautes herbes
+
+Après l’extraction, conserver les variables `out` et `pack`. Utiliser dans `build/0.45.0.zip` les ressources de la version précédente extraites par la même méthode. Les essais de visibilité requièrent un affichage pour relire les transformations des instances. Le comparateur vérifie les poses, les angles, le nombre de primitives et les écarts des images originales de 1 280 × 720 pixels.
+
+```sh
+mkdir -p "$out"/{avant,apres,Course,Lent}
+for test in sight_cells reeds
+do
+  godot --main-pack "$pack" --fixed-fps 24 --audio-driver Dummy --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
+done
+CAPTURE_DIR="$out/avant" godot --main-pack "$PWD/build/0.45.0.zip" --fixed-fps 24 --audio-driver Dummy --script "$PWD/tools/profile_landscape.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/apres" godot --main-pack "$pack" --fixed-fps 24 --audio-driver Dummy --script "$PWD/tools/profile_landscape.gd" -- exercise 0 touch
+python3 tools/landscape_report.py "$out/avant" "$out/apres" "$out/Rendu.csv" "$out/Comparatif.html" --field
+node tools/check_landscape_report.cjs "$out/Comparatif.html"
+```
+
+Pour les deux prises, le pilote extérieur simule les sticks et les gâchettes et connaît la position de la cible. Le premier départ est celui de la mission, le second se situe à 5,8 m du centre des herbes. Les différences de détection n’isolent donc pas l’effet de la posture. Les sons des films sont mixés hors ligne à partir des événements du moteur. La version mobile conserve la stéréo.
+
+```sh
+for item in Course Lent
+do
+  extra=""
+  if [ "$item" = Lent ]; then extra=slow; fi
+  CAPTURE_DIR="$out/$item" godot --main-pack "$pack" --fixed-fps 24 --write-movie "$out/$item/play.avi" --script "$PWD/tools/meadow_take.gd" -- exercise 0 touch trace $extra
+done
+python3 tools/cut_window.py "$out/Course" "$out/Traversee.mp4" --meadow
+python3 tools/cut_window.py "$out/Lent" "$out/Approche.mp4" --meadow
+python3 tools/check_meadow_films.py "$out/Course" "$out/Lent" "$out"
+python3 tools/meadow_study.py "$out/Course" "$out/Lent" "$out/Herbes.html"
+node tools/check_meadow_study.cjs "$out/Herbes.html" "$out/Course/herbes.csv" "$out/Lent/herbes.csv"
+```
 
 ### Reproduire les essais de grossissement
 
@@ -1786,4 +1828,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.45.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.46.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

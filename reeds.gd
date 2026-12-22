@@ -8,6 +8,14 @@ const GRASS = ["8c963e", "b99952", "ab803e", "907048", "847043"]
 const SEED = ["e6c887", "fbd486", "e5be88", "d6cdbe", "c4a079"]
 var beds: Array[Vector3] = []
 var groups: Array[MultiMeshInstance3D] = []
+# Three shared silhouettes, calibrated in full-field metres. Ranges
+# have overlap, so camera sway cannot keep switching meshes at an edge.
+var shapes = []
+var trail = PackedVector4Array()
+var elapsed = 0.
+var previous = Vector3.INF
+var bending = false
+var linger = 0
 var inside = false
 var rest = 0.
 var anchor = Vector3.ZERO
@@ -17,6 +25,7 @@ var seen = false
 
 
 func reset():
+	clear_trail()
 	inside = false
 	seen = false
 	rest = 0.
@@ -30,14 +39,63 @@ func reveal():
 	concealed = false
 
 
+func clear_trail():
+	trail.resize(6)
+	trail.fill(Vector4.ZERO)
+	elapsed = 0.
+	previous = Vector3.INF
+	linger = 0
+	if bending:
+		shapes[0].surface_get_material(0).set_shader_parameter("bending", false)
+	bending = false
+
+
+func disturb(p: Vector3, dt: float, near: bool):
+	# Never draw a line through a respawn, a cut or a fast travel.
+	if not near:
+		if previous.is_finite():
+			clear_trail()
+		return
+	if previous.is_finite() and p.distance_squared_to(previous) > 4.:
+		clear_trail()
+	if not previous.is_finite():
+		previous = p
+	elapsed += dt
+	if elapsed >= .18:
+		elapsed -= .18
+		var v = p - previous
+		previous = p
+		linger = 6 if v.length_squared() > .0001 else maxi(0, linger - 1)
+		if linger == 0:
+			if bending:
+				clear_trail()
+			return
+		for i in range(5, 0, -1):
+			trail[i] = trail[i - 1]
+		var forward = Vector2(v.x, v.z).limit_length(.25) * 4.
+		trail[0] = Vector4(p.x, p.z, forward.x, forward.y)
+		var m = shapes[0].surface_get_material(0)
+		m.set_shader_parameter("trail", trail)
+		if not bending:
+			m.set_shader_parameter("bending", true)
+			bending = true
+	if bending:
+		shapes[0].surface_get_material(0).set_shader_parameter("fraction", elapsed / .18)
+
+
 func advance(g, dt, speed):
 	exposed = maxf(0., exposed - dt)
 	seen = false
 	inside = false
+	var nearby = false
 	for p in beds:
-		if p.distance_squared_to(g.pos) <= RADIUS * RADIUS:
+		var gap = p.distance_squared_to(g.pos)
+		if gap < 64.:
+			nearby = true
+		if gap <= RADIUS * RADIUS:
 			inside = true
 			break
+	disturb(g.pos, dt, nearby)
 	if inside and g.crouch and speed < .05 and exposed <= 0. and not g.controls.lean.active():
 		if rest == 0. or anchor.distance_to(g.pos) > .04:
 			anchor = g.pos
@@ -75,8 +133,17 @@ func build(w):
 	m.set_shader_parameter("blade", Color(GRASS[w.zone]))
 	m.set_shader_parameter("grain", Color(SEED[w.zone]))
 	m.set_shader_parameter("snow", w.zone == 3)
-	var tuft = tuft_mesh(rng)
-	tuft.surface_set_material(0, m)
+	m.set_shader_parameter("sun", w.sun.transform.basis.z)
+	m.set_shader_parameter("glow", w.sun.light_color)
+	# Rewind the private generator for every tier. Each uses the same
+	# stalk angles, roots, height and colour and leaves the same RNG state.
+	var seed_state = rng.state
+	for tier in 3:
+		rng.state = seed_state
+		var tuft = tuft_mesh(rng, tier)
+		tuft.surface_set_material(0, m if tier == 0 else m.duplicate())
+		shapes.append(tuft)
+	clear_trail()
 	for site in w.SITES:
 		for offset in OFFSETS:
 			var p = choose(w, site, offset)
@@ -87,7 +154,7 @@ func build(w):
 			var group = MultiMeshInstance3D.new()
 			var mm = MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = tuft
+			mm.mesh = shapes[0]
 			mm.instance_count = 144
 			for j in mm.instance_count:
 				# Interleave concentric samples so both densities fill the footprint.
@@ -106,13 +173,34 @@ func build(w):
 			groups.append(group)
 
 
+func detail(eye: Vector3, scale_: float):
+	var gain = minf(1., scale_ / tan(deg_to_rad(27.)))
+	for i in groups.size():
+		var mm = groups[i].multimesh
+		var meters = eye.distance_to(beds[i])
+		# Wind affects all plants. The larger swept volume is needed only
+		# where a passing player can also push the tops down and sideways.
+		var margin = 1.5 if meters < 8. else .5
+		if groups[i].extra_cull_margin != margin:
+			groups[i].extra_cull_margin = margin
+		var dist = meters * gain
+		var shape = mm.mesh
+		var level = 0
+		if dist > (28. if shape != shapes[2] else 24.):
+			level = 2
+		elif dist > (13. if shape == shapes[0] else 11.):
+			level = 1
+		if shape != shapes[level]:
+			mm.mesh = shapes[level]
+
+
 func quality(simple):
 	for group in groups:
 		group.multimesh.visible_instance_count = 72 if simple else -1
 
 
 # Bent ribbons use real depth and turn independently about each root.
-func tuft_mesh(rng):
+func tuft_mesh(rng, tier = 0):
 	var s = SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in 14:
@@ -126,12 +214,17 @@ func tuft_mesh(rng):
 		var last = p
 		var old_width = width
 		var shade = rng.randf_range(.54, 1.)
-		for k in 5 if stalk else 3:
+		var steps = [[0, 1, 2, 3, 4], [1, 2, 3, 4], [2, 4]] if stalk else [[0, 1, 2], [0, 2], [2]]
+		for k in steps[tier]:
 			var t = [.42, .78, 1., 1.09, 1.22][k]
 			var q = p + dir * spread * t * t + Vector3.UP * h * t
 			var next = width * ([.92, .75, .72, 1.6, .08] if stalk else [.85, .46, .01])[k]
 			var seed = 1. if k >= 3 else 0.
-			for i in [0, 1, 2, 1, 3, 2]:
+			if tier > 0 and stalk and k == 3:
+				next *= 1.42
+			if tier == 2 and stalk and k == 2:
+				next *= 2.4
+			for i in [0, 1, 2] if tier == 2 and not stalk else [0, 1, 2, 1, 3, 2]:
 				var top = i >= 2
 				var point = q if top else last
 				var across = 1. if i % 2 else -1.
@@ -141,7 +234,7 @@ func tuft_mesh(rng):
 				s.add_vertex(point + side * across * (next if top else old_width))
 			last = q
 			old_width = next
-		if stalk:
+		if stalk and tier == 0:
 			# Opposed spikelets, each angled away from the central rachis.
 			for i in 10:
 				var t = 1. + .017 * i
