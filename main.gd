@@ -1075,6 +1075,7 @@ func _process(dt):
 	)
 	if state == "play" and not economy:
 		world.relief.material.set_shader_parameter("travel", elapsed)
+	world.grove.detail(cam.position, economy)
 	model.actors.detail(cam)
 	audio.update(self, minf(dt, .1))
 	audio.log_frame(self)

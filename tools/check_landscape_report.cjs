@@ -5,6 +5,7 @@ const vm = require('node:vm')
 const html = fs.readFileSync(process.argv[2], 'utf8')
 const depots=html.includes('Dépôt ×10')
 const poses=['intro','route','flanc','x6','x10']
+if(html.includes('Sous les branches'))poses.push('bark','crown')
 if(depots)poses.push('depot','visee')
 const count=10*poses.length
 const weather=html.includes('Ciel sur 24 s')
@@ -88,6 +89,10 @@ if(weather){
 }
 assert.equal(overlays,weather?65:count)
 assert.equal(seen.size,count)
+if(html.includes('Sous les branches')){
+  assert.equal(q('left').textContent,'0.38.0')
+  assert.equal(q('right').textContent,'0.39.0')
+}
 if(depots){
   assert.equal(q('left').textContent,'0.37.0')
   assert.equal(q('right').textContent,'0.38.0')

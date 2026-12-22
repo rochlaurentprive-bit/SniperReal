@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.38.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.39.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Sous les branches
+
+À l’approche du village en Normandie, quittez la route par la gauche. Faites quelques pas de côté près du verger. Les troncs ont désormais du volume, les racines suivent le relief et le vent déplace les cimes au-dessus des maisons. Dans les Ardennes, la neige éclaircit la base des sapins. Les cinq sites industriels de Rhénanie conservent quelques arbres au bord des décombres.
+
+| Normandie · Mission 01 | Vosges · Mission 11 |
+| --- | --- |
+| ![Au soleil levant entre les arbres](docs/bois-normandie.jpg) | ![Lisière du bois dans les Vosges](docs/bois-vosges.jpg) |
+
+Le mode Éco immobilise la végétation et réduit sa densité. Les troncs proches restent visibles. Les arbres sont décoratifs et ne protègent ni des tirs ni du regard des patrouilles. Utilisez les murs et les caisses pour vous mettre à couvert.
 
 ## Les dépôts de ravitaillement
 
@@ -391,6 +401,14 @@ Les 25 missions restent accessibles dans l’ordre de votre choix. La campagne p
 
 Pour générer le carnet consultable hors connexion, exécutez `python3 tools/handbook.py` à la racine du dépôt puis ouvrez `build/Carnet.html` dans un navigateur. Il présente les objectifs et les défis sans lire les sauvegardes. Dans la rubrique « Liaison air-sol en trois images », les captures de la mission 01 montrent comment obtenir et lire un relevé.
 
+Le carnet comprend une aide aux commandes Android. Pour illustrer chaque région avec une vue de jeu, placer les cinq images 1280 × 720 dans un dossier sous les noms `Normandie.png`, `Provence.png`, `Vosges.png`, `Ardennes.png` et `Rhenanie.png`. Avec Pillow et Node.js, exécuter les commandes suivantes.
+
+```sh
+python3 tools/handbook.py build/Carnet.html --fronts build/vues
+node tools/check_handbook.cjs build/Carnet.html --fronts
+```
+
+
 ![Recherche en Normandie](docs/recherche.jpg)
 
 ## Infiltration
@@ -520,7 +538,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.38.0.apk --previous build/0.37.0.apk
+python3 tools/check_apk.py build/0.39.0.apk --previous build/0.38.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -534,22 +552,22 @@ godot --headless --script tools/check_routes.gd -- check 0
 
 Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
 
-Utiliser un APK signé de la 0.38.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+Utiliser un APK signé de la 0.39.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
 
 ```sh
 set -eu
-out="$PWD/build/0.38.0"
-pack="$PWD/build/0.38.0.zip"
+out="$PWD/build/0.39.0"
+pack="$PWD/build/0.39.0.zip"
 mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
 python3 - "$pack" <<'PYTHON'
 from zipfile import ZipFile
 import sys
-with ZipFile('build/0.38.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+with ZipFile('build/0.39.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
     for key in apk.namelist():
         if key.startswith('assets/') and not key.endswith('/'):
             pack.writestr(key[7:], apk.read(key))
 PYTHON
-python3 tools/check_apk.py build/0.38.0.apk --previous build/0.37.0.apk --pack "$pack"
+python3 tools/check_apk.py build/0.39.0.apk --previous build/0.38.0.apk --pack "$pack"
 for test in beacon epilogue flights courier coda barrage
 do
   godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
@@ -577,6 +595,39 @@ node tools/check_signal_gallery.cjs "$out/Comparatif.html"
 ```
 
 Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et douze chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
+
+### Reproduire les traversées sous les arbres
+
+Les cinq points de départ sont choisis à l’avance. Le pilote simule les deux sticks, sans déplacer artificiellement la caméra au cours de chaque trajet. La prise réunit trois secondes de jeu de chacune des missions 01, 06, 11, 16 et 21. Son stéréo enregistré par Godot et mixage 5.1 reconstruit après la prise. Conserver les variables `out` et `pack` du bloc d’extraction ci-dessus.
+
+```sh
+mkdir -p "$out/bois" "$out/gl" "$out/es-vent"
+for test in grove weather
+do
+  godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
+done
+CAPTURE_DIR="$out/bois" godot --fixed-fps 24 --write-movie "$out/bois/play.avi" --main-pack "$pack" --script "$PWD/tools/grove_take.gd" -- exercise 0 touch trace
+python3 tools/cut_window.py "$out/bois" "$out/Sous-les-branches.mp4" --montage
+python3 tools/check_grove_film.py "$out/bois" "$out/Sous-les-branches.mp4"
+CAPTURE_DIR="$out/gl" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/check_gust.gd"
+CAPTURE_DIR="$out/es-vent" MESA_GLES_VERSION_OVERRIDE=3.0 godot --rendering-driver opengl3_es --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/check_gust.gd"
+python3 tools/check_gust.py "$out/gl" "$out/es-vent" "$out/Vent.csv"
+```
+
+Pour reproduire les [70 comparaisons](docs/arbres-0.39.0.csv), extraire aussi les ressources de la 0.38.0 dans `build/0.38.0.zip`. La scène de contrôle du vent utilise un éclairage unique et trois arbres sur fond uni. Les vues du comparatif montrent le jeu avec le ciel, les ombres et l’interface.
+
+```sh
+for version in 0.38.0 0.39.0
+do
+  mkdir -p "$out/$version"
+  for profile in landscape grove
+  do
+    CAPTURE_DIR="$out/$version" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$PWD/build/$version.zip" --script "$PWD/tools/profile_$profile.gd" -- exercise 0 touch
+  done
+done
+python3 tools/landscape_report.py "$out/0.38.0" "$out/0.39.0" "$out/Mesures.csv" "$out/Rendu.html" --grove
+node tools/check_landscape_report.cjs "$out/Rendu.html"
+```
 
 ### Reproduire les mesures des dépôts
 
@@ -643,7 +694,7 @@ Les deux prises de dix secondes démarrent à des angles de maison opposés de l
 
 Les sons sont fournis dans le dépôt. Pour les régénérer depuis la racine, utiliser `python3 tools/coda.py` et `python3 tools/flypast.py`, puis relancer l’import dans Godot. Les sons sont synthétisés avec NumPy et SciPy et compressés avec FFmpeg. Les timbres sont des approximations instrumentales.
 
-Après les deux prises de la section précédente, conserver les images originales et les fichiers AVI. Depuis le même terminal, utiliser les variables `out` et `pack` qui pointent vers la 0.38.0.
+Après les deux prises de la section précédente, conserver les images originales et les fichiers AVI. Depuis le même terminal, utiliser les variables `out` et `pack` qui pointent vers la 0.39.0.
 
 ```sh
 godot --resolution 128x72 --write-movie "$out/departs.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/departures.gd" -- exercise 0
@@ -1436,4 +1487,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.38.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.39.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

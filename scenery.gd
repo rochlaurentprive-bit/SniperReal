@@ -16,7 +16,6 @@ var scrub = []
 var crop = []
 var firs = []
 var crown = []
-var trunks = []
 var lamps = []
 var straw
 var sleeper
@@ -177,9 +176,6 @@ func timber(w, p, index):
 			var q = p + Vector3(side * random.randf_range(7., 25.), 0, random.randf_range(21., 66.))
 			var h = random.randf_range(11., 22.)
 			plant(w, firs, q, h, h)
-			# Trunks make the near forest read as volume in a crosswind.
-			var pivot = w.floor_at(q) + Vector3.UP * h * .16
-			trunks.append(Transform3D(Basis.from_scale(Vector3(.17, h * .36, .17)), pivot))
 		for j in 45:
 			var q = (
 				p + Vector3(side * random.randf_range(3.9, 8.8), 0, random.randf_range(12., 62.))
@@ -289,6 +285,9 @@ func outpost(w, p, index):
 
 
 func foundry(w, p, index, flip):
+	# Remnants of the orchard on the west bank of the works.
+	for q in [Vector3(-12, 0, 41), Vector3(-16, 0, 45), Vector3(-11, 0, 51), Vector3(-17, 0, 53)]:
+		plant(w, crown, p + q, 8., 9. + cos(q.z) * 1.5)
 	# Riveted steel conveyor walkways frame the entrance to the works.
 	var z = -28 if index % 2 else 22
 	var base = w.floor_at(p + Vector3(0, 0, z))
@@ -359,17 +358,8 @@ func foliage(w, items, texture, colour):
 func finish(w):
 	foliage(w, scrub, "shrub_01", ["c7d882", "e4d4ab", "a88f5d", "8da4be", "a78666"][w.zone])
 	foliage(w, crop, "shrub_01", "9db565")
-	foliage(w, crown, "tree_small_02", "c4cf81")
+	foliage(w, crown, "tree_small_02", "bb8a57" if w.zone == 4 else "c4cf81")
 	foliage(w, firs, "fir_tree_01_solo", "c4d4f0" if w.zone == 3 else "b2c286")
-	if not trunks.is_empty():
-		var trunk = CylinderMesh.new()
-		trunk.radial_segments = 6
-		trunk.rings = 1
-		trunk.height = 1.
-		trunk.top_radius = .72
-		trunk.bottom_radius = 1.
-		w.batch(trunk, sleeper, trunks)
-		trunks.clear()
 	if lamps.is_empty():
 		return
 	var halo = GradientTexture2D.new()

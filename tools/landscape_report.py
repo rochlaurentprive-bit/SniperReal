@@ -10,17 +10,18 @@ import numpy as np
 from PIL import Image
 
 
-def read(folder, depots=False):
+def read(folder, depots=False, grove=False):
     with (folder / "landscape.csv").open(encoding="utf8") as table:
         rows = list(csv.reader(table))[1:]
     names = {f"{z}-{mode}-{view}" for z in range(5) for mode in ("normal", "eco")
              for view in ("intro", "route", "flanc", "x6", "x10")}
     assert len(rows) == 50 and {row[0] for row in rows} == names
-    if depots:
-        with (folder / "depots.csv").open(encoding="utf8") as table:
+    if depots or grove:
+        name, views = ("trees.csv", ("bark", "crown")) if grove else ("depots.csv", ("depot", "visee"))
+        with (folder / name).open(encoding="utf8") as table:
             detail = list(csv.reader(table))[1:]
         expected = {f"{z}-{mode}-{view}" for z in range(5) for mode in ("normal", "eco")
-                    for view in ("depot", "visee")}
+                    for view in views}
         assert len(detail) == 20 and {row[0] for row in detail} == expected
         rows.extend(detail)
     return {row[0]: row[1:] for row in rows}
@@ -75,8 +76,8 @@ def weather_samples(folder, series, names):
     print("45 captures météo vérifiées")
 
 
-def compare(before, after, csv_path, html_path, weather=None, depots=False):
-    a, b = read(before, depots), read(after, depots)
+def compare(before, after, csv_path, html_path, weather=None, depots=False, grove=False):
+    a, b = read(before, depots, grove), read(after, depots, grove)
     series = {}
     table = [["Vue", "Région", "Appels avant", "Appels après", "Primitives avant",
               "Primitives après", "Baisse des primitives (%)", "Écart moyen RVB sur 255",
@@ -111,6 +112,12 @@ def compare(before, after, csv_path, html_path, weather=None, depots=False):
                     .replace("WEATHER_OPTIONS", '<option value="sun">Ciel sur 24 s</option>'
                              '<option value="soil">Sol sur 24 s</option>'
                              '<option value="eco">Ciel Éco sur 24 s</option>'))
+    elif grove:
+        template = (template.replace("0.30.0", "0.39.0").replace("0.29.0", "0.38.0")
+                    .replace("Les cinq vallées", "Sous les branches")
+                    .replace("50 VUES", "70 VUES").replace("50 vues", "70 vues")
+                    .replace("WEATHER_OPTIONS", '<option value="bark" selected>Écorce</option>'
+                             '<option value="crown">Cime</option>'))
     elif depots:
         template = (template.replace("0.30.0", "0.38.0").replace("0.29.0", "0.37.0")
                     .replace("Les cinq vallées", "À hauteur de caisse")
@@ -129,6 +136,17 @@ def compare(before, after, csv_path, html_path, weather=None, depots=False):
     for k in (7, 8):
         worst = max(table[1:], key=lambda row: float(row[k]))
         print(table[0][k], worst[0], worst[k])
+    if grove:
+        # The local trunks add geometry. Bound the cumulative cost at both
+        # quality settings instead of enforcing a reduction for each angle.
+        for mode in ["normal", "eco"]:
+            rows = [r for r in table[1:] if mode in r[0]]
+            assert len(rows) == 35
+            assert sum(r[3] for r in rows) <= sum(r[2] for r in rows) + 2 * len(rows)
+            assert sum(r[5] for r in rows) < 1.08 * sum(r[4] for r in rows)
+            assert max(float(r[7]) for r in rows) < 30.
+        print("70 paires vérifiées")
+        return
     if depots:
         # The twenty close-ups intentionally show new surfaces. Apply the
         # landscape tolerance only to the original camera set.
@@ -158,7 +176,8 @@ if __name__ == "__main__":
     for label in ("before", "after", "csv", "html"):
         parser.add_argument(label, type=Path)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--grove", action="store_true", help="0.39.0 forest and wind")
     mode.add_argument("--depots", action="store_true", help="0.38.0 fixed routes and depot views")
     mode.add_argument("--weather", type=Path, help="0.31.0 fixed camera sequence")
     args = parser.parse_args()
-    compare(args.before, args.after, args.csv, args.html, args.weather, args.depots)
+    compare(args.before, args.after, args.csv, args.html, args.weather, args.depots, args.grove)

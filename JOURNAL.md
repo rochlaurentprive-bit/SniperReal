@@ -1,4 +1,40 @@
 # Journal de production
+## 0.39.0 • 22 décembre 2026
+
+### Sous les branches
+
+En longeant le verger de Normandie, le joueur peut maintenant tourner la tête sans voir toute la rangée d’arbres pivoter en bloc. Les racines restent au sol. Le vent déplace les cimes, les haies et l’herbe à des amplitudes différentes. Les Vosges et les Ardennes ont des sous-bois plus denses. Vingt arbres marquent les abords des cinq sites industriels de Rhénanie.
+
+| À la manette en Normandie | Avec les commandes tactiles dans les Vosges |
+| --- | --- |
+| ![Verger normand](docs/bois-normandie.jpg) | ![Sapins et brume](docs/bois-vosges.jpg) |
+
+Les cinq régions comptent 4 447 emplacements de troncs. Un modèle partagé de 112 triangles forme le pied, le tronc et deux branches cassées. Le moteur ne charge les instances détaillées qu’autour du point de vue. Leur rayon diminue progressivement entre 16,64 et 26 mètres. La végétation en mode Éco conserve des troncs sur les arbres affichés et s’immobilise. La pause et la carte figent aussi le vent.
+
+Les essais ont révélé deux défauts corrigés dans cette version. L’étirement vertical des sapins déformait leurs racines et leurs branches. L’inversion de la géométrie pour varier les cimes mettait une partie des arbres dans l’ombre. La symétrie passe désormais par la texture.
+
+### Coût du rendu
+
+Les [70 cadrages comparés](docs/arbres-0.39.0.csv) utilisent les mêmes positions, orientations et champs de vision sur les ressources des deux APK. Aux 50 vues de référence s’ajoutent 20 gros plans de troncs et de cimes. Les vues de référence seules demandent 0,92 % de primitives supplémentaires.
+
+| Mesure sur les 70 vues | 0.38.0 | 0.39.0 | Variation |
+| --- | ---: | ---: | ---: |
+| Primitives en mode normal | 4 920 229 | 4 935 537 | +0,31 % |
+| Primitives en mode Éco | 2 729 021 | 2 798 887 | +2,56 % |
+| Primitives au total | 7 649 250 | 7 734 424 | +1,11 % |
+| Appels de dessin au total | 11 337 | 11 387 | +0,44 % |
+
+Le comparateur hors ligne permet de déplacer la séparation entre les deux versions et d’afficher une carte des écarts. Dans une scène séparée sans ciel ni particules, 25 paires d’images ont été comparées sous Mesa OpenGL et OpenGL ES 3.0. L’écart moyen maximal atteint 0,000892 sur 255. Sur chaque pilote, les deux images en pause sont identiques pixel par pixel, comme les deux images en mode Éco.
+
+### Essais et livrables
+
+- Godot 4.7.2 sur Linux. Sur les sources puis avec les 372 ressources extraites de l’APK, 25 victoires préparées, 50 distinctions, 120 trajets, 98 121 contrôles sur les arbres et 525 sur la météo. Les 105 relevés vérifient les transitions en bordure de cellule, le changement de qualité et les téléportations.
+- Les 792 relevés de l’escorte de Bayeux correspondent à la référence. Les réglages et la progression ont été repris depuis la 0.38.0. Les tests de 50 patrouilles et des 25 missions avec les gâchettes simulées passent. Le carnet hors ligne contient une aide aux commandes et peut afficher un panorama de chaque région.
+- Les cinq traversées durent trois secondes chacune. La caméra suit le déplacement de la manette simulée depuis cinq positions de départ prédéfinies. Le second film suit la première mission au dépôt, avec visée assistée par le pilote de test. Les deux extraits sont rendus à cadence fixe en 1 280 × 720. La piste stéréo vient du moteur. Le mixage 5.1 est reconstruit hors ligne.
+- APK ARM64 de test, code 39, Android 7 minimum, cible 36, signatures v2 et v3 vérifiées, même certificat que la 0.38.0. Aucune permission demandée. Les 372 ressources ont été comparées octet par octet avec le paquet testé.
+
+Les cimes restent des images détourées qui s’orientent vers l’observateur. Les troncs ne bloquent ni les déplacements ni les tirs ni la vue des patrouilles. Le jeu reste un prototype. L’installation, la cadence, la chauffe, le tactile et la manette Bluetooth restent à vérifier sur smartphone.
+
 ## 0.38.0 • 22 décembre 2026
 
 ### Les dépôts de ravitaillement

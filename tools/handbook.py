@@ -7,6 +7,7 @@ from pathlib import Path
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("output", nargs="?", type=Path, default=Path("build/Carnet.html"))
 parser.add_argument("--prints", type=Path, help="Output directory from check_album.gd")
+parser.add_argument("--fronts", type=Path, help="Directory containing the five regional PNGs")
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 source = (root / "campaign.gd").read_text() + (root / "service_record.gd").read_text()
@@ -15,6 +16,17 @@ data = {}
 for name in ["REGIONS", "DATES", "NAMES", "ORDERS", "ROUTES", "BRIEF", "TASKS", "FRAMES", "HINTS", "TITLES", "NEWS"]:
     value = source.split("const " + name + " = ", 1)[1]
     data[name] = json.JSONDecoder().raw_decode(value)[0]
+data["FRONTS"] = []
+if args.fronts:
+    from io import BytesIO
+    from PIL import Image
+
+    for region in data["REGIONS"]:
+        with Image.open(args.fronts / (region.replace("é", "e") + ".png")) as image:
+            assert image.size == (1280, 720)
+            buf = BytesIO()
+            image.convert("RGB").save(buf, format="JPEG", quality=87)
+            data["FRONTS"].append(base64.b64encode(buf.getvalue()).decode())
 data["PRINTS"] = []
 if args.prints:
     for index in range(1, 26):
@@ -65,7 +77,7 @@ html = """<!doctype html><html lang="fr">
 <title>Ligne de brume · Carnet des opérations</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#101819;color:#faf5e8;max-width:1100px;font:16px/1.5 system-ui;padding:3vw}
-header{background:linear-gradient(90deg,#101819fa 0%,#101819c7 30%,#10181933 65%),url(data:image/jpeg;base64,ARTWORK) 40% 39%/cover;padding:42px 22px;min-height:210px;display:grid;align-content:center}
+header{background:linear-gradient(90deg,#101819fa 0%,#101819c7 30%,#10181933 65%),var(--cover,url(data:image/jpeg;base64,ARTWORK)) 40% 39%/cover;padding:42px 22px;min-height:210px;display:grid;align-content:center}
 small,b{font:600 14px monospace;color:#edc381;letter-spacing:1.2px}
 h1,h2{margin:7px 0 0;line-height:1.1;letter-spacing:-.04em}h1{font-size:clamp(28px,4vw,46px);max-width:330px}h2{font-size:32px}
 nav{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}button{color:inherit;font:600 16px system-ui;background:#1d2a2c;border:1px solid #445352;min-height:48px;padding:10px 14px;cursor:pointer}
@@ -94,6 +106,13 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <details hidden><summary>Voir un exemple de cadrage</summary>
 <figure><img alt="" width="480" height="360"><figcaption>Vue de test du moteur avec une caméra placée pour vérifier ce sujet. Le tirage dans le jeu dépend de votre position et du moment choisi.</figcaption></figure>
 </details>
+<details id="play"><summary>Jouer sur Android · manette et tactile</summary>
+<p>Associez la manette dans Android avant le lancement. La croix directionnelle choisit la mission et A confirme. En sélection, X ouvre les réglages des commandes.</p>
+<p><b>Se déplacer</b><br>Utilisez les deux sticks ou glissez un doigt de chaque côté de l’écran. B ou Bas permet de s’accroupir. Pour vous pencher, appuyez sur ← ou → ou touchez une silhouette près du joystick.</p>
+<p><b>Observer</b><br>Maintenez LT ou touchez Visée. Y change le grossissement. A ou Photo déclenche l’obturateur. Pour ouvrir la carte, appuyez sur ↑ ou touchez Carte.</p>
+<p><b>Tirer</b><br>Maintenez LB ou Souffle pour stabiliser la vue. Pressez RT ou Tir, puis relâchez. X ou Recharger remplit le chargeur.</p>
+<p>Les arbres servent de repères visuels. Cherchez un mur ou une caisse pour vous mettre à couvert.</p>
+<section id="panorama" hidden><b id="place"></b><img id="sector" width="1280" height="720" alt=""></section></details>
 <details id="escort"><summary id="person"></summary>
 <p>Escorte facultative. Ramenez l’agent pour commencer les prochaines missions de ce front avec quatre galets au lieu de trois.</p>ESCORT_STEPS</details>
 <details id="search"><summary>Échapper à une patrouille · Mission 01</summary>SWEEP_STEPS</details>
@@ -101,14 +120,21 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <details id="return"><summary>Révéler le message de fin de mission</summary><p id="news"></p>
 <section id="ending"><img loading="lazy" id="beacon" width="1280" height="720" alt="">
 <p>Si vous ramenez l’agent, son signal précède le survol. Au bilan, touchez Revoir ou appuyez sur Y à la manette pour revoir la scène. La progression reste enregistrée.</p></section></details></article></main>
-<footer>25 missions · 5 agents · 50 distinctions · 25 relevés · 25 clichés · Version 0.38.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+<footer>25 missions · 5 agents · 50 distinctions · 25 relevés · 25 clichés · Version 0.39.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
-const {SIGNALS,AGENTS,REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
+const {FRONTS,SIGNALS,AGENTS,REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');
 const hint={A:"Attendre l’atterrissage puis s’approcher de la caisse pour porter la réserve à 35.",H:"Rester 3,4 secondes près du récepteur à bande jaune, sans obstacle entre lui et vous.",X:"Rester 4 secondes au point de repli sans soupçon ni contact visuel.",V:"Maintenir le poste dans la lunette pendant 1,3 seconde."};
 let selected=0;
 function render(i){
  const z=Math.floor(i/5);selected=i;
+ if(FRONTS.length){
+  const url='data:image/jpeg;base64,'+FRONTS[z];
+  one('header').style.setProperty('--cover','url('+url+')');
+  one('#panorama').hidden=false;
+  one('#place').textContent=REGIONS[z]+' · Mission '+pad(z*5+1);
+  one('#sector').src=url;one('#sector').alt='Vue de jeu · '+REGIONS[z];
+ }
  one('#date').textContent=REGIONS[z].toUpperCase()+'　/　'+DATES[z];
  one('h2').textContent=pad(i+1)+'　'+NAMES[i];one('#brief').textContent=BRIEF[i];
  one('ol').replaceChildren(...ROUTES[i].split(' ').map(code=>{

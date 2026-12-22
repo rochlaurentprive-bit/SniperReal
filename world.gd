@@ -44,6 +44,7 @@ var iron
 var stone
 var dark
 var foliage = []
+var grove = preload("res://grove.gd").new()
 var sky
 var weather = preload("res://weather.gd").new()
 var mills = []
@@ -196,6 +197,7 @@ func submit(mesh, m, transforms, shadows):
 	for i in transforms.size():
 		multi.set_instance_transform(i, transforms[i])
 	n.multimesh = multi
+	n.material_override = m
 	if (
 		mesh is QuadMesh
 		and m is StandardMaterial3D
@@ -205,7 +207,11 @@ func submit(mesh, m, transforms, shadows):
 		if m.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED and not shadows:
 			# Grass rotates about Y, so also bound it edge-on at cell borders.
 			n.extra_cull_margin = .7
-	n.material_override = m
+		n.material_override = grove.paint(m, zone)
+		if "tree" in m.albedo_texture.resource_path:
+			n.extra_cull_margin = 12.
+			if shadows:
+				grove.register(transforms, "small" in m.albedo_texture.resource_path, self)
 	if not shadows:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(n)
@@ -576,6 +582,7 @@ func make(id):
 	forest("grass_medium_01_solo", 3200 if id == 3 else 8500, .35, 1.3, true)
 	verge()
 	relief.woodland(self)
+	grove.finish(self)
 	shade.generate_mipmaps()
 	surface.set_shader_parameter("contact", ImageTexture.create_from_image(shade))
 	shade = null
