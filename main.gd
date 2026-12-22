@@ -73,6 +73,7 @@ var right_id = -1
 var origin = Vector2.ZERO
 var walk = Vector2.ZERO
 var pad = -1
+var chart = preload("res://chart.gd").new()
 var controls = preload("res://controls.gd").new()
 var touch = false
 var replay = false
@@ -173,6 +174,7 @@ func controller(device, on):
 		return
 	if device != pad:
 		return
+	chart.axis = Vector2.ZERO
 	var active = not touch
 	pad = -1
 	for id in Input.get_connected_joypads():
@@ -218,6 +220,7 @@ func read_progress(data):
 	cleared = data.get_value("campagne", "missions", []).duplicate()
 	mission = clampi(data.get_value("campagne", "next", 0), 0, 24)
 	record.read(data)
+	chart.read(data)
 
 
 func store_progress(data):
@@ -226,6 +229,7 @@ func store_progress(data):
 		"campagne", "next", record.next_open(mission, cleared) if mission in cleared else mission
 	)
 	record.write(data)
+	chart.write(data)
 
 
 func save():
@@ -239,6 +243,7 @@ func save():
 
 
 func change(next):
+	chart.close(self)
 	ending.clear()
 	album.reset()
 	if state == "intro":
@@ -422,6 +427,7 @@ func deploy():
 	world.impacts.reset()
 	world.architecture.reset(world)
 	record.begin()
+	chart.deploy(self)
 	hold_time = 0.
 	foot = 0.
 	lure.reset()
@@ -736,6 +742,9 @@ func shoot():
 
 
 func action(a):
+	if chart.active:
+		chart.command(self, a)
+		return
 	if ending.active:
 		if a in ["accept", "back"]:
 			phase = ending.DURATION
@@ -770,6 +779,9 @@ func action(a):
 			save()
 		return
 	match a:
+		"map":
+			if state in ["pause", "play"]:
+				chart.open(self)
 		"prev", "next", "west", "east":
 			mission = posmod(mission + {"prev": -1, "next": 1, "west": -5, "east": 5}[a], 25)
 			setup()
@@ -843,6 +855,9 @@ func _notification(what):
 func _input(e):
 	if replay or not hud:
 		return
+	if chart.active:
+		chart.handle(self, e)
+		return
 	if e is InputEventJoypadMotion:
 		controls.use_pad(self, e)
 		return
@@ -910,6 +925,8 @@ func _input(e):
 			}
 		if state == "win":
 			binding[KEY_R] = "rewatch"
+		if state in ["pause", "play"]:
+			binding[KEY_M] = "map"
 		if e.keycode in binding:
 			action(binding[e.keycode])
 	elif e is InputEventJoypadButton and e.pressed:
@@ -970,6 +987,8 @@ func _input(e):
 		if state == "win":
 			binding[JOY_BUTTON_Y] = "rewatch"
 			binding[JOY_BUTTON_X] = "restart" if cleared.size() == 25 else "menu"
+		if state in ["pause", "play"]:
+			binding[JOY_BUTTON_DPAD_UP] = "map"
 		if e.button_index in binding:
 			action(binding[e.button_index])
 	elif e is InputEventMouseMotion and state == "play":
@@ -1010,6 +1029,9 @@ func tick(dt):
 		if not is_processing():
 			return
 	hud.queue_redraw()
+	if chart.active:
+		chart.tick(self, dt)
+		return
 	if ending.active:
 		ending.advance(self)
 		return
@@ -1055,6 +1077,7 @@ func tick(dt):
 	var moving = v.length()
 	var old_pos = pos
 	move_player(Vector3(v.x, 0, v.y).rotated(Vector3.UP, yaw), speed * dt)
+	chart.guide(self)
 	var actual_speed = old_pos.distance_to(pos) / maxf(.0001, dt)
 	foot -= dt * actual_speed
 	if foot <= 0 and actual_speed > .1:
@@ -1349,18 +1372,18 @@ func check_campaign():
 
 
 # Shared one-metre occupancy map, expanded by the actor radius.
-func navigation_grid():
+func navigation_grid(margin = .35):
 	var grid = AStarGrid2D.new()
 	grid.region = Rect2i(-195, -195, 391, 391)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	grid.update()
 	for b in world.blocks:
-		var low = Vector2i(floori(b.position.x - .35), floori(b.position.z - .35))
-		var high = Vector2i(ceili(b.end.x + .35), ceili(b.end.z + .35))
+		var low = Vector2i(floori(b.position.x - margin), floori(b.position.z - margin))
+		var high = Vector2i(ceili(b.end.x + margin), ceili(b.end.z + margin))
 		for x in range(low.x, high.x + 1):
 			for z in range(low.y, high.y + 1):
 				var v = Vector3(x, world.height(x, z) + .64, z)
-				if b.grow(.35).has_point(v) and grid.is_in_bounds(x, z):
+				if b.grow(margin).has_point(v) and grid.is_in_bounds(x, z):
 					grid.set_point_solid(Vector2i(x, z))
 	return grid
 

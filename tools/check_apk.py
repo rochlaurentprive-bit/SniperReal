@@ -91,9 +91,15 @@ def run(apk, previous):
                  "assets/sound/guet.ogg.import", "assets/sound/urgence.ogg.import",
                  "assets/art/parcels.png.import", "assets/art/liaison.res", "assets/alloy.gdshader", "assets/propeller.gdshader", "assets/terrain.gdshader", "assets/uniform.gdshader", "assets/contact.gdshader"} <= files, "ressources principales")
         for script in ["main", "campaign", "assemblies", "models", "scenery", "world",
-                       "controls", "patrol", "satchel", "archive", "diversion", "barrage", "epilogue", "cinema", "soundscape", "armory", "sentry", "impacts",
+                       "controls", "chart", "patrol", "satchel", "archive", "diversion", "barrage", "epilogue", "cinema", "soundscape", "armory", "sentry", "impacts",
                        "field_radio", "short_circuit", "gait", "contact", "transport", "fracture"]:
             require(f"assets/{script}.gdc" in files, script)
+        for zone in range(5):
+            path = f"assets/art/charts/{zone}.jpg.import"
+            require(path in files, path)
+            sheet = re.search(rb'path="res://([^"]+)"', z.read(path))
+            require(sheet and "assets/" + sheet[1].decode() in files, path)
+        print("Cinq cartes topographiques et ressources importées présentes")
         for surface in ("wood", "steel", "stone", "soil", "snow", "glass"):
             path = f"assets/sound/impact_{surface}.ogg.import"
             require(path in files, path)

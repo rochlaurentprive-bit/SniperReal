@@ -1,5 +1,34 @@
 # Journal de production
 
+## 0.21.0 • 22 décembre 2026
+
+### Préparer le trajet au doigt ou à la manette
+
+![La carte des Ardennes et le trajet vers un repère](docs/carte.jpg)
+
+Les cinq fonds de carte reprennent les hauteurs, courbes des routes, champs, essences d’arbres et emprises des obstacles du jeu. Chaque plan couvre un secteur de 390 m de côté. La carte se déplie depuis le panneau de mission ou la miniature de pause. Haut sur la croix ou M au clavier donnent le même accès. La partie attend pendant la consultation.
+
+Le curseur se déplace au doigt, au stick gauche ou à la croix. Le pincement et les boutons de zoom permettent de passer du secteur entier à un agrandissement ×2 ou ×4. Le joueur peut garder un repère par mission, le déplacer, l’effacer et le retrouver après fermeture. Le repère disparaît à moins de 2,5 m. La carte reprend l’objectif déjà indiqué en jeu. Elle ne révèle pas les patrouilles alentour.
+
+Sur le terrain, la flèche turquoise indique le prochain virage. Le tracé utilise une grille d’un mètre avec une marge supplémentaire pour les murs fins. Les raccourcis sont contrôlés case par case, y compris aux angles. Une déviation importante ou un obstacle provoque un nouveau calcul. La distance du repère suit la ligne brisée sur le plan. Le curseur indique la distance directe. Un chemin peut rester approximatif près d’une façade, d’un véhicule ou sur un talus. La position des gardes et leur champ de vision restent à apprécier sur place.
+
+### Rendu et contrôles
+
+- L’affichage opaque de la carte suspend le rendu 3D du monde. Le premier essai de mesure conservait l’interface de jeu de l’image précédente. Après demande explicite de rafraîchissement dans le pilote, les cinq comparaisons avec et sans rendu du monde sont identiques au pixel près. Avec le monde en arrière-plan, le moteur effectue entre 244 et 304 appels de dessin selon la région. La carte seule en demande 95. Le nombre de primitives baisse de 95,1 à 97,6 %. [Mesures des cinq secteurs et de la reprise](docs/carte-0.21.0.csv).
+- Les sources et les ressources Android passent les contrôles des 25 missions, de 120 chemins, de 50 distinctions et de 96 cas de rechargement. Le test de campagne place le personnage aux points de contrôle. Le test de guidage examine 150 trajets, dont 91 avec virages, et compare 131 762 positions aux collisions du joueur.
+- Le pilote vérifie aussi les zones mortes, le retour Android simulé, le retrait de la manette, la gâchette maintenue, le pincement et la reprise. Trois lancements dans un dossier isolé confirment la conservation de deux repères puis la suppression indépendante du second. Quinze vues de carte dans trois formats, 36 configurations tactiles et 5 670 positions de marqueur contrôlées.
+- L’album passe 331 contrôles et fournit les 25 photographies du carnet. Les essais des 50 circuits de patrouille, des 43 véhicules, des 2 037 vitrages, des impacts et de la salve aboutissent sans erreur. La séparation stéréo mesurée du pas est de 10 dB. Les hautes fréquences du côté droit diminuent de 25,5 dB derrière l’obstacle.
+
+### Version Android
+
+Code 21, ARM64, API minimale 24, cible 36. Le certificat de test reste celui de la 0.20.0. Les signatures v2 et v3, les alignements ZIP et ELF et les cinq cartes importées sont vérifiés. Les 288 fichiers de ressources servant aux essais et aux prises sur ordinateur sont identiques à ceux du paquet signé. Aucune installation sur téléphone ni validation matérielle de la manette durant cette session. Le prototype conserve des visages stylisés, des collisions simplifiées et cinq secteurs séparés.
+
+### Prises de jeu
+
+- *Le repère* suit la mission 01 en Normandie pendant 15 s. Le pilote envoie 215 événements tactiles. Il ouvre la carte, agrandit deux fois le secteur et place un point. Après le retour au jeu, le personnage vise, tire, parcourt 37,87 m et déclenche le survol de victoire.
+- *Le détour* montre 14 s de la mission 11 dans les Vosges. La croix directionnelle place un repère de l’autre côté du camion. Le pilote simule ensuite les sticks et suit la flèche pendant 33,17 m. Le joueur ne tire pas. Trois coups proviennent de la patrouille. Le test de son distingue ces voix spatialisées du départ de coup local en vérifiant leurs données de position.
+- L’examen des premières prises a révélé un chevauchement entre le mot « Haut » et le compteur d’étapes. Une flèche remplace ce texte en mode manette. Contrôle visuel après réexportation et nouvelle prise. Le moteur est en mode OpenGL sur ordinateur, avec un pas fixe de 24 images/s. Les films conservent le son stéréo du moteur et proposent un mixage 5.1 reconstruit à partir des événements du jeu. Les scripts de pilotage ne sont pas intégrés à l’APK.
+
 ## 0.20.0 • 22 décembre 2026
 
 ### Tirer sous la salve

@@ -100,6 +100,9 @@ func _draw():
 		draw_rect(Rect2(box.end.x, 0, w - box.end.x, h), INK)
 		return
 	buttons.clear()
+	if g.chart.active:
+		g.chart.draw(self)
+		return
 	if g.ending.active:
 		flypast()
 		return
@@ -455,6 +458,13 @@ func play():
 		GOLD
 	)
 	label(Campaign.ORDERS[g.goal()], 55, 91, 24)
+	buttons["map"] = Rect2(24, 28, 318, 86)
+	label("M   CARTE" if not g.touch and g.pad < 0 else "CARTE", 328, 58, 17, WHITE, 2)
+	if not g.touch and g.pad >= 0:
+		var tip = Vector2(273, 45)
+		line(tip, tip + Vector2(0, 12), WHITE, 2.)
+		for side in [-1, 1]:
+			line(tip, tip + Vector2(side * 5, 5), WHITE, 2.)
 	if g.goal() in ["H", "X", "A"]:
 		var note = (
 			"Rester proche   •   3,4 s" if g.goal() == "H" else "Éviter la détection   •   4 s"
@@ -512,6 +522,7 @@ func play():
 
 	if g.ads < .74:
 		objective()
+		g.chart.ribbon(self)
 	photo_overlay()
 
 
@@ -942,6 +953,7 @@ func overlay():
 
 func map_view():
 	var base = Vector2(w - 194, h - 169)
+	buttons["map"] = Rect2(base - Vector2.ONE * 126, Vector2.ONE * 252)
 	draw_rect(Rect2(base - Vector2.ONE * 126, Vector2.ONE * 252), Color("0c191cda"))
 	draw_rect(Rect2(base - Vector2.ONE * 126, Vector2.ONE * 252), Color("eee3cb77"), false, 1)
 	for j in range(-1, 2):
@@ -971,7 +983,14 @@ func map_view():
 	ring(point, 7, GOLD, 2.4)
 	draw_circle(point, 2, GOLD)
 	label("N", base.x, base.y - 98, 17, WHITE, 1)
-	label("OBJECTIF     %d m" % g.pos.distance_to(g.target()), base.x, base.y + 111, 17, GOLD, 1)
+	label(
+		"OUVRIR LA CARTE" if g.touch else "CARTE    •    HAUT / M",
+		base.x,
+		base.y + 111,
+		18,
+		GOLD,
+		1
+	)
 
 
 func photo_overlay():

@@ -1,6 +1,27 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.20.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.21.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Préparer une approche
+
+![Carte dépliée dans les Ardennes avec le tracé du détour et le quadrillage](docs/carte.jpg)
+
+En mission, touchez **Carte** dans le panneau en haut à gauche ou appuyez sur **Haut** à la manette. La partie se met en pause. La flèche blanche donne votre orientation, le losange doré désigne l’objectif en cours et le carré à trois traits indique la réserve de munitions. Le nord est en haut. Chaque case mesure 65 m de côté.
+
+Dans *Lisière noire*, mission 11 des Vosges, essayez de passer à droite du camion. Centrez la carte sur vous, zoomez deux fois et posez un repère à 12 m à l’est et 32 m au nord du départ. À la reprise, suivez la flèche turquoise au bas de l’écran. Elle pointe vers le prochain virage. La distance correspond au chemin restant sur le plan. La valeur indiquée près du curseur est la distance directe.
+
+| Action | Manette | Écran tactile | Clavier et souris |
+|---|---|---|---|
+| Ouvrir en jeu ou en pause | Haut | Carte ou miniature | M |
+| Déplacer le curseur | Stick gauche ou croix | Toucher ou glisser | Clic ou flèches |
+| Agrandir et réduire | RB et LB | Écarter ou pincer à deux doigts, boutons + et − | Molette, + et − |
+| Recentrer sur soi | Y | Centrer | Début |
+| Poser ou déplacer | A | Poser un repère ou Déplacer | Entrée |
+| Retirer | X | Retirer | Suppr |
+| Revenir à l’écran précédent | B | Retour | M ou Échap |
+| Reprendre la partie | Start | Reprendre | Espace |
+
+Un seul repère par mission est conservé localement. Il disparaît à moins de 2,5 m du point choisi ou si vous le retirez. En visant à la lunette, le guidage se masque. Écartez-vous du chemin pour que le jeu adapte la direction. Le tracé reste indicatif. Il tient compte des volumes de collision fixes, sans prédire les mouvements des gardes ni les lignes de vue. Si vous pointez un bâtiment, le jeu cherche une case libre à proximité.
 
 ## Profiter du passage des avions
 
@@ -227,7 +248,8 @@ Associez la manette Bluetooth à Android avant de lancer le jeu. La croix direct
 | Recharger | X | Recharger | R |
 | S’accroupir | B | Bas | C |
 | Courir | Maintenir L3 | Courir | Ctrl |
-| Pause et carte | Start | II | Échap |
+| Pause | Start | II | Échap |
+| Carte tactique | Haut | Carte | M |
 | Passer le survol | A, B ou Start | Passer | Entrée, Espace ou Échap |
 | Revoir le survol depuis le rapport | Y | Revoir | R |
 | Partir depuis le rapport | A | Déployer | Entrée |
@@ -296,7 +318,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.20.0.apk --previous build/0.19.0.apk
+python3 tools/check_apk.py build/0.21.0.apk --previous build/0.20.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -305,6 +327,43 @@ godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
+
+### Vérifier la carte et les deux prises de la 0.21.0
+
+Le script de relevé lit les hauteurs, les courbes des routes, les plantations et les volumes de collision des cinq régions. Les fonds sont livrés dans le dépôt. Après un changement de terrain, les commandes suivantes les régénèrent avec NumPy, SciPy et Pillow.
+
+```sh
+survey=$(mktemp -d)
+CAPTURE_DIR="$survey" godot --headless --script tools/chart_survey.gd
+python3 tools/charts.py "$survey"
+godot --headless --import
+```
+
+Les [mesures de rendu de la carte](docs/carte-0.21.0.csv) comparent les appels de dessin et les primitives pour la même carte avec ou sans le monde 3D en arrière-plan, puis au retour en jeu. Le pilote vérifie les trajets sur grille puis examine les segments tous les 25 cm au maximum avec les dimensions de collision du joueur. La variante graphique capture trois formats d’écran. Le dernier essai relance le jeu trois fois dans un dossier de sauvegarde isolé.
+
+```sh
+out="$PWD/build/0.21.0"
+mkdir -p "$out/maps" "$out/film" "$out/trail"
+godot --headless --script tools/check_chart.gd -- exercise 0 touch
+CAPTURE_DIR="$out/maps" godot --fixed-fps 24 --audio-driver Dummy --script tools/check_chart.gd -- exercise 0 touch pictures
+CAPTURE_DIR="$out" godot --fixed-fps 24 --audio-driver Dummy --script tools/chart_cost.gd -- exercise 0 touch
+profile=$(mktemp -d)
+for mode in mark clear check; do
+  XDG_DATA_HOME="$profile" godot --headless --script tools/check_chart_save.gd -- "$mode"
+done
+```
+
+Les pilotes injectent des gestes dans le jeu. Celui de Normandie reprend les commandes tactiles de la mission 01 et celui des Vosges simule les boutons et l’inclinaison des sticks pour suivre la flèche. Le joueur contrôle lui-même sa marche et sa visée dans l’APK. Les pilotes de test sont exclus du paquet Android.
+
+```sh
+CAPTURE_DIR="$out/film" godot --write-movie "$out/film/play.avi" --fixed-fps 24 --script tools/chart_take.gd -- exercise 0 touch trace
+CAPTURE_DIR="$out/trail" godot --write-movie "$out/trail/play.avi" --fixed-fps 24 --script tools/wayfarer.gd -- exercise 10 trace
+python3 tools/cut_window.py "$out/film" "$out/Le-repere.mp4" --chart
+python3 tools/cut_window.py "$out/trail" "$out/Le-detour.mp4" --trail
+python3 tools/check_chart_films.py "$out/film" "$out/trail" "$out/Le-repere.mp4" "$out/Le-detour.mp4"
+```
+
+Pour employer les ressources du paquet signé, extraire son répertoire `assets/`, créer un ZIP dont la racine contient directement `project.binary`, puis ajouter `--main-pack chemin/vers/assets.zip` aux commandes Godot de validation et de prise, avec le chemin absolu vers chaque script. Il s’agit d’une exécution sur ordinateur. La compatibilité du pilote de manette Android et les performances sur appareil restent à vérifier.
 
 ### Reproduire les salves et la musique en 0.20.0
 
@@ -626,4 +685,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.20.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.21.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

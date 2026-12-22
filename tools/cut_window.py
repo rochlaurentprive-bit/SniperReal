@@ -7,9 +7,13 @@ import film_surround
 from film_levels import mix
 
 
-def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False):
+def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False, chart=False, trail=False):
     trace = folder / "sound.jsonl"
     duration, mission = (10, "01") if bolt else (9, "16")
+    if trail:
+        duration, mission = 14, "11"
+    if chart:
+        duration, mission = 15, "01"
     if barrage:
         duration, mission = 12, "16"
     if fronts:
@@ -48,6 +52,8 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--picture", type=Path, help="Already encoded picture with fade")
     take = parser.add_mutually_exclusive_group()
+    take.add_argument("--trail", action="store_true", help="14-second simulated controller detour")
+    take.add_argument("--chart", action="store_true", help="15-second touch map and extraction")
     take.add_argument("--barrage", action="store_true", help="12-second masked shot in the Ardennes")
     take.add_argument("--fronts", action="store_true", help="Five 4-second deployments with regional score")
     take.add_argument("--montage", action="store_true", help="15-second five-front flight montage")
@@ -57,4 +63,4 @@ if __name__ == "__main__":
     take.add_argument("--patrol", action="store_true", help="9-second patrol tracking shot")
     take.add_argument("--bolt", action="store_true", help="10-second take from mission 01")
     args = parser.parse_args()
-    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts)
+    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail)
