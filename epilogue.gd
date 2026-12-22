@@ -36,6 +36,7 @@ var formation
 var aircraft = []
 var rotors = []
 var motors = []
+var coda = []
 var center
 var axis
 var mirror
@@ -64,8 +65,12 @@ func begin(g):
 		var insert = preload("res://beacon.gd").new()
 		if insert.begin(g, center):
 			signal_shot = insert
+	if g.music_on and not g.testing:
+		coda.append(g.sound("coda_" + g.audio.solo, -8.))
+		if g.courier.solved:
+			coda.append(g.sound("coda_courrier", -15.))
 	for i in 2:
-		var engine = g.sound("passage", -40., center)
+		var engine = g.sound("passage" if i == 0 else "ailier", -40., center)
 		if engine:
 			engine.unit_size = 23.
 			motors.append(engine)
@@ -83,11 +88,12 @@ func clear():
 	formation = null
 	aircraft.clear()
 	rotors.clear()
-	for motor in motors:
+	for motor in motors + coda:
 		if is_instance_valid(motor):
 			motor.stop()
 			motor.queue_free()
 	motors.clear()
+	coda.clear()
 
 
 func sample(g, t):

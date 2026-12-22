@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 448" role="img">
+<title>Deux hélices dans le ciel de Bayeux</title>
+<desc>Écart de niveau entre les canaux droit et gauche, en décibels. Deux moteurs arrivent par la droite puis repartent à gauche avec six dixièmes de seconde de décalage.</desc>
+<rect width="1080" height="448" rx="12" fill="#111b1e"/>
+<g font-family="DejaVu Sans,sans-serif" fill="#f1efe6">
+<text x="36" y="37" font-size="14" fill="#eab77b" letter-spacing="2">LIGNE DE BRUME  /  PRISE STÉRÉO     01</text>
+<text x="34" y="84" font-family="DejaVu Serif,serif" font-size="36">Le passage de la formation</text>
+<text x="36" y="395" font-size="15" fill="#c4d1ce">Écart entre les canaux droit et gauche en dB · Caméra fixe à Bayeux</text>
+<text x="36" y="420" font-size="14" fill="#a3b8b6">Mesures sur les deux prises du jeu par tranches de 100 ms. Seules les tranches au-dessus de −46 dBFS figurent ici.</text>
+<circle cx="720" cy="70" r="6" fill="#f7bd76"/>
+<text x="735" y="76" font-size="17">Avion de tête</text>
+<circle cx="919" cy="70" r="6" fill="#8bdec8"/>
+<text x="934" y="76" font-size="17">Ailier</text>
+<path d="M112.0 132 V346" stroke="#304044"/>
+<text x="112.0" y="365" font-size="14" text-anchor="middle">0 s</text>
+<path d="M266.0 132 V346" stroke="#304044"/>
+<text x="266.0" y="365" font-size="14" text-anchor="middle">1 s</text>
+<path d="M420.0 132 V346" stroke="#304044"/>
+<text x="420.0" y="365" font-size="14" text-anchor="middle">2 s</text>
+<path d="M574.0 132 V346" stroke="#304044"/>
+<text x="574.0" y="365" font-size="14" text-anchor="middle">3 s</text>
+<path d="M728.0 132 V346" stroke="#304044"/>
+<text x="728.0" y="365" font-size="14" text-anchor="middle">4 s</text>
+<path d="M882.0 132 V346" stroke="#304044"/>
+<text x="882.0" y="365" font-size="14" text-anchor="middle">5 s</text>
+<path d="M1036.0 132 V346" stroke="#304044"/>
+<text x="1036.0" y="365" font-size="14" text-anchor="middle">6 s</text>
+<path d="M112 159 H1036" stroke="#46575a"/>
+<text x="88" y="165" text-anchor="end" font-size="15">Droite</text>
+<path d="M112 247 H1036" stroke="#46575a"/>
+<text x="88" y="253" text-anchor="end" font-size="15">Centre</text>
+<path d="M112 335 H1036" stroke="#46575a"/>
+<text x="88" y="341" text-anchor="end" font-size="15">Gauche</text>
+<polyline points="173.6,172.5 189.0,175.3 204.4,178.6 219.8,181.7 235.2,185.4 250.6,189.3 266.0,193.2 281.4,198.0 296.8,202.3 312.20000000000005,207.1 327.6,212.0 343.0,217.1 358.4,222.6 373.8,227.6 389.2,233.0 404.6,238.3 420.0,243.9 435.40000000000003,249.0 450.8,254.0 466.2,258.9 481.6,263.7 497.0,268.4 512.4000000000001,272.6 527.8,276.7 543.2,280.4 558.6,284.2 574.0,287.6 589.4000000000001,290.7 604.8,293.4 620.2,296.2 635.6,298.7 651.0,301.0 666.4,303.2 681.8000000000001,305.1 697.2,307.2 712.6,308.9 728.0,310.6 743.4,312.1 758.8000000000001,313.6 774.2,315.1 789.6,316.3 805.0,317.6 820.4,318.8 835.8000000000001,319.9 851.2,321.0 866.6,322.0 882.0,323.0 897.4,323.9 912.8000000000001,324.8 928.2,325.7" fill="none" stroke="#f7bd76" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="435.40000000000003" cy="249.0" r="6" stroke="#111b1e" stroke-width="2" fill="#f7bd76"/>
+<text x="435.40000000000003" y="300" font-size="17" text-anchor="middle" fill="#f7bd76">2,1 s</text>
+<polyline points="266.0,164.7 281.4,167.8 296.8,170.9 312.20000000000005,174.4 327.6,178.1 343.0,182.2 358.4,187.0 373.8,192.0 389.2,197.3 404.6,202.6 420.0,208.0 435.40000000000003,214.9 450.8,220.7 466.2,226.9 481.6,233.6 497.0,239.7 512.4000000000001,246.9 527.8,252.8 543.2,259.0 558.6,264.6 574.0,270.7 589.4000000000001,275.2 604.8,279.8 620.2,284.4 635.6,288.6 651.0,292.7 666.4,295.7 681.8000000000001,298.8 697.2,301.8 712.6,304.5 728.0,307.1 743.4,309.0 758.8000000000001,311.0 774.2,313.1 789.6,314.8 805.0,316.4 820.4,317.9 835.8000000000001,319.2 851.2,320.6 866.6,321.9 882.0,323.0 897.4,324.1 912.8000000000001,325.2 928.2,326.1 943.6,327.0 959.0,327.9 974.4,328.8 989.8000000000001,329.6 1005.2,330.4" fill="none" stroke="#8bdec8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="527.8" cy="252.8" r="6" stroke="#111b1e" stroke-width="2" fill="#8bdec8"/>
+<text x="527.8" y="200" font-size="17" text-anchor="middle" fill="#8bdec8">2,7 s</text>
+</g></svg>

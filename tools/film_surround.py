@@ -81,7 +81,7 @@ def render(track, key, cues):
         mono = mono * (1 - amount) + low(mono, 1150) * (.5 * amount)
         for channel, weights in enumerate(zip(*pan)):
             block[:, channel] += mono * interpolate(weights, count)
-    elif key in MUSIC:
+    elif key in MUSIC or key.startswith("coda_"):
         block[:, :2] += sample
         block[:, 2] += .14 * mono
     elif key == "air":

@@ -30,7 +30,7 @@ def flight_events(log):
         if state != 'win':
             continue
         for voice in sources:
-            if voice[1] == "passage":
+            if voice[1] in ("passage", "ailier"):
                 assert len(voice) == 10
                 planes.setdefault(voice[0], []).append((frame, voice[4]))
     return list(planes.values())

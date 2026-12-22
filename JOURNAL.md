@@ -1,4 +1,32 @@
 # Journal de production
+## 0.36.0 • 22 décembre 2026
+
+### Les voix du retour
+
+Dans le ciel de Bayeux, on entend d’abord l’avion de tête arriver par la droite. L’ailier passe un peu plus tard, avec un moteur au régime plus lent. En mission, chaque avion a maintenant son propre émetteur. L’atténuation et la variation de hauteur due au mouvement sont calculées séparément. Les pauses suspendent les deux moteurs. L’arrivée au bilan les libère. Les fenêtres pendant lesquelles le bruit d’une salve couvre un tir restent inchangées.
+
+![Position stéréo des deux avions dans la prise de référence](docs/stereo-bayeux.svg)
+
+Les cinq régions ont chacune une phrase de fin de 6,75 secondes. Le changement de plan à 2,75 secondes tombe sur un accent grave. L’accompagnement habituel baisse progressivement de 24 dB et réapparaît pendant la dernière mesure. Il conserve sa position dans la boucle. Le carillon répond à la mélodie uniquement si le joueur a ramené l’agent. Le réglage Musique reste prioritaire. Revoir relance les voix de la scène et Passer les arrête.
+
+### Validation du son
+
+- Les sources et le paquet Android ont passé chacun 32 535 contrôles de la nouvelle séquence audio. Ils couvrent 25 passages de formation, 20 fins ordinaires et cinq escortes, les pauses, la désactivation de la musique, les relectures et les interruptions. Les cadences de test vont de 12 à 90 Hz.
+- Le test des salves couvre 40 500 images de simulation et 800 délais de propagation. Pour mesurer la stéréo, le moteur a rejoué la même trajectoire devant un auditeur fixe avec un seul avion audible à la fois. Le canal gauche dépasse le droit à 2,1 s pour le premier avion et à 2,7 s pour le second, mesurés par tranches de 100 ms. Ces temps dépendent de la position et de l’orientation du joueur.
+- Huit prises isolées du moteur alimentent le lecteur hors ligne. Les six pistes musicales ont une corrélation d’au moins 0,998 avec leurs sources après alignement. La suite de 42 secondes comporte six chapitres, avec un niveau intégré de −14 LUFS et une crête de −2,8 dBTP. Dans les Ardennes, le timbre du verre et celui du carillon se recouvrent. Le contrôle des films estime la contribution des deux voix avant de mesurer leurs attaques séparément.
+- L’extrait de huit secondes conserve la sortie stéréo du jeu. L’enregistreur a avancé le son des tirs d’environ 35 ms. La correction au montage ramène l’écart à moins de 1 ms aux trois tirs. Le test sur les deux canaux donne une corrélation supérieure à 0,998 avec la prise. Les films longs proposent un mixage 5.1 reconstruit hors ligne et sa réduction stéréo.
+
+### Campagne et Android
+
+Le film de Bayeux reprend la mission 02 depuis le déploiement avec la manette simulée. Le pilote de test connaît les positions des adversaires pour orienter les sticks. Les 792 positions enregistrées correspondent au parcours témoin. Marcel arrive au point de repli après 24,46 secondes avec trois tirs du joueur, aucune détection et aucune blessure. Le montage des cinq signaux utilise des placements préparés directement aux points de sortie.
+
+Les deux séries de scénarios préparés ont validé 25 victoires, 120 chemins et 50 distinctions. Le passage d’un profil de la 0.35.0 à la 0.36.0 conserve les résultats et l’état du réglage musical. Les 30 couples d’images du comparatif couvrent les deux modes graphiques des cinq régions. Les tests de l’écran de bilan utilisent trois formats.
+
+L’APK ARM64 de test pèse 88 066 718 octets. Les signatures v2 et v3, la continuité du certificat, le code 36 et les 363 ressources extraites ont été contrôlés. SHA-256 de l’APK `a71511edbeccbf6032c862fb4b8aa9a7a7fea280e96a8395b75d7e8c0a9f50db`.
+
+Les captures et prises de son proviennent de Godot 4.7.2 sous Linux. La manette et les gestes tactiles sont simulés. Rendu à pas fixe, instruments synthétiques et graphismes stylisés. L’installation sur téléphone, la cadence soutenue, le comportement du Bluetooth et la restitution multicanale matérielle restent à mesurer.
+
+[Reproduire les prises](README.md#reproduire-les-voix-du-retour)
 
 ## 0.35.0 • 22 décembre 2026
 

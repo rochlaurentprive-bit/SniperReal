@@ -30,6 +30,7 @@ var rotors = []
 var heading
 var origin
 var engine
+var wing_engine
 
 
 func stop():
@@ -40,6 +41,7 @@ func stop():
 	aircraft.clear()
 	rotors.clear()
 	engine = null
+	wing_engine = null
 	glow = null
 	cloud = null
 	streaks = null
@@ -108,6 +110,11 @@ func begin(g):
 		engine.unit_size = 63.
 		engine.max_distance = 330.
 		voices.append(engine)
+	wing_engine = g.sound("ailier", -56., origin)
+	if wing_engine:
+		wing_engine.unit_size = 63.
+		wing_engine.max_distance = 330.
+		voices.append(wing_engine)
 	cloud = FX.make_batch(root, QuadMesh.new(), count * 2, FX.PLUME)
 	glow = FX.make_batch(root, QuadMesh.new(), 6, FX.GLARE, true)
 	streaks = FX.make_batch(root, BoxMesh.new(), count * 2, null, true)
@@ -199,12 +206,19 @@ func fly(g, age):
 			rotors[i].material_override.set_shader_parameter("spin", t * (53. + i * 3.))
 	if wake:
 		wake.update_tips(aircraft, age, g.zone)
-	if is_instance_valid(engine):
-		engine.position = aircraft[0].position
-		var away = -heading.z.dot((engine.position - g.cam.position).normalized())
-		engine.pitch_scale = SPEED / (SPEED + away * 52.)
-		engine.volume_db = (
-			-11. - 40. * (1. - smoothstep(-1.84, -1.09, age)) - 48. * smoothstep(3.1, 4.9, age)
+	for i in 2:
+		var motor = engine if i == 0 else wing_engine
+		if not is_instance_valid(motor):
+			continue
+		motor.position = aircraft[i].global_position
+		var away = -heading.z.dot((motor.position - g.cam.position).normalized())
+		motor.pitch_scale = SPEED / (SPEED + away * 52.)
+		var local_age = age - .58 * i
+		motor.volume_db = (
+			-13.
+			- i * 1.5
+			- 40. * (1. - smoothstep(-1.84, -1.09, local_age))
+			- 48. * smoothstep(3.1, 4.9, local_age)
 		)
 
 

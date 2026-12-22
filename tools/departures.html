@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les voix du retour • Ligne de brume</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f3ebdc;--gold:#edbe7c;--dim:#afb9b6;--mint:#a4ddcd}
+body{margin:auto;max-width:1120px;background:#10181a;color:var(--ink);font:16px/1.48 system-ui;padding:clamp(12px,4vw,50px)}
+header,footer,.pair{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,footer{border-block:1px solid #485153;padding:13px 0}
+small,strong,header,output{font:600 12px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.11em;color:var(--gold)}
+header span,footer span{color:var(--dim)}
+h1,h2,p{margin:0}h1,h2{font:normal clamp(36px,6vw,70px)/1.1 Georgia,serif;letter-spacing:-.036em;margin:24px 0 12px}
+h2{font-size:clamp(28px,4vw,44px);margin:4px 0 13px}
+p{color:var(--dim);max-width:69ch}
+nav{display:flex;gap:6px;margin:24px 0;flex-wrap:wrap}
+button{cursor:pointer;min-height:46px;border:1px solid #455154;color:inherit;background:#172225;border-radius:3px;font:inherit;padding:8px 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+nav button{flex:1;min-width:112px}
+button[aria-pressed=true]{background:#263a38;border-color:var(--mint);color:var(--mint)}
+button:disabled{opacity:.6;cursor:progress}
+nav button[aria-pressed=true]{background:var(--gold);color:#10181a;border-color:var(--gold)}
+article{display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:clamp(18px,3vw,36px)}
+img{width:100%;display:block;border-radius:3px;aspect-ratio:16/9}
+main p{min-height:3em}
+#layers{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:18px 0}
+#play{width:100%;margin-top:12px;background:var(--ink);color:#142025;font-weight:700}
+.track{position:relative;background:#0b1214;margin:8px 0;border-block:1px solid #293639}
+canvas{width:100%;height:86px;display:block}
+input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.track:focus-within{outline:2px solid var(--gold)}
+footer{margin-top:30px;font-size:13px;align-items:baseline;flex-wrap:wrap}
+@media(max-width:790px){article{display:block}img{margin:0 auto 18px}nav{margin:18px 0}nav button{font-size:14px;min-width:28%;padding:5px}main p{min-height:0}}
+</style>
+<header>Ligne de brume <span>0.36.0 &nbsp; / &nbsp; Studio stéréo</span></header>
+<h1>Les voix du retour</h1>
+<p>Choisissez une région, puis coupez ou rétablissez une piste pendant l’écoute. Pour suivre les deux avions au casque, ouvrez « Formation ».</p>
+<nav aria-label="Prises"></nav>
+<article>
+<img id="scene" alt="">
+<main>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="story"></p>
+<div id="layers"><button id="base"></button><button id="solo"></button></div>
+<div class="pair"><strong>Gauche · Droite</strong><output id="timer" aria-live="off"></output></div>
+<div class="track"><canvas id="wave" width="920" height="180" aria-hidden="true"></canvas><input type="range" id="pos" aria-label="Position en secondes" min="0" max="7" step=".01" value="0"></div>
+<button id="play">Écouter</button>
+</main>
+</article>
+<footer><span>Huit pistes isolées dans Godot à partir des ressources Android. Montage stéréo hors ligne.</span><strong>22 · XII · 2026</strong></footer>
+<script>
+const photos=__IMAGES__, pcm=__STEMS__
+const chapters=[
+ ["Normandie","L’estuaire","Sur la tenue des cordes, le cor reprend son appel. Marcel répond au carillon."],
+ ["Provence","La lavande","Les notes pincées de la harpe marquent la remontée. Le contrechant accompagne André."],
+ ["Vosges","Les sapins","L’archet passe d’une corde à l’autre, puis redescend au repos. Lucien rejoint le groupe."],
+ ["Ardennes","Le givre","Les timbres de verre descendent vers le registre grave. Émile donne le signal."],
+ ["Rhénanie","L’acier","Le cor part du grave et gagne une octave. Henri est au rendez-vous."],
+ ["Formation","Deux hélices","Le premier avion traverse le champ de droite à gauche. L’ailier suit, plus grave, sur une trajectoire décalée."]]
+const el=id=>document.getElementById(id), play=el("play"), slider=el("pos"), layers=[el("base"),el("solo")]
+const peaks=new Map()
+const graph=el("wave").getContext("2d"), enabled=[true,true], tracks=[], nodes=[], buttons=[]
+let index=0, point=0, running=false, origin=0, handle=0, ctx, loading=false
+function keys(){return index===5?[6,7]:[index,5]}
+function time(){return running?Math.min(7,Math.max(0,ctx.currentTime-origin)):point}
+function draw(){
+ const t=time()
+ slider.value=t
+ el("timer").textContent=t.toFixed(2).replace(".",",")+" / 7 s"
+ graph.clearRect(0,0,920,180)
+ for(let side=0;side<2;side++){
+  const y=45+side*90
+  graph.fillStyle="#374543"
+  graph.fillRect(0,y,920,1)
+  // Cache the envelope of each pair. The cursor only redraws the bars.
+  const key=[index,side,...enabled].join("-")
+  if(!peaks.has(key)){
+   const parts=keys().map((k,j)=>enabled[j]&&tracks[k]?tracks[k].getChannelData(side):null)
+   const bands=[]
+   for(let x=0;x<920;x+=4){
+    let peak=0
+    for(let s=Math.floor(168000*x/920);s<Math.floor(168000*(x+4)/920);s++){
+     peak=Math.max(peak,Math.abs((parts[0]?.[s]||0)+(parts[1]?.[s]||0)))
+    }
+    bands.push(peak)
+   }
+   peaks.set(key,bands)
+  }
+  const bands=peaks.get(key)
+  for(let x=0;x<920;x+=4){
+   const peak=bands[x/4]
+   graph.fillStyle=x<920*t/7?"#edbe7c":side?"#6ca695":"#a4ddcd"
+   const h=Math.min(41,Math.sqrt(peak)*67)
+   graph.fillRect(x,y-h,2,h*2)
+  }
+ }
+ graph.fillStyle="#fff"
+ graph.fillRect(918*t/7,0,2,180)
+}
+function stop(){
+ point=time()
+ running=false
+ cancelAnimationFrame(handle)
+ while(nodes.length){
+  const pair=nodes.pop()
+  pair.source.stop()
+  pair.source.disconnect()
+  pair.gain.disconnect()
+ }
+ play.textContent=point>=7?"Réécouter":point?"Reprendre":"Écouter"
+ draw()
+}
+function tick(){
+ if(time()>=7){stop();return}
+ draw()
+ handle=requestAnimationFrame(tick)
+}
+function start(){
+ if(point>=7)point=0
+ const when=ctx.currentTime+.025
+ origin=when-point
+ keys().forEach((key,j)=>{
+  const source=ctx.createBufferSource(), gain=ctx.createGain()
+  source.buffer=tracks[key]
+  gain.gain.value=enabled[j]?1:0
+  source.connect(gain)
+  gain.connect(ctx.destination)
+  source.start(when,point)
+  nodes.push({source,gain})
+ })
+ running=true
+ play.textContent="Pause"
+ tick()
+}
+function toggle(j){
+ enabled[j]=!enabled[j]
+ if(nodes[j])nodes[j].gain.gain.setTargetAtTime(enabled[j]?1:0,ctx.currentTime,.012)
+ layers[j].setAttribute("aria-pressed",String(enabled[j]))
+ draw()
+}
+function select(i){
+ stop()
+ point=0
+ index=i
+ buttons.forEach((btn,j)=>btn.setAttribute("aria-pressed",String(i===j)))
+ el("title").textContent=chapters[i][1]
+ el("story").textContent=chapters[i][2]
+ el("place").textContent="0"+(i+1)+" / "+chapters[i][0]
+ el("scene").src=photos[i]
+ el("scene").alt=i===5?"Survol de Bayeux":"Signal de repli en "+chapters[i][0]
+ layers.forEach((btn,j)=>{
+  btn.textContent=(i===5?["Avion de tête","Ailier"]:["Thème","Carillon"])[j]
+  enabled[j]=true
+  btn.setAttribute("aria-pressed","true")
+ })
+ play.textContent="Écouter"
+ draw()
+}
+chapters.forEach(([name],i)=>{
+ const b=document.createElement("button")
+ b.textContent=name
+ b.onclick=()=>select(i)
+ buttons.push(b)
+ document.querySelector("nav").append(b)
+})
+layers.forEach((btn,j)=>btn.onclick=()=>toggle(j))
+slider.oninput=()=>{
+ const pos=Number(slider.value),resume=running
+ stop()
+ point=pos
+ if(resume&&point<7)start()
+ else stop()
+}
+play.onclick=async()=>{
+ if(running){stop();return}
+ if(loading)return
+ loading=true
+ play.disabled=true
+ try{
+  if(!ctx)ctx=new AudioContext()
+  await ctx.resume()
+  start()
+ }catch(err){stop();play.textContent="Audio indisponible · Réessayer"}
+ finally{loading=false;play.disabled=false}
+}
+function load(){
+ // Embedded 24 kHz stereo PCM with a canonical 44-byte WAV header.
+ pcm.forEach(encoded=>{
+  const raw=atob(encoded), samples=new DataView(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer)
+  const buf=new AudioBuffer({length:168000,numberOfChannels:2,sampleRate:24000})
+  for(let side=0;side<2;side++){
+   const data=buf.getChannelData(side)
+   for(let i=0;i<168000;i++)data[i]=samples.getInt16(44+i*4+side*2,true)/32768
+  }
+  tracks.push(buf)
+ })
+ select(0)
+}
+load()
+</script>
+</html>

@@ -1,6 +1,24 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.35.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.36.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Les voix du retour
+
+**Au casque, écoutez le passage des deux avions.** En début de mission, le moteur de tête se décale d’une oreille à l’autre. L’ailier suit avec un régime légèrement plus bas. Chaque appareil a sa propre source 3D. La direction du regard change la répartition gauche-droite et la distance influe sur le niveau. Le changement de hauteur du son à l’approche puis à l’éloignement suit le mouvement de chaque avion.
+
+![Écart de niveau entre les oreilles au passage de la formation](docs/stereo-bayeux.svg)
+
+Les **25 fins de mission** ont désormais une phrase musicale de 6,75 secondes. Les cordes tiennent la note pendant le premier plan. Au changement de caméra, la percussion grave et le cor marquent le départ. Ramenez un agent de liaison et une seconde voix de carillon s’ajoute à la mélodie.
+
+| Région | Instrument principal | Avec le carillon |
+| --- | --- | --- |
+| Normandie | Cor | 02 · Marcel |
+| Provence | Harpe | 07 · André |
+| Vosges | Cordes frottées | 12 · Lucien |
+| Ardennes | Verre | 17 · Émile |
+| Rhénanie | Cor grave | 22 · Henri |
+
+Touchez **Musique** dans le menu ou appuyez sur **Y** pendant la sélection pour conserver uniquement les sons du monde. Au bilan, **Y** relance la scène. [Reproduire le test audio et le lecteur hors ligne](#reproduire-les-voix-du-retour).
 
 ## Les feux du repli
 
@@ -420,7 +438,7 @@ Le mode Éco limite la cadence à 30 images par seconde, réduit la végétation
 
 ## Son et infiltration
 
-Cinq parties de 48 secondes tournent ensemble à 80 pulsations par minute. Le thème « Veille » accompagne un motif différent par région. Le motif s’efface quand le combat commence et revient au premier plan après l’extraction. Les cordes de « Guet » montent avec le soupçon. Les percussions et les cuivres d’« Urgence » entrent au contact, puis reculent pendant la recherche. La lunette baisse la musique et les ambiances de 3 dB. Le départ du coup les baisse de 7 dB supplémentaires pendant un peu plus d’une demi-seconde. Le bouton **Musique** dans le menu coupe les cinq pistes et conserve les bruitages.
+Cinq parties de 48 secondes tournent ensemble à 80 pulsations par minute. Le thème « Veille » accompagne un motif différent par région. Le motif s’efface quand le combat commence et revient après la phrase de fin de mission. Les cordes de « Guet » montent avec le soupçon. Les percussions et les cuivres d’« Urgence » entrent au contact, puis reculent pendant la recherche. La lunette baisse la musique et les ambiances de 3 dB. Le départ du coup les baisse de 7 dB supplémentaires pendant un peu plus d’une demi-seconde. Le bouton **Musique** dans le menu coupe les cinq pistes ainsi que la musique de fin et conserve les bruitages.
 
 | Front | Partie régionale | Deux sources placées dans la carte |
 | --- | --- | --- |
@@ -479,7 +497,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.35.0.apk --previous build/0.34.0.apk
+python3 tools/check_apk.py build/0.36.0.apk --previous build/0.35.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -493,23 +511,23 @@ godot --headless --script tools/check_routes.gd -- check 0
 
 Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
 
-Utiliser un APK signé de la 0.35.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+Utiliser un APK signé de la 0.36.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
 
 ```sh
 set -eu
-out="$PWD/build/0.35.0"
-pack="$PWD/build/0.35.0.zip"
+out="$PWD/build/0.36.0"
+pack="$PWD/build/0.36.0.zip"
 mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
 python3 - "$pack" <<'PYTHON'
 from zipfile import ZipFile
 import sys
-with ZipFile('build/0.35.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+with ZipFile('build/0.36.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
     for key in apk.namelist():
         if key.startswith('assets/') and not key.endswith('/'):
             pack.writestr(key[7:], apk.read(key))
 PYTHON
-python3 tools/check_apk.py build/0.35.0.apk --previous build/0.34.0.apk --pack "$pack"
-for test in beacon epilogue flights courier
+python3 tools/check_apk.py build/0.36.0.apk --previous build/0.35.0.apk --pack "$pack"
+for test in beacon epilogue flights courier coda barrage
 do
   godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
 done
@@ -536,6 +554,25 @@ node tools/check_signal_gallery.cjs "$out/Comparatif.html"
 ```
 
 Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et dix chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
+
+### Reproduire les voix du retour
+
+Les sons sont fournis dans le dépôt. Pour les régénérer depuis la racine, utiliser `python3 tools/coda.py` et `python3 tools/flypast.py`, puis relancer l’import dans Godot. Les sons sont synthétisés avec NumPy et SciPy et compressés avec FFmpeg. Les timbres sont des approximations instrumentales.
+
+Après les deux prises de la section précédente, conserver les images originales et les fichiers AVI. Depuis le même terminal, utiliser les variables `out` et `pack` qui pointent vers la 0.36.0.
+
+```sh
+godot --resolution 128x72 --write-movie "$out/departs.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/departures.gd" -- exercise 0
+python3 tools/departures.py "$out/departs.avi" "$out" --page
+python3 tools/stereo_chart.py "$out/departs.avi" "$out/Stereo.svg"
+node tools/check_departures.cjs "$out/Ecoute.html"
+python3 tools/direct_flight.py "$out/finale" "$out/Survol-direct.mp4"
+python3 tools/check_departure_films.py "$out" "$out"
+```
+
+**Ecoute.html** réunit huit prises isolées du mixeur stéréo Godot. Les boutons coupent ou rétablissent chaque partie. On peut aussi déplacer le curseur. Les formes d’onde représentent les canaux gauche et droit. Les extraits de sept secondes sont embarqués en PCM stéréo à 24 kHz. **Retour.m4a** assemble les cinq thèmes avec carillon et les moteurs sur six chapitres à 48 kHz. Le pilote laisse une seule piste audible pendant chaque prise. Le script mesure le décalage de l’enregistreur avant d’aligner les phrases musicales.
+
+**Survol-direct.mp4** conserve la sortie stéréo de la partie pendant huit secondes. Le montage ajuste le niveau et le décalage global avec les images et applique une courte sortie en fondu. Le film complet **Bayeux.mp4** et le montage **Signaux.mp4** utilisent les événements du jeu pour reconstruire les six canaux et leur réduction stéréo. La sortie multicanale sur téléphone reste à tester.
 
 ### Reproduire les agents de liaison
 
@@ -1315,4 +1352,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.35.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.36.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

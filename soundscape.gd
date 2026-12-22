@@ -20,6 +20,7 @@ var voices = []
 var anchors = []
 var levels = [-13., -60., -65., -60., -70.]
 var shot_dip = 0.
+var handover = 0.
 var refresh = 0.
 var trace: FileAccess
 var frame = 0
@@ -67,6 +68,7 @@ func region(g):
 	# Rebind all five parts at the same downbeat. Keep only this front's
 	# soloist active, including after returning to a previously visited front.
 	music.stop()
+	handover = 0.
 	solo = THEMES[g.zone]
 	edition += 1
 	levels = [-13., -60., -65., -60., -70.]
@@ -154,10 +156,16 @@ func update(g, dt):
 		refresh = .16
 	var goal = targets(g)
 	var dip = maxf(shot_dip * 7., g.barrage.covered * 4.) + g.ads * 3.
+	# Let the departing chord breathe, then bring the regional loop back
+	# under the tail. Keep its playhead moving even when the film is skipped.
+	var closing = g.ending.active and not g.ending.coda.is_empty()
+	var fade = 1. - smoothstep(5.45, g.ending.DURATION, g.phase) if closing else 0.
+	handover = move_toward(handover, fade, dt * (2.7 if closing else 1.6))
+	var music_dip = dip + 24. * handover
 	for i in levels.size():
 		var speed = 7. if goal[i] > levels[i] else (5. if i == 4 else 1.7)
 		levels[i] = lerpf(levels[i], goal[i], 1. - exp(-speed * dt))
-		score.set_sync_stream_volume(i, levels[i] - dip)
+		score.set_sync_stream_volume(i, levels[i] - music_dip)
 	for i in 2:
 		var voice = voices[i]
 		var db = [-11., -15.][i] - dip - (5. if g.state == "menu" else 0.)
