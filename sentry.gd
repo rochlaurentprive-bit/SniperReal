@@ -26,6 +26,10 @@ var raised = 0.
 var recoil = 0.
 var offset = 0.
 var inspecting = false
+var signalling = false
+var crouching = false
+var signal_arm = 0.
+var squat = 0.
 var glance = 0.
 var flash
 var muzzle = Vector3.ZERO
@@ -57,6 +61,10 @@ func attach(instance):
 func reset_pose(seed_):
 	onset.clear()
 	inspecting = false
+	signalling = false
+	crouching = false
+	signal_arm = 0.
+	squat = 0.
 	glance = 0.
 	get_child(0).custom_aabb = AABB(Vector3(-.68, -.16, -.72), Vector3(2., 2.16, 2.12))
 	gait.reset(self)
@@ -77,16 +85,27 @@ func link(index, start, end, length_):
 	set_bone_pose(index, Transform3D(basis_, start))
 
 
+func drop_height():
+	return .39 * smoothstep(0., 1., squat)
+
+
 func animate(dt, time, _stride, walking, alert, elevation = 0.):
 	pace = move_toward(pace, 1. if walking else 0., dt * 6.)
 	raised = move_toward(raised, alert, dt * 2.6)
 	glance = move_toward(glance, 1. if inspecting else 0., dt * 3.)
+	signal_arm = move_toward(signal_arm, 1. if signalling else 0., dt * 3.6)
+	squat = move_toward(squat, 1. if crouching else 0., dt * 2.25)
+	var low = smoothstep(0., 1., squat)
+	var wave = smoothstep(0., 1., signal_arm)
 	var breathing = sin(2.55 * time + offset)
 	gait.step(self, dt, walking, raised)
 	var sway = gait.weight_shift
 	var rise = minf(gait.pelvis(self), (.022 * absf(sway) - .035) * pace - .048 * raised)
+	rise -= .327 * low
 	var turn = -.082 * sway + .022 * sin(time * 1.83 + offset)
-	var chest = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, .042 * pace + .086 * raised)
+	var chest = (
+		Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, .042 * pace + .086 * raised + .401 * low)
+	)
 	var pivot = Vector3(0, .87, 0)
 	var trunk = Transform3D(
 		chest, pivot - chest * pivot + Vector3(.019 * sway, rise + .004 * breathing, 0)
@@ -95,7 +114,7 @@ func animate(dt, time, _stride, walking, alert, elevation = 0.):
 	var scan = (.41 * sin(time * 1.32 + offset) + .12 * sin(time * 2.3 + offset)) * (1. - raised)
 	var head = (
 		Basis(Vector3.UP, scan)
-		* Basis(Vector3.RIGHT, .034 * breathing + .06 * raised + .44 * glance)
+		* Basis(Vector3.RIGHT, .034 * breathing + .06 * raised + .44 * glance + .63 * low)
 	)
 	set_bone_pose(
 		1, Transform3D(head, trunk * Vector3(-.049 * raised, 1.448 - .029 * raised, .028))
@@ -106,7 +125,10 @@ func animate(dt, time, _stride, walking, alert, elevation = 0.):
 	)
 	var rest = Vector3(-.274, 1.275 + .017 * breathing, .157)
 	var butt = rest.lerp(Vector3(-.112, 1.445, .047), raised)
-	butt += Vector3(.019 * sway, rise, -.041 * recoil)
+	butt += Vector3(.019 * sway, rise - .081 * low, -.041 * recoil + .17 * low)
+	# Keep the butt near the right shoulder as the left hand signals.
+	gun_basis = Basis(Vector3.UP, -1.10 * low) * gun_basis
+	gun_basis *= Basis(Vector3.RIGHT, .17 * wave + .23 * low)
 	var weapon = Transform3D(gun_basis, butt)
 	set_bone_pose(10, weapon)
 	muzzle = weapon * Vector3(0, .047, 1.055)
@@ -123,8 +145,15 @@ func animate(dt, time, _stride, walking, alert, elevation = 0.):
 		# Solve both arms from the stock. Keep each hand anchored through recoil.
 		var shoulder = trunk * Vector3(side * .208, 1.345, .009)
 		var wrist = weapon * HANDS[i]
+		if i == 1 and low > 0.:
+			# Support the bent torso over the forward knee, barrel to the side.
+			wrist = wrist.lerp(Vector3(.165, .477, .415), low)
+		if i == 1 and wave > 0.:
+			wrist = wrist.lerp(shoulder + Vector3(.237, .49, .127), wave)
 		var reach = wrist - shoulder
 		var pole = Vector3(side * (.38 + .68 * raised), -1., -.26)
+		if i == 1:
+			pole = pole.lerp(Vector3(1., -.34, .23), wave)
 		var axis = reach.normalized()
 		var bend = (pole - axis * axis.dot(pole)).normalized()
 		var extra = sqrt(maxf(.002, .312 * .312 - reach.length_squared() * .25))

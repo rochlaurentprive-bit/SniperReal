@@ -133,6 +133,7 @@ func _ready():
 		"clack",
 		"transport",
 		"kit",
+		"whistle",
 		"arc",
 		"impact_wood",
 		"impact_steel",
@@ -201,10 +202,15 @@ func sound(key, vol, at = null):
 		s.max_distance = 225
 		s.panning_strength = 1.4
 		s.max_db = 0.
+		if key == "whistle":
+			s.max_distance = 86.
 		if key == "step":
 			s.max_distance = 38.
 			s.unit_size = 7.
-		if key in ["step", "shot", "gravel", "clack"] and not clear_path(cam.position, at):
+		if (
+			key in ["step", "shot", "gravel", "clack", "whistle"]
+			and not clear_path(cam.position, at)
+		):
 			s.bus = audio.MUFFLED
 	s.set_meta("clip", key)
 	add_child(s)
@@ -706,7 +712,10 @@ func shoot():
 		if not e.alive:
 			continue
 		var p = e.body.position
-		var pt = AABB(p + Vector3(-.32, 0, -.25), Vector3(.64, 1.87, .5)).intersects_segment(a, end)
+		var pt = (
+			AABB(p + Vector3(-.32, 0, -.25), Vector3(.64, 1.87 - e.body.drop_height(), .5))
+			. intersects_segment(a, end)
+		)
 		if pt != null and a.distance_to(pt) < nearest:
 			nearest = a.distance_to(pt)
 			target_obj = e

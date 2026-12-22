@@ -86,4 +86,4 @@ func run():
 	await draw_at(1., Vector2.ZERO)
 	check(g.hud.grain.material.get_shader_parameter("aperture") == 0., "pause")
 	print("EYEPIECE ", frames, " frames errors ", errors)
-	quit(0 if errors.is_empty() else 1)
+	await g.finish_recording(0 if errors.is_empty() else 1)

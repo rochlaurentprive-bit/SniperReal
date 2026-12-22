@@ -3,7 +3,10 @@ extends RefCounted
 ## to the player's transform. A report can start a search but cannot authorize fire.
 enum { ROUTINE, CURIOUS, CONTACT, SEARCH, RETURNING }
 const EYE = Vector3(0, 1.57, 0)
-enum { NONE, CHECK, WATCH }
+enum { NONE, CHECK, WATCH, EXAMINE, COVER }
+var discovery = false
+var reports = 0
+var next_check = 0.
 var diverted = false
 var grid
 var status = ROUTINE
@@ -16,6 +19,9 @@ var search_time = 0.
 
 func reset(guards):
 	status = ROUTINE
+	discovery = false
+	reports = 0
+	next_check = 0.
 	diverted = false
 	level = 0.
 	bearing = 0.
@@ -27,6 +33,7 @@ func reset(guards):
 			{
 				"mode": ROUTINE,
 				"task": NONE,
+				"reported": false,
 				"react": 0.,
 				"inspect": 0.,
 				"wary": 0.,
@@ -112,6 +119,107 @@ func noise(g, point, radius, seconds):
 		investigate(e, g.world.floor_at(point + offset), seconds)
 
 
+# A settled casualty can be discovered only once. Poll at most ten
+# times a second, only while some casualty has not yet been reported.
+func available(e):
+	return (
+		e.alive
+		and e.confirmed <= 0.
+		and e.meter <= 0.
+		and (e.mode in [ROUTINE, RETURNING] or e.task in [CHECK, WATCH])
+	)
+
+
+func discover(g, dt):
+	if reports >= g.downs:
+		return
+	next_check -= dt
+	if next_check > 0.:
+		return
+	next_check = .1
+	for fallen in g.enemies:
+		if fallen.alive or fallen.reported or fallen.fall < 1.:
+			continue
+		var witness = null
+		var best = 18.
+		var point = fallen.body.position
+		for e in g.enemies:
+			if e.site != fallen.site or not available(e):
+				continue
+			var direction = point - e.body.position
+			var distance = direction.length()
+			if distance > best:
+				continue
+			if distance > 1.8 and direction.normalized().dot(e.body.basis.z) < .54:
+				continue
+			if not g.clear_path(e.body.position + EYE, point + Vector3.UP * .27):
+				continue
+			best = distance
+			witness = e
+		if witness == null:
+			continue
+		fallen.reported = true
+		reports += 1
+		assign(witness, point, EXAMINE)
+		var source = witness.body.position + EYE
+		g.sound("whistle", -8., source)
+		# The whistle tells a companion where to look, never where the
+		# player is. A wall reduces the audible radius of the warning.
+		for buddy in g.enemies:
+			if buddy.site != fallen.site or not available(buddy):
+				continue
+			var ear = buddy.body.position + EYE
+			var radius = 27. if g.clear_path(source, ear) else 14.
+			if source.distance_to(ear) <= radius:
+				assign(buddy, witness.body.position, COVER)
+
+
+func assign(e, point, role):
+	investigate(e, point, 8.)
+	e.task = role
+	e.timer = 8.
+	e.inspect = 0.
+	e.react = 1.04 if role == EXAMINE else .34
+	e.wary = 13.
+
+
+func respond(g, e, dt):
+	if e.react > 0.:
+		e.react = maxf(0., e.react - dt)
+		turn(e, e.memory, dt)
+		return false
+	if e.phase == 0:
+		e.phase = 1
+		var base = e.body.position
+		var gap = base.distance_to(e.memory)
+		var distance = maxf(0., gap - 1.05) if e.task == EXAMINE else clampf(gap - 5., 0., 6.)
+		if distance > .45:
+			route(g, e, base.move_toward(e.memory, distance))
+	if not e.path.is_empty() and move(g, e, dt, 2.64):
+		return true
+	e.inspect += dt
+	var direction = e.memory - e.body.position
+	if e.phase == 1:
+		# Do not crouch behind an obstruction or beside an unreachable body.
+		if (
+			e.task == EXAMINE
+			and direction.length() < 2.
+			and g.clear_path(e.body.position + EYE, e.memory + Vector3.UP * .27)
+		):
+			e.phase = 2
+		else:
+			e.phase = 3
+	if e.phase == 2 and e.inspect < 1.85:
+		turn(e, e.memory, dt)
+		return false
+	if direction.length_squared() < .01:
+		direction = Vector3.BACK
+	var scan = e.inspect - (1.85 if e.phase == 2 else 0.)
+	var sign_ = 1. if e.task == COVER else -1.
+	turn(e, e.body.position + direction.rotated(Vector3.UP, sign_ * 1.61 * sin(scan * 1.64)), dt)
+	return false
+
+
 func sees(g, e, speed):
 	var delta = g.pos - e.body.position
 	var length = delta.length()
@@ -127,7 +235,7 @@ func sees(g, e, speed):
 	delta.y = 0.
 	if length > 1.8 and delta.normalized().dot(facing) < (.29 if alert else .57):
 		return false
-	return g.clear_path(e.body.position + EYE, g.cam.position)
+	return g.clear_path(e.body.position + EYE - Vector3.UP * e.body.drop_height(), g.cam.position)
 
 
 func turn(e, point, dt):
@@ -201,6 +309,8 @@ func follow_sound(g, e, dt):
 
 func travel(g, e, dt):
 	var searching = e.mode == SEARCH
+	if searching and e.task in [EXAMINE, COVER]:
+		return respond(g, e, dt)
 	if searching and e.task != NONE:
 		return follow_sound(g, e, dt)
 	if e.path.is_empty():
@@ -284,6 +394,8 @@ func notice(g, e, dt, speed):
 
 
 func step(g, dt, speed):
+	discover(g, dt)
+	discovery = false
 	diverted = false
 	status = ROUTINE
 	level = 0.
@@ -309,6 +421,8 @@ func step(g, dt, speed):
 		var delta = e.memory - b.position
 		var elevation = clampf(atan2(delta.y, Vector2(delta.x, delta.z).length()), -.39, .39)
 		b.inspecting = e.task == CHECK and e.inspect > 0. and e.inspect < 1.42 and e.mode == SEARCH
+		b.signalling = e.task == EXAMINE and e.react > .29
+		b.crouching = e.task == EXAMINE and e.phase == 2 and e.inspect < 1.52
 		b.animate(dt, g.elapsed, e.stride, walking, alert, elevation)
 		if b.gait.contact >= 0 and b.gait.last_length > .21 and b.position.distance_to(g.pos) < 38.:
 			var sound_position = b.gait.feet[b.gait.contact].origin
@@ -323,10 +437,11 @@ func step(g, dt, speed):
 		elif e.mode == CURIOUS or (e.mode == SEARCH and e.meter > 0. and e.timer >= 6.):
 			weight = 2. + e.meter
 		elif e.mode == SEARCH:
-			weight = (.15 if e.task != NONE else 1.) + e.timer / 10.
+			weight = (.15 if e.task in [CHECK, WATCH] else 1.) + e.timer / 10.
 		if weight > priority:
 			priority = weight
-			diverted = e.task != NONE
+			diverted = e.task in [CHECK, WATCH]
+			discovery = e.task in [EXAMINE, COVER]
 			status = CURIOUS if weight >= 2. and weight < 4. else e.mode
 			level = e.timer / 8. if status == SEARCH else e.meter
 			var diff = b.position - g.pos

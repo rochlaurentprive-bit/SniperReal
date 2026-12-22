@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.24.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.25.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Le signal
+
+![L’officier donne l’alerte, vue du joueur au départ de la première mission](docs/temoin.jpg)
+
+En Normandie, écoutez les deux notes de sifflet après le passage des avions. Même quand le grondement couvre un tir, un garde peut découvrir son camarade au sol. Il lève le bras et s’approche. Surveillez aussi l’homme à l’arrière du poste. S’il entend le signal, il avance de quelques mètres et couvre les environs.
+
+**Garde à terre** signale cette découverte. Le joueur peut encore rester caché. **Repéré** indique qu’un garde l’a identifié.
+
+![Le même geste vu de la route, caméra de démonstration](docs/signal.jpg)
 
 ## À travers le verre
 
@@ -230,6 +240,8 @@ Pour générer le carnet consultable hors connexion, exécutez `python3 tools/ha
 
 La flèche près du réticule indique la direction de la patrouille la plus menaçante. **Soupçon** signale une détection en cours. **Repéré** indique qu’au moins un garde vous voit et vous a identifié. **Recherche** signifie que les gardes enquêtent sur un bruit ou sur une position signalée. La jauge de recherche diminue avec le temps.
 
+Quand un garde est tombé, une sentinelle disponible du même poste peut le remarquer à 18 m ou moins. Il faut une vue dégagée et, au-delà de 1,8 m, regarder dans sa direction. Le sifflet alerte un équipier dans un rayon de 27 m, réduit à 14 m en cas d’obstacle. L’équipier reçoit la position de celui qui siffle. La réaction dure huit secondes si rien ne l’interrompt. Chaque découverte ne déclenche qu’un seul signal.
+
 Marcher accroupi diminue la portée du bruit et de la détection visuelle. Un garde peut avertir ses voisins. Chacun doit voir le joueur avant de tirer. Les bâtiments et les véhicules peuvent couper la ligne de vue. Les haies décoratives ne masquent pas le joueur aux yeux des patrouilles.
 
 Le bruit d’un galet porte jusqu’à 17 m au sol et 21 m contre un obstacle. Une ligne d’écoute obstruée réduit ces distances à 46 %. Parmi les gardes disponibles, un premier se rapproche de la chute et un second du même poste peut rester en observation. Les deux attendent douze secondes avant de répondre à un autre galet. Un garde qui enquête déjà sur une alerte ne se laisse pas détourner. Après un contact visuel confirmé, les bruits ordinaires ne remplacent pas la position signalée pendant trois secondes.
@@ -350,7 +362,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.24.0.apk --previous build/0.23.0.apk
+python3 tools/check_apk.py build/0.25.0.apk --previous build/0.24.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -359,6 +371,29 @@ godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
+
+### Reproduire la découverte et les films de la 0.25.0
+
+Préparer `build/0.25.0.zip` en plaçant à sa racine le contenu de `assets` extrait de l’APK. Le banc de test place temporairement des obstacles pour séparer la vue de l’audition. Le relevé de la mission 01 rejoue le départ accroupi avec un tir à 1,25 s puis à 3,17 s dans un second essai. La cible marche entre ces deux instants. Le relevé donne deux exemples de partie, sans prédire le résultat de tous les tirs.
+
+```sh
+out="$PWD/build/0.25.0"
+pack="$PWD/build/0.25.0.zip"
+mkdir -p "$out/jeu" "$out/film"
+godot --headless --main-pack "$pack" --script "$PWD/tools/check_witness.gd" -- exercise 0 touch
+CAPTURE_DIR="$out" godot --headless --main-pack "$pack" --script "$PWD/tools/witness_compare.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/jeu" godot --fixed-fps 24 --write-movie "$out/jeu/play.avi" --main-pack "$pack" --script "$PWD/tools/witness_take.gd" -- exercise 0 touch trace
+CAPTURE_DIR="$out/film" godot --fixed-fps 24 --write-movie "$out/film/play.avi" --main-pack "$pack" --script "$PWD/tools/witness_take.gd" -- exercise 0 touch trace cutaway
+python3 tools/cut_window.py "$out/jeu" "$out/Le-signal.mp4" --witness
+python3 tools/cut_window.py "$out/film" "$out/La-sentinelle.mp4" --witness
+python3 tools/witness_mobile.py "$out/Le-signal.mp4" "$out/La-sentinelle.mp4" "$out/Signal-mobile.mp4"
+python3 tools/check_witness_films.py "$out" "$out"
+python3 tools/witness_report.py "$out" "$out/Patrouilles.html"
+```
+
+Le film en vue subjective emploie des gestes tactiles simulés. La prise extérieure rétablit la caméra du joueur avant chaque mise à jour de la perception. Les deux films montrent le tir couvert. Le fichier HTML compare les déplacements des six gardes de deux postes lors des deux essais, avec 23 images du tir couvert. Les deux films originaux proposent la stéréo du jeu et une piste 5.1 reconstruite hors ligne. Le montage vertical garde la stéréo de la partie.
+
+Les outils demandent Python, NumPy, SciPy, Pillow et FFmpeg avec les filtres de texte. Le sifflet est fourni dans `sound/whistle.ogg`. Pour le synthétiser de nouveau, lancer `python3 tools/whistle.py` avant l’import Godot.
 
 ### Vérifier la lunette et reproduire les prises de la 0.24.0
 
@@ -825,4 +860,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.24.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.25.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

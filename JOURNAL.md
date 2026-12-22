@@ -1,5 +1,47 @@
 # Journal de production
 
+## 0.25.0 • 22 décembre 2026
+
+### Le signal
+
+![La levée de la main observée à la lunette en mission 01](docs/temoin.jpg)
+
+Sous le bruit du survol, le tireur peut rester caché même si un garde tombe à quelques mètres de son officier. Dans la version précédente, l’officier continuait à regarder la route. Il remarque maintenant son camarade à terre si la vue est dégagée. Le message **Garde à terre** indique cette découverte. Les gardes doivent encore trouver le joueur pour que **Repéré** s’affiche.
+
+La sentinelle disponible la plus proche qui voit la scène donne deux coups de sifflet et lève la main gauche. Elle avance, s’arrête près du garde et se baisse en écartant le canon de son fusil. Un équipier qui entend le signal s’oriente vers celui qui siffle, avance de six mètres au maximum et surveille les alentours. Les deux gardes balaient ensuite des directions opposées avant de reprendre leur ronde.
+
+![Même instant depuis une caméra de démonstration placée sur la route](docs/signal.jpg)
+
+### Ce que savent les gardes
+
+La découverte concerne les gardes d’un même poste dans un rayon de 18 m. Au-delà de 1,8 m, il faut aussi que la sentinelle regarde dans la bonne direction. Le contrôle visuel est limité à dix passages par seconde quand une découverte reste possible. Le sifflet porte à 27 m pour les équipiers, à 14 m derrière un obstacle. La position transmise est celle du témoin. Un seul signal est émis par découverte.
+
+La priorité reste au contact visuel avec le joueur. Un nouveau bruit peut aussi interrompre l’inspection. Le sifflet original utilise une source sonore en trois dimensions avec atténuation derrière les obstacles. La pose accroupie abaisse de 39 cm au maximum la hauteur des yeux utilisée pour la vue et le haut du volume de collision. Les bottes conservent leurs appuis et la main droite reste sur le fusil.
+
+### Deux essais au départ de la mission 01
+
+| Instant du tir | Alertes par le bruit du tir | Découvertes | Contacts visuels cumulés | Santé à 12 s |
+|---|---:|---:|---:|---:|
+| Avant le survol, 1,25 s | 6 | 0 | 4 | 30 |
+| Pendant le survol, 3,17 s | 0 | 1 | 0 | 100 |
+
+Les deux simulations utilisent le même départ, la même posture et le même garde en mouvement. Sa position change entre les deux instants. Les résultats concernent uniquement cette scène. Le [pilote de comparaison](tools/witness_compare.gd) relève les déplacements des six gardes des deux postes voisins. Le fichier autonome *Patrouilles.html* présente ces 576 relevés, avec 23 captures du deuxième essai.
+
+### Contrôles sur les ressources Android
+
+- Les 22 330 vérifications de la réaction couvrent cinq régions et quatre cadences de simulation. Les vingt séquences comprennent le geste, l’arrêt, la surveillance et le retour au poste. Les essais comprennent aussi un obstacle, un garde de dos, une interruption et la reprise après une pause.
+- Les suites automatisées ont terminé les 25 missions et contrôlé 120 trajets sur les sources, puis sur les ressources extraites de l’APK. Les tests de navigation ont suivi 50 gardes sur 15 000 pas de simulation. Les 36 configurations de commandes tactiles ont passé les contrôles.
+- Les [23 paires de vues de jeu](docs/signal-es-0.25.0.csv) présentent un écart absolu moyen de 0,043 sur 255 par canal entre Mesa OpenGL 4.5 et OpenGL ES 3.0. Le contrôle de la lunette libère maintenant ses ressources audio avant de quitter. Les deux pilotes ont terminé les 31 vues de contrôle sans erreur après cette correction.
+- L’APK ARM64 de code 25 conserve le certificat de test de la version précédente. Les signatures v2 et v3 et les alignements ont été contrôlés. Les 311 ressources du paquet utilisé pour le rendu correspondent octet par octet aux fichiers de l’APK.
+
+### Films et son
+
+*Le signal* suit la partie depuis le départ de la mission 01 avec des commandes tactiles simulées. *La sentinelle* reprend les mêmes commandes avec un cadrage extérieur. La caméra du joueur est rétablie avant chaque mise à jour de la perception. Sur les 23 instants témoins, la position et les gestes de l’officier sont identiques dans les deux prises. Le montage vertical synchronise les deux angles pendant 288 images et conserve la stéréo de la partie.
+
+Le premier montage décalait le sifflet de 46 ms en stéréo. La correction du son du tir local s’appliquait encore au signal spatial qui suivait. Le montage rétablit désormais la synchronisation des sources spatiales avant ce signal, par fondu pendant la décroissance du tir. Après décodage des films, l’écart mesuré ne dépasse pas 0,84 ms sur les deux notes. Le [contrôle des films](tools/check_witness_films.py) vérifie les événements, les deux pistes et les deux parties de l’image du montage.
+
+Ces résultats concernent le prototype sous Godot 4.7.2 sur ordinateur. Les 24 images par seconde sont imposées au rendu des films. Le 5.1 est reconstruit hors ligne pour les deux films originaux. Les silhouettes restent stylisées et les collisions simplifiées. Aucun essai sur téléphone, manette physique ou installation 5.1.
+
 ## 0.24.0 • 22 décembre 2026
 
 ### À travers le verre

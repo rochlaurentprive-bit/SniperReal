@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le signal • Ligne de brume</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:clamp(12px,3vw,40px);max-width:1350px;
+background:#0d1619;color:#f5f0e5;font:16px/1.45 system-ui,sans-serif}
+header,nav,section,.name,.tags{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font:normal clamp(35px,5vw,58px)/1.1 Georgia;margin:5px 0 12px}
+p{margin:6px 0 14px;color:#c4d0ce;max-width:80ch}small,output{font:600 13px ui-monospace,monospace;letter-spacing:.09em;color:#ffc581}
+output{font-size:18px;letter-spacing:0}button{color:#f9ead8;border:1px solid #526260;border-radius:3px;font:inherit;
+background:#1b2c30;min-height:44px;padding:9px 14px;cursor:pointer}
+#play{background:#f2bf80;color:#122326;min-width:95px;font-weight:700}
+input{flex:1;min-width:100px;min-height:39px;accent-color:#fac481;cursor:pointer}
+:focus-visible{outline:3px solid #89e3d7;outline-offset:2px}
+nav{justify-content:start;margin:9px 0 18px}
+main{display:grid;grid-template-columns:1.08fr 1fr;gap:22px}
+article{background:#152427;border:1px solid #293c3d;margin-bottom:12px}
+.name{padding:9px 12px;font-weight:650}.stat{font-variant-numeric:tabular-nums;font-size:14px;color:#d6ded5}
+canvas{display:block;width:100%;height:auto}figure{margin:0}img{width:100%;display:block;aspect-ratio:16/9}
+figcaption,footer{font-size:14px;color:#aabbb9;padding:9px 0}
+aside{background:#16292e;border-left:3px solid #efbd79;padding:15px}aside p{margin:4px 0 0}
+footer{border-top:1px solid #415258;margin-top:15px}
+.tags{justify-content:start;gap:12px;font-size:14px}.tags span:before{content:'●';color:var(--dot);margin-right:5px}
+@media(max-width:790px){main{grid-template-columns:1fr;gap:13px}nav{gap:5px}button{font-size:14px;padding:8px}
+.name{gap:3px}.stat{font-size:13px}.tags{font-size:13px;gap:8px}}
+</style>
+<header><div><small>LIGNE DE BRUME　/　NORMANDIE　/　01</small><h1>Le signal</h1></div>
+<p>Depuis le même poste, le joueur attend le passage des avions pour son deuxième essai. Suivez les deux patrouilles de chaque côté de la route et comparez les conséquences du tir.</p></header>
+<section><button id="play">Lire</button><input id="time" aria-label="Instant des essais" type="range" min="0" max="287" value="110"><output id="clock" for="time"></output></section>
+<nav aria-label="Étapes"><button data-n="0">Départ</button><button data-n="30">Tir audible</button>
+<button data-n="76">Tir couvert</button><button data-n="110">Signal</button>
+<button data-n="207">Inspection</button><button data-n="287">Bilan</button></nav>
+<main><div>
+<article><div class="name">Tir à 1,25 s <span class="stat" id="early"></span></div>
+<canvas width="1200" height="396" id="a" aria-label="Situation avant le survol"></canvas></article>
+<article><div class="name">Tir à 3,17 s <span class="stat" id="late"></span></div>
+<canvas width="1200" height="396" id="b" aria-label="Situation sous le survol"></canvas></article>
+<div class="tags"><span style="--dot:#60e0d8">Joueur</span><span style="--dot:#d4dcd1">Ronde</span>
+<span style="--dot:#ffbd65">Recherche</span><span style="--dot:#fc7765">Contact</span> × Garde à terre</div>
+</div><div><figure><img id="image" alt="Caméra extérieure du deuxième essai en Normandie"><figcaption id="caption"></figcaption></figure>
+<aside><small id="title"></small><p id="words"></p></aside></div></main>
+<footer>Deux simulations de douze secondes à 24 pas par seconde avec les ressources Android 0.25.0 dans Godot sur ordinateur. La visée est automatisée. La carte trace les positions réelles des six gardes des deux postes voisins. Les traits rouges indiquent un contact visuel confirmé. Les blocs gris représentent les obstacles. Les compteurs cumulent les détections depuis le départ.</footer>
+<script>
+const data=__RUNS__;
+const el=id=>document.querySelector(id), time=el('#time'), play=el('#play');
+const format=n=>(n/24).toFixed(2).replace('.',',')+' s';
+const xy=([x,z])=>[600+(z-60)*7.2,198-x*7.2];
+function paint(id,label,run,n){
+ const f=run[n], ctx=el(id).getContext('2d');
+ const point=(p,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(...p,r,0,Math.PI*2);ctx.fill()};
+ const stroke=(u,v,w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(...u);ctx.lineTo(...v);ctx.stroke()};
+ ctx.fillStyle='#0e1b1e';ctx.fillRect(0,0,1200,396);
+ for(let x=24;x<1200;x+=72)stroke([x,0],[x,396],1,'#26373a');
+ for(let y=54;y<396;y+=72)stroke([0,y],[1200,y],1,'#26373a');
+ ctx.fillStyle='#425253';
+ for(const [base,[w,d]] of data.boxes)ctx.fillRect(...xy(base),d*7.2,-w*7.2);
+ const player=xy(f.player);
+ f.team.forEach(([p,angle,mode,task],j)=>{
+  const [x,y]=xy(p), color=mode===2?'#fc7765':mode>0&&mode!==4?'#ffbd65':'#d4dcd1';
+  if(mode<0){stroke([x-9,y-9],[x+9,y+9],5,'#f7dc98');stroke([x+9,y-9],[x-9,y+9],5,'#f7dc98');return}
+  for(let i=Math.max(1,n-96);i<=n;i++)stroke(xy(run[i-1].team[j][0]),xy(run[i].team[j][0]),4,color+'88');
+  if(mode===2)stroke([x,y],player,3,'#fc7765bb');
+  ctx.fillStyle=color+'38';ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,62,-angle-.49,-angle+.49);ctx.fill();
+  point([x,y],12,'#071316');point([x,y],8,color);
+  if(task===3){ctx.strokeStyle='#ffbd65';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.stroke()}
+ });
+ point(player,16,'#163839');point(player,10,'#60e0d8');
+ ctx.font='bold 24px sans-serif';ctx.fillStyle='#60e0d8';ctx.fillText('VOUS',player[0]-32,player[1]+42);
+ stroke([1030,354],[1174,354],4,'#bdc5b9');ctx.fillStyle='#bdc5b9';ctx.fillText('20 m',1070,343);
+ el(label).textContent=f.contacts+' contact'+(f.contacts<2?'':'s')+'  ·  Santé '+f.hp+'/100';
+}
+const phases=[
+ [0,'RONDE','Les gardes progressent sur les mêmes itinéraires. Le joueur reste accroupi au milieu des deux postes.'],
+ [30,'PREMIER ESSAI','Avant le survol, le tir alerte les deux postes. Les gardes commencent par chercher la source du bruit.'],
+ [76,'SECOND ESSAI','Cette fois, le survol couvre la détonation. Les gardes ne connaissent pas la position du joueur.'],
+ [100,'ALERTE LOCALE','L’officier découvre son camarade, siffle et lève la main. Un second garde se tourne vers lui.'],
+ [125,'APPROCHE','L’officier rejoint le garde à terre. Le deuxième homme s’arrête en retrait et surveille les alentours.'],
+ [184,'INSPECTION','L’officier se baisse. La recherche reste centrée sur la découverte.'],
+ [228,'APRÈS LE SIGNAL','Les deux hommes cherchent dans des directions différentes. Pendant ces douze secondes, personne ne repère le joueur dans le second essai.']
+];
+function draw(n){
+ time.value=n;el('#clock').textContent=format(n);
+ paint('#a','#early',data.runs[0],n);paint('#b','#late',data.runs[1],n);
+ const [frame,url]=data.still.reduce((a,b)=>Math.abs(a[0]-n)<=Math.abs(b[0]-n)?a:b);
+ if(el('#image').dataset.frame!=frame){el('#image').src=url;el('#image').dataset.frame=frame}
+ el('#caption').textContent='Tir couvert  ·  Vue extérieure la plus proche  ·  '+format(frame);
+ const part=phases.filter(p=>p[0]<=n).pop();
+ el('#title').textContent=part[1];el('#words').textContent=part[2];
+}
+let anim=null;
+function stop(){if(anim!==null)cancelAnimationFrame(anim);anim=null;play.textContent='Lire'}
+play.onclick=()=>{
+ if(anim!==null)return stop();
+ const n=Number(time.value),start=performance.now()-(n===287?0:n)*1000/24;
+ function update(t){
+  const i=Math.max(0,Math.min(287,Math.floor((t-start)*24/1000)));
+  draw(i);if(i===287)stop();else anim=requestAnimationFrame(update)
+ }
+ play.textContent='Pause';anim=requestAnimationFrame(update)
+};
+time.oninput=()=>{stop();draw(Number(time.value))};
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{stop();draw(Number(b.dataset.n))});
+draw(110);
+</script></html>

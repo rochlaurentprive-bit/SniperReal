@@ -118,12 +118,12 @@ def run(apk, previous):
         kit = re.search(rb'path="res://([^"]+)"', z.read("assets/sound/kit.ogg.import"))
         require(kit and "assets/" + kit[1].decode() in files, "bruitage de chute")
         print("Six sons d’impact et leurs ressources importées présents")
-        for name in ["swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
+        for name in ["whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
             path = f"assets/sound/{name}.ogg.import"
             require(path in files, path)
             clip = re.search(rb'path="res://([^"]+)"', z.read(path))
             require(clip and "assets/" + clip[1].decode() in files, name)
-        print("Cinq thèmes régionaux, détonation, écho, survol, obturateur, lancer et contacts présents")
+        print("Cinq thèmes régionaux, sifflet, détonation, écho, survol, obturateur, lancer et contacts présents")
         for name in ["panel.jpg", "dial.png", "flare.png", "soot.png", "arc.ogg"]:
             folder = "sound" if name.endswith(".ogg") else "art/relay"
             path = f"assets/{folder}/{name}.import"

@@ -136,6 +136,58 @@ def before_shot(stereo, trace, delay):
     return ""
 
 
+def whistle_offsets(path, track, frame):
+    """Measure both notes separately in the occupied band, even under the score."""
+    from scipy.signal import butter, correlate, sosfilt
+
+    band = butter(5, [1450, 2040], fs=48000, btype="bandpass", output="sos")
+
+    def extract(source, index):
+        raw = subprocess.check_output([
+            "ffmpeg", "-v", "error", "-i", source, "-map", f"0:a:{index}",
+            "-ac", "1", "-ar", "48000", "-f", "f32le", "-"
+        ])
+        return sosfilt(band, np.frombuffer(raw, dtype="<f4"))
+
+    sample = extract(Path(__file__).resolve().parents[1] / "sound/whistle.ogg", 0)
+    audio = extract(path, track)
+    # At 48 kHz the 24 fps clock has exactly 2,000 samples per frame.
+    for start, size in [(0, 4800), (11520, 12000)]:
+        cue = sample[start:start+size]
+        pos = 2000 * frame + start
+        window = audio[pos-4800:pos+size+4800]
+        peak = int(correlate(window, cue, mode="valid").argmax())
+        norm = np.linalg.norm(window[peak:peak+size]) * np.linalg.norm(cue)
+        yield peak - 4800, float(window[peak:peak+size] @ cue / max(norm, .000001))
+
+
+def return_to_spatial(stereo, trace, delay):
+    """Remove the local shot correction before a later positional whistle."""
+    if not trace.is_file() or delay <= 0:
+        return ""
+    first = None
+    for frame, _, _, events in map(json.loads, trace.read_text().splitlines()):
+        if first is None and any(e[1] == "shot" and len(e) == 4 for e in events):
+            first = frame
+        if not any(e[1] == "whistle" for e in events):
+            continue
+        if first is None or frame - first < 18:
+            return ""
+        notes = list(whistle_offsets(stereo, 0, frame))
+        if any(conf < .55 or abs(offset) > 1800 for offset, conf in notes):
+            return ""
+        correction = delay / 1000 + np.mean([n[0] for n in notes]) / 48000
+        if not .005 < correction < .08:
+            return ""
+        # Crossfade in the decay, leaving pitch and both transients intact.
+        cut = frame / 24 - .23
+        print(f"Recalage du sifflet • {-1000*correction:.2f} ms")
+        return (f"asplit=2[local][world];[local]atrim=end={cut+.03:.6f}[front];"
+                f"[world]atrim=start={cut+correction-.03:.6f},asetpts=PTS-STARTPTS[back];"
+                "[front][back]acrossfade=d=0.06,")
+    return ""
+
+
 def mix(stereo, surround, duration, fade):
     # Trim the engine's empty shutdown frames before measuring. Use one
     # constant gain per track, leaving headroom for overshoots after AAC.
@@ -147,6 +199,7 @@ def mix(stereo, surround, duration, fade):
         offset = f"atrim=start={-delay/1000:.3f},asetpts=PTS-STARTPTS,"
     elif delay > 0:
         offset = before_shot(stereo, stereo.parent / "sound.jsonl", delay) or f"adelay={delay}:all=1,"
+    offset += return_to_spatial(stereo, stereo.parent / "sound.jsonl", delay)
     filters = [offset + effects, effects]
     tracks = [level(p, fx) for p, fx in zip((stereo, surround), filters, strict=True)]
     # Tame isolated near-field peaks before gain matching. Compensate

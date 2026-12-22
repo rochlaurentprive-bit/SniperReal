@@ -617,7 +617,9 @@ func awareness():
 		return
 	var urgent = watch.status == watch.CONTACT
 	var title = "REPÉRÉ" if urgent else ("RECHERCHE" if watch.status == watch.SEARCH else "SOUPÇON")
-	if watch.diverted:
+	if watch.discovery:
+		title = "GARDE À TERRE"
+	elif watch.diverted:
 		title = "DIVERSION"
 	var tint = Color("ff9167") if urgent else GOLD
 	var y = 139 if g.ads >= .74 else 83
