@@ -19,10 +19,10 @@ for name in ["REGIONS", "DATES", "NAMES", "ORDERS", "ROUTES", "BRIEF", "TASKS", 
     value = source.split("const " + name + " = ", 1)[1]
     data[name] = json.JSONDecoder().raw_decode(value)[0]
 data["MAPS"] = [base64.b64encode((root / f"art/charts/{z}.jpg").read_bytes()).decode() for z in range(5)]
-data["TRAILS"] = json.loads((root / "docs/chemins-0.42.0.json").read_text())
+data["TRAILS"] = json.loads((root / "docs/chemins-0.44.0.json").read_text())
 data["WALKS"] = []
 for style in ["course", "discret"]:
-    with (root / f"docs/{style}-0.42.0.csv").open(encoding="utf-8") as trials:
+    with (root / ("docs/course-0.42.0.csv" if style == "course" else "docs/discret-0.44.0.csv")).open(encoding="utf-8") as trials:
         rows = list(csv.DictReader(trials))
     assert len(rows) == 50
     assert all(int(r["Mission"]) == n//2+1 and int(r["Départ bis"]) == n%2 for n,r in enumerate(rows))
@@ -178,7 +178,7 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <details id="return"><summary>Révéler le message de fin de mission</summary><p id="news"></p>
 <section id="ending"><img loading="lazy" id="beacon" width="1280" height="720" alt="">
 <p>Si vous ramenez l’agent, son signal précède le survol. Au bilan, touchez Revoir ou appuyez sur Y à la manette pour revoir la scène. La progression reste enregistrée.</p></section></details></article></main>
-<footer>25 missions · 25 pigeons · 5 agents · 50 distinctions · 25 relevés · 25 clichés · Version 0.43.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+<footer>25 missions · 25 pigeons · 5 agents · 50 distinctions · 25 relevés · 25 clichés · Version 0.44.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
 const {POSTS,MAPS,TRAILS,WALKS,FRONTS,SIGNALS,AGENTS,REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');

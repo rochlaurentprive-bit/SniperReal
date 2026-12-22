@@ -1,6 +1,18 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.43.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.44.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Sur la piste
+
+**Dans les Ardennes, mission 16.** En quittant la route, vous entendez le bruit de la boue céder au craquement de la neige. Avancez jusqu’au bas-côté, puis reculez en regardant le sol. Chaque appui laisse une empreinte. Les bottes alternent et les marques suivent la pente. Les clôtures de Normandie et des Ardennes ont désormais des ouvertures entre les tronçons. Les poteaux et les traverses basses arrêtent le déplacement.
+
+| Ardennes · mission 16 | Vosges · mission 11 |
+| --- | --- |
+| ![Traces laissées au bord de la route](docs/empreintes.jpg) | ![Passage de la patrouille au premier plan](docs/affut.jpg) |
+
+**Dans les Vosges.** Écoutez la transition entre feuilles et gravier quand un garde traverse la route. Les pas des gardes et des agents viennent du pied qui touche le sol. La musique introduit une partie de cordes pincées quand la patrouille approche. Un pas étouffé derrière un obstacle ne déclenche pas cette entrée musicale. Si vous coupez la musique, les pas restent audibles.
+
+Le terrain distingue cinq textures sonores avec une variante pour chaque pied. La limite route-champ est une approximation de la courbe visible. Les marques disparaissent progressivement entre 15 et 23 secondes et les plus anciennes sont recyclées au-delà de 112 appuis, ou 48 en mode Éco. Les gardes n’utilisent pas les traces pour vous suivre. Leur détection sonore conserve ses règles de distance et de posture.
 
 ## Le bureau des dépêches
 
@@ -537,7 +549,7 @@ Le mode Éco limite la cadence à 30 images par seconde, réduit la végétation
 
 ## Son et infiltration
 
-Cinq parties de 48 secondes tournent ensemble à 80 pulsations par minute. Le thème « Veille » accompagne un motif différent par région. Le motif s’efface quand le combat commence et revient après la phrase de fin de mission. Les cordes de « Guet » montent avec le soupçon. Les percussions et les cuivres d’« Urgence » entrent au contact, puis reculent pendant la recherche. La lunette baisse la musique et les ambiances de 3 dB. Le départ du coup les baisse de 7 dB supplémentaires pendant un peu plus d’une demi-seconde. Le bouton **Musique** dans le menu coupe les cinq pistes ainsi que la musique de fin et conserve les bruitages.
+Six parties de 48 secondes tournent ensemble à 80 pulsations par minute. Le thème « Veille » accompagne un motif différent par région. Le motif s’efface quand le combat commence et revient après la phrase de fin de mission. Les cordes de « Guet » montent avec le soupçon. Les percussions et les cuivres d’« Urgence » entrent au contact, puis reculent pendant la recherche. Les cordes graves d’« Affût » suivent les appuis audibles des gardes dans un rayon de 18 m et s’effacent au contact. La lunette baisse la musique et les ambiances de 3 dB. Le départ du coup les baisse de 7 dB supplémentaires pendant un peu plus d’une demi-seconde. Le bouton **Musique** dans le menu coupe les six pistes ainsi que la musique de fin et conserve les bruitages.
 
 | Front | Partie régionale | Deux sources placées dans la carte |
 | --- | --- | --- |
@@ -596,7 +608,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.43.0.apk --previous build/0.42.0.apk
+python3 tools/check_apk.py build/0.44.0.apk --previous build/0.43.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -610,22 +622,22 @@ godot --headless --script tools/check_routes.gd -- check 0
 
 Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
 
-Utiliser un APK signé de la 0.43.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+Utiliser un APK signé de la 0.44.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
 
 ```sh
 set -eu
-out="$PWD/build/0.43.0"
-pack="$PWD/build/0.43.0.zip"
+out="$PWD/build/0.44.0"
+pack="$PWD/build/0.44.0.zip"
 mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
 python3 - "$pack" <<'PYTHON'
 from zipfile import ZipFile
 import sys
-with ZipFile('build/0.43.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+with ZipFile('build/0.44.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
     for key in apk.namelist():
         if key.startswith('assets/') and not key.endswith('/'):
             pack.writestr(key[7:], apk.read(key))
 PYTHON
-python3 tools/check_apk.py build/0.43.0.apk --previous build/0.42.0.apk --pack "$pack"
+python3 tools/check_apk.py build/0.44.0.apk --previous build/0.43.0.apk --pack "$pack"
 for test in beacon epilogue flights courier coda barrage
 do
   godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
@@ -653,6 +665,33 @@ node tools/check_signal_gallery.cjs "$out/Comparatif.html"
 ```
 
 Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et douze chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
+
+### Vérifier les empreintes et reproduire les prises de son
+
+Conserver les variables `pack` et `out` du bloc d’extraction. Utiliser un affichage OpenGL pour lire les transformations des instances. Le pilote graphique factice renvoie des transformations identité. Les fichiers Ogg sont fournis. Pour les recréer, lancer `python3 tools/footfall.py` avec NumPy, SciPy et FFmpeg. Après importation dans Godot, vérifier que seule la piste `affut.ogg` boucle parmi ces onze nouveaux sons.
+
+```sh
+godot --audio-driver Dummy --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/check_footfall.gd" -- exercise 0 touch
+godot --fixed-fps 24 --write-movie "$out/pan.avi" --main-pack "$pack" --script "$PWD/tools/sole_stereo.gd" -- exercise 10 touch
+python3 tools/check_sole_stereo.py "$out/pan.avi"
+export CAPTURE_DIR="$out/tracks"
+mkdir -p "$CAPTURE_DIR"
+godot --rendering-driver opengl3_es --fixed-fps 24 --write-movie "$CAPTURE_DIR/play.avi" --main-pack "$pack" --script "$PWD/tools/tracks_take.gd" -- exercise 15 touch trace
+python3 tools/cut_window.py "$CAPTURE_DIR" "$out/Dans-la-neige.mp4" --footsteps tracks
+python3 tools/check_footage_steps.py "$CAPTURE_DIR" "$out/Dans-la-neige.mp4" --snow
+export CAPTURE_DIR="$out/stalk"
+mkdir -p "$CAPTURE_DIR"
+godot --fixed-fps 24 --write-movie "$CAPTURE_DIR/play.avi" --main-pack "$pack" --script "$PWD/tools/stalk_take.gd" -- exercise 10 touch trace eco
+python3 tools/cut_window.py "$CAPTURE_DIR" "$out/A-laffut.mp4" --footsteps stalk
+python3 tools/check_footage_steps.py "$CAPTURE_DIR" "$out/A-laffut.mp4"
+python3 tools/step_stereo.py "$out/tracks" "$out/stalk" "$out/Stereo-jeu.flac"
+python3 tools/piste.py "$out/tracks" "$out/stalk" "$out"
+node tools/check_piste.cjs "$out/Ecoute.html" "$out/Sur-la-piste.mp4"
+```
+
+La première prise démarre à la position normale de la mission 16 avec les sticks et gâchettes simulés. La seconde commence près de la patrouille dans les Vosges. Le pilote place la caméra et le joueur avant la première image, puis envoie des gestes tactiles. Les gardes suivent leur logique habituelle.
+
+Les films 720p offrent le mixage 5.1 hors ligne et sa réduction stéréo. Le FLAC contient le son stéréo enregistré directement par le moteur, sans les douze images de fin technique de chaque prise. Le lecteur hors ligne permet d’écouter aussi les pas ou les cordes isolés. Il affiche les points de contact dans le repère de la caméra et le niveau musical à chaque image. Ces indications sont réservées au lecteur. Les navigateurs doivent accepter Web Audio pour changer de piste.
 
 ### Vérifier le bureau des dépêches
 
@@ -688,7 +727,7 @@ Pour réunir les deux prises en un film stéréo de 52 secondes, lancer la comma
 python3 tools/post_mobile.py "$out/full.mp4" "$out/Archives-tactiles.mp4" "$out/Les-depeches-mobile.mp4"
 ```
 
-Pour vérifier les dépêches d’une sauvegarde antérieure, extraire aussi `build/0.42.0.zip` de l’APK correspondant. Les trois démarrages utilisent le même profil Linux temporaire.
+Pour vérifier les dépêches d’une sauvegarde antérieure, extraire aussi `build/0.43.0.zip` de l’APK correspondant. Les trois démarrages utilisent le même profil Linux temporaire.
 
 ```sh
 (
@@ -698,7 +737,7 @@ for MAIL_PHASE in legacy browse reopen
 do
   export MAIL_PHASE
   current="$pack"
-  if test "$MAIL_PHASE" = legacy; then current="$PWD/build/0.42.0.zip"; fi
+  if test "$MAIL_PHASE" = legacy; then current="$PWD/build/0.43.0.zip"; fi
   godot --headless --fixed-fps 24 --main-pack "$current" --script "$PWD/tools/check_mail_save.gd"
 done
 )
@@ -711,7 +750,7 @@ Utiliser le répertoire `out` et le paquet `pack` extraits ci-dessus. Les pilote
 ```sh
 export CAPTURE_DIR="$out"
 godot --headless --main-pack "$pack" --script "$PWD/tools/check_dispatch.gd" -- exercise 0 touch
-cmp "$out/chemins.json" docs/chemins-0.42.0.json
+cmp "$out/chemins.json" docs/chemins-0.44.0.json
 export POST_PATHS="$out/chemins.json"
 for style in fast quiet
 do
@@ -1710,4 +1749,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.43.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.44.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

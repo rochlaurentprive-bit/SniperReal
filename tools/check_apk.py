@@ -178,12 +178,14 @@ def run(apk, previous, pack=None):
         print("Dissimulation et matériau des hautes herbes présents")
         require({"assets/stores.gdc", "assets/stores.gdshader"} <= files, "dépôts et ferrures")
         require("assets/beacon.gdshader" in files, "feu de signalisation")
-        # Include the seven new recordings in the import-path integrity check.
-        for name in ["cachet", "plumes", "ailier", "coda_estuaire", "coda_lavande", "coda_sapins", "coda_givre", "coda_acier", "coda_courrier", "beacon", "pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
+        require({"assets/footfall.gdc","assets/sole.gdshader"} <= files, "empreintes")
+        steps = [f"pas_{m}_{side}" for m in ("boue","herbe","feuilles","neige","cailloux") for side in range(2)]
+        for name in steps + ["affut", "cachet", "plumes", "ailier", "coda_estuaire", "coda_lavande", "coda_sapins", "coda_givre", "coda_acier", "coda_courrier", "beacon", "pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
             path = f"assets/sound/{name}.ogg.import"
             require(path in files, path)
             clip = re.search(rb'path="res://([^"]+)"', z.read(path))
             require(clip and "assets/" + clip[1].decode() in files, name)
+        print("Dix sons de pas, empreintes et sixième piste musicale présents")
         print("Deux moteurs distincts, cinq fins musicales et contrechant des escortes présents")
         print("Cordes de visée, pouls, reprise de souffle et écho de façade présents")
         print("Cinq thèmes régionaux, sifflet, détonation, écho, survol, obturateur, lancer et contacts présents")

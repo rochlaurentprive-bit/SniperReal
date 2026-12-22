@@ -17,7 +17,7 @@ from scipy.signal import butter, sosfilt
 SR = 48000
 BLOCK = SR // 24
 ASSETS = {p.stem: p for p in (Path(__file__).resolve().parents[1] / "sound").glob("*.ogg")}
-MUSIC = {"suspens", "veille", "guet", "urgence", "estuaire", "lavande", "sapins", "givre", "acier"}
+MUSIC = {"affut", "suspens", "veille", "guet", "urgence", "estuaire", "lavande", "sapins", "givre", "acier"}
 # FL, FR, FC, LFE, BL, BR. Wrap the rear pair through 180 degrees.
 ANGLES = (-250, -110, -30, 0, 30, 110, 250)
 ORDER = (5, 4, 0, 2, 1, 5, 4)

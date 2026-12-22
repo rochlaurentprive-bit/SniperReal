@@ -457,12 +457,15 @@ func step(g, dt, speed):
 		)
 		b.animate(dt, g.elapsed, e.stride, walking, alert, elevation)
 		if b.gait.contact >= 0 and b.gait.last_length > .21 and b.position.distance_to(g.pos) < 38.:
-			var sound_position = b.gait.feet[b.gait.contact].origin
-			var step = g.sound(
-				"step", -11. if e.mode == SEARCH else -16., sound_position + Vector3.UP * .09
+			var side = b.gait.contact
+			g.audio.boots.contact(
+				g,
+				b.gait.feet[side],
+				side,
+				-11. if e.mode == SEARCH else -16.,
+				[.91, 1.05, .98][e.rank],
+				true
 			)
-			if step:
-				step.pitch_scale = [.91, 1.05, .98][e.rank]
 		var weight = 0.
 		if e.mode == CONTACT:
 			weight = 4.

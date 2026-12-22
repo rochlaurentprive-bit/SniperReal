@@ -7,7 +7,7 @@ import film_surround
 from film_levels import mix
 
 
-def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False, chart=False, trail=False, watch=False, witness=False, recon=False, dawn=False, listening=None, pad_run=False, sweep=False, courier=None, full_escort=False, signals=False, dispatch=False, mail=False):
+def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False, chart=False, trail=False, watch=False, witness=False, recon=False, dawn=False, listening=None, pad_run=False, sweep=False, courier=None, full_escort=False, signals=False, dispatch=False, mail=False, footsteps=None):
     trace = folder / "sound.jsonl"
     duration, mission = (10, "01") if bolt else (9, "16")
     if listening is not None:
@@ -44,6 +44,8 @@ def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, a
         duration, mission = 9, "06"
     if diversion or patrol:
         duration, mission = (18 if diversion else 9), "01"
+    if footsteps:
+        duration, mission = (15,"16") if footsteps == "tracks" else (10,"11")
     if len(trace.read_text().splitlines()) != duration * 24:
         raise ValueError(f"La prise doit comprendre {duration * 24} images.")
     stereo = folder / "play.avi"
@@ -53,7 +55,7 @@ def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, a
         "-vf", f"fade=out:st={duration - .42:.2f}:d=0.42", "-c:v", "libx264", "-preset", "fast",
         "-crf", "18", "-pix_fmt", "yuv420p"
     ]
-    fold = full_escort or signals or dispatch or mail
+    fold = full_escort or signals or dispatch or mail or bool(footsteps)
     paths = ["-i", picture] if picture else []
     subprocess.run([
         "ffmpeg", "-v", "error", "-y", "-i", stereo, "-i", surround, *paths,
@@ -93,5 +95,6 @@ if __name__ == "__main__":
     take.add_argument("--mail", action="store_true", help="16-second archive and alternate start with simulated touch")
     take.add_argument("--dispatch", action="store_true", help="36-second carrier run from mission 01 through the next insertion")
     take.add_argument("--bolt", "--carry", "--lean", "--depot", action="store_true", help="10-second take from mission 01")
+    take.add_argument("--footsteps", choices=("tracks","stalk"), help="Ardennes controller walk or Vosges touch patrol")
     args = parser.parse_args()
-    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail, args.watch, args.witness, args.recon, args.dawn, args.listening, args.pad_run, args.sweep, args.courier, args.full_escort, args.signals, args.dispatch, args.mail)
+    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail, args.watch, args.witness, args.recon, args.dawn, args.listening, args.pad_run, args.sweep, args.courier, args.full_escort, args.signals, args.dispatch, args.mail, args.footsteps)

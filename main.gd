@@ -331,6 +331,7 @@ func quality():
 
 
 func setup():
+	audio.boots.clear()
 	dispatch.reset()
 	courier.reset()
 	barrage.stop()
@@ -1210,10 +1211,10 @@ func tick(dt):
 	move_player(Vector3(v.x, 0, v.y).rotated(Vector3.UP, yaw), speed * dt)
 	chart.guide(self)
 	var actual_speed = old_pos.distance_to(pos) / maxf(.0001, dt)
+	audio.boots.player(self, old_pos.distance_to(pos), actual_speed)
 	foot -= dt * actual_speed
 	if foot <= 0 and actual_speed > .1:
 		foot = 1.64
-		sound("step", -20 if crouch else -14)
 		patrol.noise(self, pos, 2. if crouch else (21. if actual_speed > 5. else 7.), 3.8)
 	var held = steady and scope and breath > 0
 	breath = clampf(breath + dt * (-.2 if steady and scope else .12), 0, 1)

@@ -1,8 +1,9 @@
 extends RefCounted
-## Four phase-locked stems and a regional soloist. World audio keeps playing when the score is muted.
+## Five phase-locked stems and a regional soloist. World audio keeps playing when the score is muted.
 const Patrol = preload("res://patrol.gd")
 const STEMS = ["veille", "guet", "urgence"]
 const THEMES = ["estuaire", "lavande", "sapins", "givre", "acier"]
+var boots = preload("res://footfall.gd").new()
 var ear = preload("res://resonance.gd").new()
 var solo = ""
 var edition = 0
@@ -18,7 +19,7 @@ var score = AudioStreamSynchronized.new()
 var music = AudioStreamPlayer.new()
 var voices = []
 var anchors = []
-var levels = [-13., -60., -65., -60., -70.]
+var levels = [-13., -60., -65., -60., -70., -72.]
 var shot_dip = 0.
 var handover = 0.
 var refresh = 0.
@@ -38,7 +39,9 @@ func start(g):
 		var safety = AudioEffectHardLimiter.new()
 		safety.ceiling_db = -1.
 		AudioServer.add_bus_effect(0, safety)
-	score.stream_count = STEMS.size() + 2
+	boots.start(g)
+	score.stream_count = STEMS.size() + 3
+	score.set_sync_stream(5, preload("res://sound/affut.ogg"))
 	score.set_sync_stream(4, preload("res://sound/suspens.ogg"))
 	for i in STEMS.size():
 		score.set_sync_stream(i, load("res://sound/" + STEMS[i] + ".ogg"))
@@ -71,7 +74,7 @@ func region(g):
 	handover = 0.
 	solo = THEMES[g.zone]
 	edition += 1
-	levels = [-13., -60., -65., -60., -70.]
+	levels = [-13., -60., -65., -60., -70., -72.]
 	score.set_sync_stream(3, load("res://sound/" + solo + ".ogg"))
 	for i in levels.size():
 		score.set_sync_stream_volume(i, levels[i])
@@ -126,6 +129,9 @@ func targets(g):
 	var f = ear.focus if g.state == "play" else 0.
 	mix[3] -= 8. * f
 	mix.append(lerpf(-70., -6., sqrt(f)))
+	var pressure = boots.approach if g.state == "play" and g.patrol.status != Patrol.CONTACT else 0.
+	mix[3] -= pressure * 6.
+	mix.append(lerpf(-72., -13., sqrt(pressure)))
 	return mix
 
 
@@ -149,6 +155,7 @@ func base_mix(g):
 func update(g, dt):
 	if g.state == "pause":
 		return
+	boots.update(g, dt)
 	ear.update(g, dt)
 	refresh -= dt
 	if refresh <= 0.:
@@ -174,6 +181,7 @@ func update(g, dt):
 
 
 func transition(g):
+	boots.transition(g)
 	ear.transition(g)
 	refresh = 0.
 	if g.state in ["intro", "menu"]:
@@ -200,7 +208,9 @@ func log_frame(g):
 		events.append(event)
 	if not music.stream_paused:
 		for i in levels.size():
-			var clip = STEMS[i] if i < 3 else (solo if i == 3 else "suspens")
+			var clip = (
+				STEMS[i] if i < 3 else (solo if i == 3 else ("suspens" if i == 4 else "affut"))
+			)
 			events.append([clip + str(edition), clip, score.get_sync_stream_volume(i), 1.])
 	trace.store_line(JSON.stringify([frame, g.state, g.patrol.status, events]))
 	frame += 1

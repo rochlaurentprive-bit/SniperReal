@@ -419,18 +419,38 @@ func village(p, index):
 		var base = floor_at(p + Vector3(-5 * flip, 0, 9 + j * 2))
 		stores.place(self, base)
 	for k in [-1, 1]:
-		var fence_count = 15 if index in [0, 3] else 4
-		for j in fence_count if zone in [0, 3] else 0:
-			var base = floor_at(p + Vector3(k * 6, 0, 23 + j * 2.7))
-			box(self, base + Vector3.UP * .46, Vector3(.15, 1.65, .15), plank)
-			for y in [.48, 1.0]:
-				box(
-					self,
-					base + Vector3(0, y, -1.32),
-					Vector3(.09, .11, 2.84),
-					plank,
-					Vector3(-.14, 0, 0)
-				)
+		if zone in [0, 3]:
+			# Leave openings on the old field crossings and at the message post.
+			# Rails follow the local slope, including the steep snowy shoulder.
+			var runs = (
+				[[20.3, 3], [31.1, 3], [53.2, 1], [61.0, 1]] if index in [0, 3] else [[20.3, 3]]
+			)
+			for run in runs:
+				var last = Vector3.ZERO
+				for j in run[1] + 1:
+					var base = floor_at(p + Vector3(k * 6, 0, run[0] + j * 2.7))
+					box(
+						self,
+						base + Vector3.UP * .46,
+						Vector3(.15, 1.65, .15),
+						plank,
+						Vector3.ZERO,
+						true
+					)
+					if j > 0:
+						var slope = Vector3(atan2(last.y - base.y, 2.7), 0, 0)
+						var mid = (last + base) * .5
+						for y in [.48, 1.]:
+							box(
+								self,
+								mid + Vector3.UP * y,
+								Vector3(.09, .11, last.distance_to(base) + .04),
+								plank,
+								slope
+							)
+						# A low collision strip leaves standing eye lines clear.
+						blocks.append(AABB(mid + Vector3(-.05, .14, -1.35), Vector3(.1, .83, 2.7)))
+					last = base
 		for j in 6:
 			var base = floor_at(p + Vector3(k * (10 + j * 3), 0, 5))
 			box(self, base + Vector3.UP * .29, Vector3(3.0, 1.28, .6), stone, Vector3.ZERO, true)

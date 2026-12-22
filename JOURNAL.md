@@ -1,4 +1,30 @@
 # Journal de production
+## 0.44.0 • 22 décembre 2026
+
+### Sur la piste
+
+Dans les Ardennes, le joueur quitte la route et recule dans la neige. Les traces de ses bottes restent visibles pendant qu’il relève son fusil. Dans les Vosges, on entend le passage d’un garde sur le gravier avant de le voir s’éloigner. Les cordes pincées entrent à l’approche de la patrouille et laissent la place à la musique de combat en cas de contact.
+
+| L’empreinte dans la neige | Le garde au bord du chemin |
+| --- | --- |
+| ![Mission 16, image 104](docs/empreintes.jpg) | ![Mission 11, image 30](docs/affut.jpg) |
+
+Dix enregistrements synthétisés pour le jeu complètent l’impact du talon. La neige, la boue, les feuilles, les cailloux et l’herbe ont chacun un son par pied. Pour les gardes et l’agent, l’origine suit le contact de la semelle animée. Les obstacles filtrent les appuis. Le système conserve la détection précédente et limite les marques à un seul lot de 112 instances, ou 48 en mode Éco. Les empreintes restent des indices visuels. Le jeu ne simule pas la déformation du sol.
+
+« Affût » est une sixième piste originale de 48 secondes à 80 pulsations par minute. Elle réagit aux appuis des gardes dans un rayon de 18 m. Les pas du joueur, de l’agent et les pas filtrés par un obstacle ne la déclenchent pas.
+
+Lors du premier tournage, une clôture traversait l’image en position accroupie. Les tronçons en Normandie et dans les Ardennes suivent maintenant la pente, les poteaux et le bas des traverses arrêtent le joueur et des ouvertures permettent de passer. La mission 19 emprunte un tracé actualisé dans le carnet.
+
+**Vérifications sur la version livrée**
+
+- 25 missions, 50 distinctions et 120 parcours validés sur les sources et sur les ressources extraites de l’APK. Sur les parcours vers les paniers, les 50 essais rapides ont abouti. La marche accroupie sans riposte a réussi 47 fois sur 50. Les trois échecs sont des interceptions par les gardes.
+- 7 981 contrôles des sons et du placement sous OpenGL, dont 1 520 empreintes, 40 contacts et 80 essais de traversée. Écart maximal de 8,45 mm entre le centre des marques et le plan local. Les 36 dispositions tactiles et les trois démarrages de migration depuis la 0.43.0 ont été contrôlés.
+- Deux prises du jeu de 15 et 10 secondes, la première depuis le départ normal de la mission 16 à la manette simulée, la seconde depuis un point de contrôle de la mission 11 en mode Éco au tactile simulé. Le montage mobile contient 600 images, sept chapitres et 63 appuis. Les 73 images témoins restent alignées après réduction.
+- Le FLAC stéréo conserve les échantillons du moteur. La corrélation du signal entier retrouve 44 des 45 pas proches. Un second contrôle dans les aigus retrouve les 45. Sur les 16 appuis latéraux mesurés dans les Vosges, un pas près du centre ressort plus fort du côté opposé dans le mélange complet. Isolé à sa position d’origine, il ressort bien à droite de 0,55 dB. Le test derrière un mur mesure 7,96 dB d’atténuation. Les pistes 5.1 des deux films sont reconstruites hors ligne.
+- Le lecteur hors ligne compare les deux mixages, les pas seuls et les cordes seules. Les commandes sont testées par simulation. Android, le casque et la manette physiques restent à valider. Le rendu vidéo à pas fixe sur Linux ne mesure pas les performances mobiles.
+
+APK ARM64 de test de 92 102 710 octets, code 44, API minimale 24 et cible 36. Même certificat que la version précédente, signatures v2 et v3, 470 ressources vérifiées octet pour octet. SHA-256 `06a693403c663f3a7c0686d1d583a53e41ae9ac470bceeeb201b8f498b7ba1fa`.
+
 ## 0.43.0 • 22 décembre 2026
 
 ### Le bureau des dépêches

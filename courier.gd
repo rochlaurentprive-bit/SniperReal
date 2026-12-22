@@ -127,7 +127,9 @@ func step(g, dt):
 	if body.gait.contact >= 0 and body.gait.last_length > .2:
 		var foot = body.gait.feet[body.gait.contact].origin
 		if distance < 24.:
-			g.sound("step", -19., foot)
+			g.audio.boots.contact(
+				g, body.gait.feet[body.gait.contact], body.gait.contact, -19., 1., false
+			)
 		if walking:
 			g.patrol.noise(g, foot, 8. if distance > 4. else 3., 3.)
 
