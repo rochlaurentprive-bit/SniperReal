@@ -145,6 +145,12 @@ def run(apk, previous, pack=None):
             require(path in files, path)
             images = re.findall(rb'path[^=]*="res://([^"]+\.ctex)"', z.read(path))
             require(any("assets/" + item.decode() in files for item in images), name)
+        require({"assets/valley_light.gdc", "assets/valley_light.gdshader",
+                 "assets/airborne.gdshader"} <= files, "lumière locale")
+        for zone in range(5):
+            name = f"assets/art/relief/light_{zone}.res"
+            require(name in files and z.getinfo(name).file_size > 200000, name)
+        print("Cinq volumes de lumière et matériaux de brume et de particules présents")
         print("Cinq reliefs régionaux, brume et ciel dynamique présents")
         print("Trois maillages d’avion et rendu des tourbillons présents")
         for zone in range(5):

@@ -102,3 +102,7 @@ if(depots){
   assert.equal(q('right').textContent,'0.38.0')
 }
 console.log('Comparateur vérifié • '+count+' vues, '+(2*count)+' images et '+count+' cartes des écarts')
+if(html.includes('La lumière des vallées')){
+  assert.equal(q('left').textContent,'0.46.0')
+  assert.equal(q('right').textContent,'0.47.0')
+}

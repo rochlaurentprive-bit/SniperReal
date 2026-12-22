@@ -76,7 +76,7 @@ def weather_samples(folder, series, names):
     print("45 captures météo vérifiées")
 
 
-def compare(before, after, csv_path, html_path, weather=None, depots=False, grove=False, field=False):
+def compare(before, after, csv_path, html_path, weather=None, depots=False, grove=False, field=False, valley=False):
     a, b = read(before, depots, grove), read(after, depots, grove)
     series = {}
     table = [["Vue", "Région", "Appels avant", "Appels après", "Primitives avant",
@@ -104,7 +104,12 @@ def compare(before, after, csv_path, html_path, weather=None, depots=False, grov
     with csv_path.open("w", encoding="utf8", newline="") as file:
         csv.writer(file, lineterminator="\n").writerows(table)
     template = Path(__file__).with_name("landscape_report.html").read_text(encoding="utf8")
-    if field:
+    if valley:
+        template = (template.replace("0.30.0", "0.47.0").replace("0.29.0", "0.46.0")
+                    .replace("Les cinq vallées", "La lumière des vallées")
+                    .replace("WEATHER_OPTIONS", "")
+                    .replace("Les appels incluent", "La nouvelle passe de brume lit la profondeur et échantillonne le volume 3D. Ces compteurs ne mesurent pas son coût en temps de calcul. Les appels incluent"))
+    elif field:
         template = (template.replace("0.30.0", "0.46.0").replace("0.29.0", "0.45.0")
                     .replace("Les cinq vallées", "Au ras des herbes")
                     .replace("WEATHER_OPTIONS", ""))
@@ -140,6 +145,18 @@ def compare(before, after, csv_path, html_path, weather=None, depots=False, grov
     for k in (7, 8):
         worst = max(table[1:], key=lambda row: float(row[k]))
         print(table[0][k], worst[0], worst[k])
+    if valley:
+        for row in table[1:]:
+            z, mode, view = row[0].split("-")
+            count = [480, 540, 198, 330, 450][int(z)]
+            active = mode == "normal"
+            assert row[3]-row[2] == (2 if active else 0), row
+            assert row[5]-row[4] == (1+2*count if active else 0), row
+            assert float(row[7]) < (14. if active else 2.), row
+            if active and view.startswith("x"):
+                assert float(row[7]) < 2., row
+        print("50 paires vérifiées")
+        return
     if grove:
         # The local trunks add geometry. Bound the cumulative cost at both
         # quality settings instead of enforcing a reduction for each angle.
@@ -180,9 +197,10 @@ if __name__ == "__main__":
     for label in ("before", "after", "csv", "html"):
         parser.add_argument(label, type=Path)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--valley", action="store_true", help="0.47.0 atmospheric volume and airborne particles")
     mode.add_argument("--field", action="store_true", help="0.46.0 sight cells and grass")
     mode.add_argument("--grove", action="store_true", help="0.39.0 forest and wind")
     mode.add_argument("--depots", action="store_true", help="0.38.0 fixed routes and depot views")
     mode.add_argument("--weather", type=Path, help="0.31.0 fixed camera sequence")
     args = parser.parse_args()
-    compare(args.before, args.after, args.csv, args.html, args.weather, args.depots, args.grove, args.field)
+    compare(args.before, args.after, args.csv, args.html, args.weather, args.depots, args.grove, args.field, args.valley)

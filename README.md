@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.46.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.47.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## La lumière des vallées
+
+Sur la route de Normandie, regardez la lumière passer entre les arbres et le clocher. Dans les Vosges, les feuilles mortes basculent en traversant les zones d’ombre. Levez la lunette pour dégager la vue sur le poste. Sur le Rhin, les cendres montent dans la lueur des hauts fourneaux.
+
+![Le clocher dans la brume au passage des avions](docs/lumiere-normandie.jpg)
+
+Le relief, les bâtiments et les arbres filtrent la lumière dans les cinq régions. Le vent entraîne le pollen, la poussière, les feuilles, les cristaux de neige ou la cendre. La carte et la pause suspendent ces nouveaux mouvements. Les effets sont visuels et les gardes conservent les mêmes règles de détection.
+
+Sur les appareils dont le débit d’images baisse, activer **Éco**. Ce réglage désactive la nouvelle brume locale et les particules associées, libère la texture 3D et conserve le brouillard de distance. Le [relevé des 50 cadrages](docs/lumiere-0.47.0.csv) compare les compteurs du moteur avec ceux de la 0.46.0. Il ne mesure pas les performances sur téléphone.
 
 ## Au ras des herbes
 
@@ -633,7 +643,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.46.0.apk --previous build/0.45.0.apk
+python3 tools/check_apk.py build/0.47.0.apk --previous build/0.46.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -647,22 +657,22 @@ godot --headless --script tools/check_routes.gd -- check 0
 
 Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
 
-Utiliser un APK signé de la 0.46.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+Utiliser un APK signé de la 0.47.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
 
 ```sh
 set -eu
-out="$PWD/build/0.46.0"
-pack="$PWD/build/0.46.0.zip"
+out="$PWD/build/0.47.0"
+pack="$PWD/build/0.47.0.zip"
 mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
 python3 - "$pack" <<'PYTHON'
 from zipfile import ZipFile
 import sys
-with ZipFile('build/0.46.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+with ZipFile('build/0.47.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
     for key in apk.namelist():
         if key.startswith('assets/') and not key.endswith('/'):
             pack.writestr(key[7:], apk.read(key))
 PYTHON
-python3 tools/check_apk.py build/0.46.0.apk --previous build/0.45.0.apk --pack "$pack"
+python3 tools/check_apk.py build/0.47.0.apk --previous build/0.46.0.apk --pack "$pack"
 for test in beacon epilogue flights courier coda barrage
 do
   godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
@@ -690,6 +700,41 @@ node tools/check_signal_gallery.cjs "$out/Comparatif.html"
 ```
 
 Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et douze chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
+
+### Reproduire la lumière des vallées
+
+Les cinq ressources `art/relief/light_*.res` sont fournies. Les commandes suivantes servent uniquement à refaire le calcul après une modification des hauteurs, de la direction solaire, des arbres ou des volumes de collision. Le calcul hors ligne demande NumPy et SciPy. La première étape relève la géométrie des régions dans Godot. La seconde fait progresser la lumière dans des couches horizontales de 1,25 m en tenant compte des obstacles opaques et du feuillage partiellement transparent. La dernière compacte les valeurs dans des images R8 sans perte.
+
+```sh
+mkdir -p build/volumes
+CAPTURE_DIR="$PWD/build/volumes" godot --headless --script tools/valley_inputs.gd
+python3 tools/bake_valley.py build/volumes
+CAPTURE_DIR="$PWD/build/volumes" godot --headless --script tools/pack_valley.gd
+```
+
+Pour vérifier le paquet signé, conserver les variables `out` et `pack` du début des essais. Extraire aussi les ressources de la 0.46.0 dans `build/0.46.0.zip` en suivant la même méthode. Les outils de visibilité et de profondeur demandent un contexte graphique. Le second place temporairement une mire opaque à 70 cm de la caméra. Le test mesure séparément l’écart de couleur dû aux particules, à la brume et à sa réduction en visée. Il vérifie que les effets restent derrière la mire.
+
+```sh
+mkdir -p "$out/avant" "$out/apres" "$out/film" "$out/mesure"
+godot --main-pack "$pack" --audio-driver Dummy --fixed-fps 24 --script "$PWD/tools/check_valley.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/mesure" godot --main-pack "$pack" --audio-driver Dummy --fixed-fps 24 --script "$PWD/tools/check_valley_depth.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/avant" godot --main-pack "$PWD/build/0.46.0.zip" --audio-driver Dummy --fixed-fps 24 --script "$PWD/tools/profile_landscape.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/apres" godot --main-pack "$pack" --audio-driver Dummy --fixed-fps 24 --script "$PWD/tools/profile_landscape.gd" -- exercise 0 touch
+python3 tools/landscape_report.py "$out/avant" "$out/apres" "$out/Rendu.csv" "$out/Comparatif.html" --valley
+node tools/check_landscape_report.cjs "$out/Comparatif.html"
+```
+
+Le film parcourt les cinq points de départ en vue subjective. Un pilote de test extérieur à l’application connaît les objectifs et commande les sticks et les gâchettes. Il enregistre 120 images de jeu par région en sautant les introductions. Le mixage 5.1 et la stéréo sont construits hors ligne à partir des événements du jeu. Le montage mobile comprend cinq chapitres et des légendes françaises facultatives.
+
+```sh
+CAPTURE_DIR="$out/film" godot --main-pack "$pack" --fixed-fps 24 --write-movie "$out/film/play.avi" --script "$PWD/tools/valley_take.gd" -- exercise 0 touch trace
+python3 tools/cut_window.py "$out/film" "$out/Lumiere-HD.mp4" --valley
+python3 tools/check_valley_film.py "$out/film" "$out"
+python3 tools/valley_player.py "$out/film" "$out"
+node tools/check_valley_player.cjs "$out/Projection.html" "$out/La-lumiere-des-vallees.mp4"
+```
+
+Ouvrir `Projection.html` pour passer du film aux 75 captures du moteur et retrouver la même région. Le lecteur fonctionne hors ligne. Les boutons A et X et la croix directionnelle sont utilisables si le navigateur expose une manette standard.
 
 ### Reproduire les essais des hautes herbes
 
@@ -1828,4 +1873,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.46.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.47.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

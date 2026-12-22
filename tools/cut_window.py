@@ -7,7 +7,7 @@ import film_surround
 from film_levels import mix
 
 
-def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False, chart=False, trail=False, watch=False, witness=False, recon=False, dawn=False, listening=None, pad_run=False, sweep=False, courier=None, full_escort=False, signals=False, dispatch=False, mail=False, footsteps=None, dial=None, meadow=False):
+def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False, chart=False, trail=False, watch=False, witness=False, recon=False, dawn=False, listening=None, pad_run=False, sweep=False, courier=None, full_escort=False, signals=False, dispatch=False, mail=False, footsteps=None, dial=None, meadow=False, valley=False):
     trace = folder / "sound.jsonl"
     duration, mission = (10, "01") if bolt else (9, "16")
     if listening is not None:
@@ -48,6 +48,8 @@ def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, a
         duration, mission = (15,"16") if footsteps == "tracks" else (10,"11")
     if dial:
         duration, mission = 10, dial
+    if valley:
+        duration, mission = 25, None
     if len(trace.read_text().splitlines()) != duration * 24:
         raise ValueError(f"La prise doit comprendre {duration * 24} images.")
     stereo = folder / "play.avi"
@@ -57,7 +59,7 @@ def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, a
         "-vf", f"fade=out:st={duration - .42:.2f}:d=0.42", "-c:v", "libx264", "-preset", "fast",
         "-crf", "18", "-pix_fmt", "yuv420p"
     ]
-    fold = full_escort or signals or dispatch or mail or bool(footsteps) or bool(dial) or meadow
+    fold = full_escort or signals or dispatch or mail or bool(footsteps) or bool(dial) or meadow or valley
     paths = ["-i", picture] if picture else []
     subprocess.run([
         "ffmpeg", "-v", "error", "-y", "-i", stereo, "-i", surround, *paths,
@@ -65,7 +67,7 @@ def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, a
         "-t", str(duration), *video, *mix(stereo, surround, duration, .42, radio=recon, listening=listening is not None, fold=fold),
         "-c:a", "aac", "-b:a:0", "192k", "-b:a:1", "448k",
         "-metadata:s:a:0", "title=Stéréo issue du mixage 5.1" if fold else "title=Jeu stéréo", "-metadata:s:a:1", "title=Mixage 5.1",
-        "-metadata", "title=Ligne de brume • Les cinq fronts" if montage or fronts or signals else f"title=Ligne de brume • Mission {mission}", "-movflags", "+faststart", output,
+        "-metadata", "title=Ligne de brume • Les cinq fronts" if montage or fronts or signals or valley else f"title=Ligne de brume • Mission {mission}", "-movflags", "+faststart", output,
     ], check=True)
 
 
@@ -99,6 +101,7 @@ if __name__ == "__main__":
     take.add_argument("--bolt", "--carry", "--lean", "--depot", action="store_true", help="10-second take from mission 01")
     take.add_argument("--footsteps", choices=("tracks","stalk"), help="Ardennes controller walk or Vosges touch patrol")
     take.add_argument("--dial", choices=("11","16"), help="10-second variable magnification, touch or controller")
+    take.add_argument("--valley", action="store_true", help="25-second gameplay across five regions")
     take.add_argument("--meadow", action="store_true", help="12-second flight or stealth approach in Normandy")
     args = parser.parse_args()
-    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail, args.watch, args.witness, args.recon, args.dawn, args.listening, args.pad_run, args.sweep, args.courier, args.full_escort, args.signals, args.dispatch, args.mail, args.footsteps, args.dial, args.meadow)
+    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail, args.watch, args.witness, args.recon, args.dawn, args.listening, args.pad_run, args.sweep, args.courier, args.full_escort, args.signals, args.dispatch, args.mail, args.footsteps, args.dial, args.meadow, args.valley)

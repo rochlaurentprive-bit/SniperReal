@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ligne de brume · La lumière des vallées</title>
+<style>
+:root{color-scheme:dark;--gold:#f7c685;--line:#46504b}
+*{box-sizing:border-box}
+body{background:#0c1211;color:#f8f1e4;font:16px/1.5 system-ui;margin:auto;padding:2vh 3vw;max-width:1420px}
+header,nav,.tools,.detail{display:flex;gap:10px;align-items:center;justify-content:space-between}
+header,small{font-size:12px;text-transform:uppercase;letter-spacing:.17em;color:var(--gold);font-weight:700}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}
+h1,h2{font:normal clamp(32px,4vw,56px)/1.07 Georgia,serif;margin:2vh 0}
+h2{font-size:clamp(26px,3vw,40px)}
+p{margin:10px 0;color:#cbd2c8}
+button{font:inherit;background:#1e2926;color:inherit;border:1px solid var(--line);cursor:pointer;min-height:44px;border-radius:5px;padding:8px 14px}
+button:hover,button:focus-visible,button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+main{display:grid;grid-template-columns:3fr 1fr;gap:2.5vw;align-items:center}
+section,aside{min-width:0}video,img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px}
+[hidden]{display:none!important}
+.tools{margin-top:10px;flex-wrap:wrap}
+#action{background:var(--gold);color:#1b211b;min-width:125px}
+.detail{margin-top:9px;font-size:14px;flex-wrap:wrap;color:#d7decd}
+input{cursor:ew-resize;width:100%;min-height:32px;accent-color:var(--gold);margin:0}
+nav{margin:18px 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav button{padding:5px;background:transparent;border:1px solid transparent;text-align:left}
+nav img{aspect-ratio:2.4;opacity:.58;transition:opacity .25s ease}
+nav button[aria-pressed=true] img,nav button:hover img{opacity:1}
+nav span{display:block;margin:6px 4px;font-weight:600}
+footer{border-top:1px solid var(--line);color:#a7b8b1;font-size:14px;padding:14px 0}
+output{font-variant-numeric:tabular-nums}
+@media(max-width:850px){main{display:block}aside{margin:15px 0}h2{margin:5px 0}nav{display:flex;overflow:auto;gap:4px}
+nav button{min-width:112px;font-size:14px}header{font-size:10px}.tools{gap:5px}button{font-size:14px;padding:8px}}
+</style>
+<header><span>Ligne de brume</span><span>1944 – 1945 &nbsp; / &nbsp; 0.47.0</span></header>
+<h1>La lumière des vallées</h1>
+<main>
+<section>
+<video id="film" controls playsinline preload="metadata" width="960" height="540" style="height:auto" src="data:video/mp4;base64,MOVIE"></video>
+<img hidden id="still" alt="Capture de la mission">
+<div class="tools"><button id="action">Lire le film</button><button id="mode">Voir les images</button>
+<button id="prev" aria-label="Précédent">‹</button><button id="next" aria-label="Suivant">›</button>
+<output id="clock"></output></div>
+<div id="strip" hidden>
+<input type="range" id="rail" aria-label="Parcourir les 75 captures" min="0" max="74" value="0">
+<div class="detail"><output id="info"></output><span>Capture du moteur</span></div>
+</div>
+</section>
+<aside>
+<small id="when"></small><h2 id="name"></h2>
+<p id="story"></p>
+<p id="cue"></p>
+</aside>
+</main>
+<nav id="chapters" aria-label="Les cinq régions"></nav>
+<footer>Manette standard compatible avec le navigateur · A pour lire ou suspendre, X pour les images, croix gauche ou droite pour naviguer. Les flèches du clavier fonctionnent aussi.
+<p>Extraits de cinq parties distinctes. Les sticks et les gâchettes sont simulés avec connaissance des objectifs. Rendu sur PC au pas de 24 images par seconde. La piste stéréo provient du mixage des événements du jeu.</p></footer>
+<script>
+const regions=REGIONS, frames=FRAMES, el=id=>document.getElementById(id), film=el("film")
+const notes=[
+ ["6 juin 1944","Le clocher muet","Le jour se lève sur le barrage. L’observateur se tient devant le clocher, au-delà du camion.","La lumière passe entre les arbres. Quand la lunette monte, le premier plan se dégage."],
+ ["15 août 1944","Sous les oliviers","Un colis descend au-dessus des peupliers. La course sur la route expose le joueur au feu de la patrouille.","Le soleil haut laisse peu de brume dans les creux. La poussière traverse le chemin du moulin."],
+ ["18 novembre 1944","Lisière noire","Depuis la route entre les sapins, maintenez le poste de garde dans le champ de la lunette pour terminer l’observation.","Les feuilles tournent sur leur tige. Leur couleur change selon la lumière qui filtre à travers la forêt."],
+ ["23 décembre 1944","Sur le fil","Les lanternes marquent le carrefour. Le premier objectif est de couper les transmissions du poste.","Dans l’ombre froide, de petits cristaux suivent le vent au milieu des flocons."],
+ ["7 mars 1945","La rive ouest","Le site industriel se découpe au loin. L’observation du poste précède la recherche de la sacoche.","Les cendres remontent devant les cheminées. Les zones éclairées prennent la teinte du couchant."]
+]
+let index=0, gallery=false, chapter=-1, previous=[]
+const tabs=regions.map((name,i)=>{
+ const button=document.createElement("button"), img=document.createElement("img"), label=document.createElement("span")
+ img.src=frames[15*i+[5,7,4,3,4][i]][5];img.alt=""
+ label.textContent=name;button.append(img,label)
+ button.onclick=()=>choose(i);el("chapters").append(button)
+ return button
+})
+film.poster=frames[5][5]
+function describe(frame){
+ const z=Math.min(4,Math.floor(frame/120))
+ el("clock").textContent=(frame/24).toFixed(2).replace(".",",")+" / 25 s"
+ if(chapter===z)return
+ chapter=z
+ el("when").textContent=regions[z]+" · "+notes[z][0]
+ el("name").textContent=notes[z][1]
+ el("story").textContent=notes[z][2]
+ el("cue").textContent=notes[z][3]
+ tabs.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===z)))
+}
+function show(i){
+ index=Math.max(0,Math.min(74,i))
+ const [n,mission,hp,step,angle,url]=frames[index]
+ el("still").src=url;el("still").alt=regions[Math.floor(n/120)]+" · image "+n
+ el("info").textContent="Image "+n+" · Mission "+mission+" · Santé "+hp+" % · Champ "+String(angle).replace(".",",")+"°"
+ el("rail").value=index
+ describe(n)
+}
+function toggle(){
+ gallery=!gallery
+ film.hidden=gallery
+ el("strip").hidden=el("still").hidden=!gallery
+ el("mode").textContent=gallery?"Retour au film":"Voir les images"
+ if(gallery){
+  film.pause()
+  const target=Math.min(599,Math.floor(film.currentTime*24))
+  let best=15*Math.floor(target/120)
+  for(let i=best+1;i<15*(Math.floor(target/120)+1);i++)
+   if(Math.abs(frames[i][0]-target)<Math.abs(frames[best][0]-target))best=i
+  show(best)
+ }else film.currentTime=frames[index][0]/24
+}
+function choose(z){
+ z=Math.max(0,Math.min(z,4))
+ if(gallery)show(15*z)
+ else {film.currentTime=z*5;describe(z*120)}
+}
+function move(d){if(gallery)show(index+d);else choose(chapter+d)}
+function action(){
+ if(gallery)toggle()
+ if(film.paused)film.play().catch(()=>{if(!gallery)toggle()})
+ else film.pause()
+}
+el("action").onclick=action
+el("mode").onclick=toggle
+el("prev").onclick=()=>move(-1)
+el("next").onclick=()=>move(1)
+el("rail").oninput=()=>show(Number(el("rail").value))
+film.onplay=()=>{el("action").textContent="Pause"}
+film.onpause=()=>{el("action").textContent="Lire le film"}
+film.ontimeupdate=()=>{if(!gallery)describe(Math.floor(film.currentTime*24))}
+document.onkeydown=e=>{
+ if(e.target===film||e.target===el("rail"))return
+ if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();move(e.key==="ArrowLeft"?-1:1)}
+}
+function poll(){
+ const pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.mapping==="standard")
+ const keys=pad?pad.buttons.map(b=>b.pressed):[]
+ for(const [k,fn] of [[0,action],[2,toggle],[14,()=>move(-1)],[15,()=>move(1)]])
+  if(keys[k]&&!previous[k])fn()
+ previous=keys
+ requestAnimationFrame(poll)
+}
+describe(0)
+if(navigator.getGamepads)requestAnimationFrame(poll)
+</script>
+</html>

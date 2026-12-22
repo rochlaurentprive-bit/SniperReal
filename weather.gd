@@ -16,6 +16,7 @@ const ORIGIN = [
 ]
 var offset = Vector2.ZERO
 var gust_phase = 0.
+var seconds = 0.
 var region = 0
 var solar = Vector3.UP
 var panorama
@@ -26,6 +27,7 @@ var simple = false
 
 func reset():
 	offset = ORIGIN[region]
+	seconds = 0.
 	gust_phase = 0.
 
 
@@ -64,6 +66,7 @@ func quality(eco):
 
 func update(dt, eye):
 	if not simple:
+		seconds = fposmod(seconds + dt, 256.)
 		gust_phase = fposmod(gust_phase + dt * (.67 + WIND[region].length() * .042), TAU)
 		offset = (offset + WIND[region] * DECK[region].y * dt).posmod(1.)
 	RenderingServer.global_shader_parameter_set(

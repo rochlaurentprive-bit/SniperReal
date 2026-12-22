@@ -314,6 +314,7 @@ func change(next):
 func quality():
 	world.sun.shadow_enabled = not economy
 	world.weather.quality(economy)
+	world.valley.quality(economy)
 	world.reeds.quality(economy)
 	world.sight_cells.quality(economy)
 	world.fleet.economy = economy
@@ -1147,6 +1148,7 @@ func _process(dt):
 	)
 	if state == "play" and not economy:
 		world.relief.material.set_shader_parameter("travel", elapsed)
+	world.valley.update(world.weather.seconds)
 	world.grove.detail(cam.position, economy)
 	model.actors.detail(cam)
 	audio.update(self, minf(dt, .1))

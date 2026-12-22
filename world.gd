@@ -49,6 +49,7 @@ var reeds = preload("res://reeds.gd").new()
 var grove = preload("res://grove.gd").new()
 var sky
 var weather = preload("res://weather.gd").new()
+var valley = preload("res://valley_light.gd").new()
 var mills = []
 var sun
 
@@ -96,6 +97,7 @@ func focus(amount: float):
 	if factor == focus_amount:
 		return
 	focus_amount = factor
+	valley.set_focus(factor)
 	relief.material.set_shader_parameter("focus", factor)
 	atmosphere.fog_density = base_fog * lerpf(1., .41, factor)
 	atmosphere.fog_sun_scatter = scenery.LIGHTS[zone][9] * lerpf(1., .15, factor)
@@ -618,6 +620,7 @@ func make(id):
 	shade.generate_mipmaps()
 	surface.set_shader_parameter("contact", ImageTexture.create_from_image(shade))
 	shade = null
+	valley.make(self)
 
 
 func verge():

@@ -1,4 +1,24 @@
 # Journal de production
+## 0.47.0 • 22 décembre 2026
+
+### La lumière des vallées
+
+En Normandie, la lumière se glisse entre le clocher et les arbres au passage de l’escadrille. En Provence, la poussière traverse la route du moulin. Les feuilles mortes tournoient dans les Vosges, de fins cristaux accompagnent la neige dans les Ardennes et les cendres montent dans le ciel de Rhénanie.
+
+| Normandie • Le clocher muet | Vosges • Lisière noire |
+| --- | --- |
+| ![Passage des avions sur la route du clocher](docs/lumiere-normandie.jpg) | ![Feuilles dans la lumière du sous-bois](docs/lumiere-vosges.jpg) |
+
+**Lumière et mouvement.** Le calcul hors ligne utilise les hauteurs du terrain, les volumes des bâtiments et une approximation des couronnes des arbres. Une seule région occupe la texture 3D active, soit 384 × 384 × 24 valeurs sur un octet chacune. La caméra échantillonne cette lumière jusqu’à la première surface opaque ou 87 m. La couverture nuageuse et le vent modulent la brume. Les trajectoires des particules se répètent après 256 s. Le temps des nouveaux effets s’arrête en pause et à l’ouverture de la carte. Les gardes et les véhicules mobiles ne projettent pas d’ombres dans ce volume précalculé.
+
+**Lecture à travers la lunette.** Une scène figée par région permet de mesurer le changement moyen des canaux RVB dû à la brume. En isolant le réglage de visée maximale, cette contribution diminue de 90,5 à 92,1 % dans les dix essais OpenGL et OpenGL ES 3.0. Sur la mire opaque à 70 cm, les images entières avec et sans les effets sont identiques. Le test utilise une mire non éclairée pour exclure le brouillard global du moteur. Il vérifie aussi le retour du paramètre de visée à zéro après chaque cycle.
+
+**Coût du rendu.** Sur [50 vues comparées](docs/lumiere-0.47.0.csv) aux mêmes positions que la 0.46.0, le mode normal ajoute deux appels de dessin par vue et 0,49 % de primitives cumulées. En Éco, les compteurs des 25 vues sont inchangés et la texture est libérée. Le nombre de primitives ne mesure pas le coût de lecture de la profondeur ou des dix échantillons par rayon. La consommation et la cadence sur Android restent inconnues.
+
+**Contrôles.** Les sources et les ressources extraites de l’APK passent les 25 missions automatisées, les 50 distinctions et les 120 chemins. Les cinq régions passent les contrôles de chargement, lecture des couches de la texture, libération, pause et reprise. Les essais de commandes couvrent 36 configurations tactiles. La mission d’escorte reproduit le relevé de référence. Les cinq parcours du film partent des insertions normales. Le pilote de test externe connaît les objectifs et simule la manette. Les cinq séquences de cinq secondes ne représentent pas des missions complètes. Les deux tirs sont enregistrés aux images 84 et 444. La stéréo et le 5.1 du film HD ont été mixés hors ligne à partir des événements sonores du jeu.
+
+**Android.** Code 47, ARM64, 95 835 307 octets. Signatures v2 et v3, même certificat que la 0.46.0, alignement et 485 ressources vérifiés. SHA-256 `07f46ef83610e60ef3cf70cfb6de7dc152ed4428892b88dc6a9074a419299931`. Essais Godot 4.7.2 sur PC Linux avec Mesa. Aucun appareil Android connecté. L’installation, la compatibilité des pilotes mobiles, la manette physique et la sortie audio restent à tester.
+
 ## 0.46.0 • 22 décembre 2026
 
 ### Au ras des herbes
