@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.23.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.24.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## À travers le verre
+
+![Suivi à la lunette en Normandie, vue du joueur](docs/oculaire.jpg)
+
+Pendant le survol en Normandie, levez le fusil et suivez le deuxième appareil. Passez de ×6 à ×10 avec la touche Y ou le bouton de zoom. Le bord de la lunette prend la lumière du secteur. Un mouvement rapide déplace l’ombre sur le verre. Retenir son souffle réduit son oscillation. Les fils du réticule restent alignés sur le centre de la caméra.
+
+![Éjection après un impact sur le pare-brise du camion](docs/poignet.jpg)
+
+En vue libre, le poignet tourne avec le levier. Le fusil réagit à la butée de la culasse et se soulève après chaque insertion. Une cartouche engagée reste acquise en cas de pause.
 
 ## Les cinq vallées
 
@@ -340,7 +350,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.23.0.apk --previous build/0.22.0.apk
+python3 tools/check_apk.py build/0.24.0.apk --previous build/0.23.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -348,6 +358,35 @@ godot --headless --script tools/check_convoy.gd -- exercise 0 touch
 godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
+```
+
+### Vérifier la lunette et reproduire les prises de la 0.24.0
+
+Préparer deux archives dans `build` en plaçant à leur racine le contenu de `assets` des APK correspondants. Le test mécanique compare les deux représentations de la cartouche dix microsecondes de chaque côté de son insertion. Le test graphique mesure sur fond blanc l’ouverture, la position du réticule et la variation de l’ombre. Il demande un pilote graphique. Pour reprendre les essais sous Mesa, lancer Godot avec `MESA_GLES_VERSION_OVERRIDE=3.0` et `--rendering-driver opengl3_es`, puis vérifier le pilote annoncé.
+
+```sh
+out="$PWD/build/0.24.0"
+pack="$PWD/build/0.24.0.zip"
+mkdir -p "$out/0.23.0" "$out/0.24.0" "$out/jeu" "$out/acier" "$out/watch"
+godot --headless --main-pack "$pack" --script "$PWD/tools/check_optics.gd" -- exercise 0 touch
+godot --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/check_eyepiece.gd" -- exercise 0 touch
+for v in 0.23.0 0.24.0
+do
+    CAPTURE_DIR="$out/$v" MESA_GLES_VERSION_OVERRIDE=3.0 godot --rendering-driver opengl3_es --fixed-fps 24 --audio-driver Dummy --main-pack "build/$v.zip" --script "$PWD/tools/bolt_take.gd" -- exercise 0 touch proof study
+done
+python3 tools/optics_gallery.py "$out/0.23.0" "$out/0.24.0" "$out/Oculaire.html"
+```
+
+Le comparateur utilise ImageMagick et embarque 32 paires de captures. Les deux côtés utilisent les mêmes commandes tactiles simulées. Les vues avec `proof study` ne dessinent que les instants nécessaires à la comparaison. Pour les films, rendre toutes les images avec la même version de Godot.
+
+```sh
+CAPTURE_DIR="$out/jeu" godot --fixed-fps 24 --write-movie "$out/jeu/play.avi" --main-pack "$pack" --script "$PWD/tools/bolt_take.gd" -- exercise 0 touch trace
+CAPTURE_DIR="$out/acier" godot --fixed-fps 24 --write-movie "$out/acier/cut.avi" --main-pack "$pack" --script "$PWD/tools/steel.gd" -- exercise 0 touch trace
+CAPTURE_DIR="$out/watch" godot --fixed-fps 24 --write-movie "$out/watch/play.avi" --main-pack "$pack" --script "$PWD/tools/air_watch.gd" -- exercise 0 touch trace
+python3 tools/cut_window.py "$out/jeu" "$out/Au-clocher.mp4" --bolt
+python3 tools/cut_column.py "$out/acier" "$out/Acier-et-noyer.mp4"
+python3 tools/cut_window.py "$out/watch" "$out/Les-ailes-du-matin.mp4" --watch
+python3 tools/check_optics_films.py "$out" "$out"
 ```
 
 ### Vérifier les paysages et les films de la 0.23.0
@@ -786,4 +825,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.23.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.24.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

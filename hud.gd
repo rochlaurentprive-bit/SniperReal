@@ -16,18 +16,10 @@ var gradient
 
 
 func _ready():
-	var shader = Shader.new()
-	shader.code = """shader_type canvas_item;
-	uniform float hurt=0.;
-	void fragment(){
-	 vec2 uv=UV-.5;
-	 float v=smoothstep(.15,.78,length(uv));
-	 float n=fract(sin(dot(floor(FRAGCOORD.xy),vec2(12.9898,78.233)))*43758.5453);
-	 COLOR=vec4(.02+hurt,.04,.055,clamp(v*(.66+hurt*.35)+n*.06,0.,.98));
-	}"""
 	grain = ColorRect.new()
 	grain.material = ShaderMaterial.new()
-	grain.material.shader = shader
+	grain.material.shader = preload("res://eyepiece.gdshader")
+	grain.material.set_shader_parameter("wear", preload("res://art/weapon/patina.res"))
 	grain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	grain.z_index = -1
 	add_child(grain)
@@ -92,6 +84,9 @@ func _draw():
 	c = Vector2(w, h) * .5
 	grain.size = Vector2(w, h)
 	grain.material.set_shader_parameter("hurt", maxf(0, g.pain * 1.6))
+	grain.material.set_shader_parameter("aperture", 0.)
+	grain.material.set_shader_parameter("approach", 0.)
+	grain.material.set_shader_parameter("aspect", w / h)
 	if g.album.exposing:
 		var box = Rect2(g.album.crop(Vector2(w, h)))
 		draw_rect(Rect2(0, 0, w, box.position.y), INK)
@@ -386,14 +381,22 @@ func intro():
 
 
 func scope_view():
-	var radius = h * .46
-	var r = w * 1.3
-	ring(c, radius + r * .5, Color("050809"), r)
-	for j in 14:
-		ring(c, radius - j * 3, Color(0, 0, 0, .105 * (14 - j) / 14.), 5)
-	ring(c, radius, Color("28292a"), 5)
-	ring(c, radius + 6, Color("121819"), 4)
-	ring(c, radius - 3, Color("838374"), 1)
+	var settle = smoothstep(.74, 1., g.ads)
+	var aperture = lerpf(.315, .46, settle)
+	var radius = h * aperture
+	var held = g.steady and g.breath > 0.
+	var eye = Vector2(sin(g.clock * 1.9), cos(g.clock * 2.5)) * (.002 if held else .009)
+	eye += g.gun.offset * 2.2 + Vector2(.046, .062) * g.kick
+	eye += Vector2(-.041, .06) * (1. - settle)
+	var sun = g.cam.global_basis.inverse() * g.world.sun.global_basis.z
+	var axis = Vector2(sun.x, -sun.y) + Vector2(-.1, -.38)
+	var tint = g.world.sun.light_color
+	grain.material.set_shader_parameter("aperture", aperture)
+	grain.material.set_shader_parameter("approach", 1. - settle)
+	grain.material.set_shader_parameter("eye", eye.limit_length(.1))
+	grain.material.set_shader_parameter("simple", g.economy)
+	grain.material.set_shader_parameter("light_axis", axis.normalized())
+	grain.material.set_shader_parameter("daylight", Vector3(tint.r, tint.g, tint.b))
 	for a in [Vector2.RIGHT, Vector2.DOWN]:
 		line(c - a * radius, c + a * radius, Color.BLACK, 1.35)
 		for s in [-1, 1]:
@@ -422,9 +425,10 @@ func play():
 	if g.ads >= .74:
 		scope_view()
 	else:
+		grain.material.set_shader_parameter("approach", smoothstep(.52, .74, g.ads))
 		for i in 4:
 			var a = Vector2.RIGHT.rotated(i * PI * .5)
-			line(c + a * 6, c + a * 15, WHITE, 1.5)
+			line(c + a * 6, c + a * 15, Color(WHITE, 1. - smoothstep(.52, .71, g.ads)), 1.5)
 		var heading = wrapf(-rad_to_deg(g.yaw), 0, 360)
 		for i in range(-10, 11):
 			var x = c.x + i * 23 - fmod(heading, 5.) * 4.6

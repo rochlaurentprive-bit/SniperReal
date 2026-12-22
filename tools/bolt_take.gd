@@ -88,7 +88,13 @@ func run():
 	for n in 240:
 		drive(n)
 		g._process(1. / 24.)
-		var save = n in STILLS
+		var save = (
+			n in STILLS
+			or (
+				"study" in g.args
+				and ((n >= 162 and n <= 168) or (n >= 192 and n <= 198) or (n >= 119 and n <= 124))
+			)
+		)
 		if not proof or save or n in [0, 31, 67, 95, 161, 191, 201]:
 			await RenderingServer.frame_post_draw
 		if save:

@@ -67,6 +67,11 @@ vec3 ocular(vec3 look, mat3 axis_to_world) {
 	ret+=vec3(.168,.215,.198)*stop*(1.-.8*length(pupil));
 	ret+=vec3(.61,.7,.76)*exp(-39.*dot(p+vec2(.39,-.52)+axis*.71,p+vec2(.39,-.52)+axis*.71));
 	ret+=vec3(.134,.082,.042)*exp(-19.*length(p-axis*.48-vec2(.24,-.41)));
+	// The head blocks the sky when the eye reaches the exit pupil.
+	// Let the etched wires resolve on the glass before the optical view.
+	float near_eye = 1.-smoothstep(.15,.245,local_eye.z);
+	float wires = 1.-smoothstep(.002,.009,min(abs(p.x),abs(p.y)));
+	ret *= (1.-.72*near_eye)*(1.-.91*near_eye*wires);
 	return ret*(1.-.9*smoothstep(.75,1.01,r));
 }
 

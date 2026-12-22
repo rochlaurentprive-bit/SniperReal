@@ -1,5 +1,33 @@
 # Journal de production
 
+## 0.24.0 • 22 décembre 2026
+
+### À travers le verre
+
+![Vol au-dessus de la route de Normandie, grossissement ×6](docs/oculaire.jpg)
+
+La mise en joue dure toujours 0,23 seconde. Le verre de la lunette finit sa course au centre de l’image. À l’approche de l’œil, le reflet du ciel s’atténue et deux fils apparaissent sur le verre. Le diamètre de la première ouverture du masque correspond à celui du verre projeté depuis la caméra. La zone visible s’agrandit ensuite avec le zoom.
+
+Le bord de la lunette reprend les 64 stries de la bague du modèle en trois dimensions. La lumière vient du soleil de la région. L’ombre intérieure se décale selon le mouvement, la respiration et le recul. Retenir son souffle réduit l’oscillation. Le point de visée et la direction du tir restent sur l’axe de la caméra. Le masque partage la passe du grain de l’image. En mode Éco, le matériau omet les stries et la lecture de la texture d’usure.
+
+### Le geste du rechargement
+
+![Rotation du poignet et éjection de la douille en mission 01](docs/poignet.jpg)
+
+Le poignet et la manche accompagnent la levée du levier. Le fusil bouge à la butée arrière et au verrouillage. Pendant le chargement, la cartouche supérieure s’enfonce sous celle que les doigts poussent dans le magasin. Une fois lâchée, la nouvelle cartouche remonte de quatre millimètres et le bras de soutien redresse le fût.
+
+L’ancienne animation faisait sauter la cartouche de plus de sept millimètres au moment de la lâcher. Le nouveau raccord a été contrôlé sur 150 insertions, dans les deux qualités et les cinq régions. L’écart entre les poses mesurées dix microsecondes avant et après l’insertion reste inférieur à 0,1 mm. Le contrôle mécanique et celui de la mise en joue totalisent 6 790 vérifications. Le banc du fusil a également contrôlé 5 905 contacts avec les doigts et 450 positions de douille.
+
+### Essais et prises de vue
+
+- Les tests automatisés ont terminé 25 missions et vérifié 120 trajets sur les sources puis les ressources du paquet signé. Les 96 cas de recharge et les 36 configurations tactiles sont passés. Le carnet hors ligne contient les 25 clichés de contrôle.
+- Le contrôle du masque sur fond blanc couvre trois formats d’écran et deux qualités. Les 31 images par pilote ont permis de vérifier la zone claire, l’ombre décentrée, la stabilité du réticule et la disparition du masque en pause.
+- Les [30 paires d’images de jeu](docs/oculaire-es-0.24.0.csv) produites sous Mesa avec OpenGL 4.5 et OpenGL ES 3.0 ont un écart absolu moyen de 0,38 sur 255 par canal. Les deux simulations utilisent les mêmes entrées. Le relevé ES saute une partie des rendus intermédiaires.
+- Les films *Au clocher* et *Les ailes du matin* montrent la mission 01 avec des gestes tactiles simulés. *Acier et noyer* change le cadrage pour présenter le fusil dans les cinq régions. Les fichiers encodés comptent 648 images à eux trois. La vérification de 61 captures témoins relève un écart moyen maximal de 0,68 sur 255 après réduction en niveaux de gris. Le décalage maximal mesuré pour les tirs du joueur est de 6,25 ms.
+- Le [mode de reproduction](README.md#vérifier-la-lunette-et-reproduire-les-prises-de-la-0240) couvre aussi le comparateur hors ligne de 32 paires d’images entre les versions 0.23.0 et 0.24.0.
+
+L’APK ARM64 de code 24 garde le certificat de test de la version précédente. Les signatures v2 et v3, l’alignement et les 309 fichiers extraits ont été vérifiés. Aucun test sur téléphone ou manette physique. Le rendu à la lunette utilise encore un masque graphique. La cadence des films est fixée à 24 images par seconde dans Godot sur ordinateur. Le jeu fournit la stéréo, le mixage 5.1 des films est reconstruit hors ligne.
+
 ## 0.23.0 • 22 décembre 2026
 
 ### Les cinq vallées

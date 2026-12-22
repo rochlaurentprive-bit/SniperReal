@@ -22,6 +22,10 @@ const READY = .67
 const FEED = .68
 const SEAT = .43
 const SHUT = .64
+# Presentation receives eased ADS. The glass is centred just before the HUD takes over.
+const ALIGN = .74 * .74 * (3. - 2. * .74)
+const REST = Vector3(0., .001, -.132)
+const PRESSED = Vector3(.0015, -.003, -.132)
 const PINCH = Vector3(-.004, -.018, -.020)
 const LEVER = Vector3(.087, -.019, 0)
 var action
@@ -166,8 +170,20 @@ func pose(clock, kick, ads, cool, loading, remaining, total):
 	turn = turn.lerp(Vector3(.052, -.136, .23), cycle)
 	base = base.lerp(Vector3(-.094, -.122, -.493) + bob, load_pose)
 	turn = turn.lerp(Vector3(.026, -.63, .48), load_pose)
-	position = base.lerp(Vector3(0, -.082, -.119), ads)
-	rotation = turn.lerp(Vector3.ZERO, ads)
+	# The lever torques the stock and hits the rear stop. Each push into
+	# the magazine lowers the fore-end, then the supporting hand recovers.
+	var loop = fmod(maxf(f - READY, 0.), FEED) if total > 0. and tail > SHUT else 0.
+	var seat = smoothstep(.325, SEAT, loop)
+	var push = seat * (1. - smoothstep(SEAT, .62, loop))
+	var stop = smoothstep(.46, .57, f) * (1. - smoothstep(.57, .74, f))
+	var lock = smoothstep(.12, .205, tail) * (1. - smoothstep(.205, .36, tail))
+	base += Vector3(.004 * raise_handle, -.007 * push, .012 * stop - .006 * lock)
+	turn += Vector3(
+		.026 * stop - .023 * push, .016 * lock, .063 * raise_handle - .041 * push - .04 * lock
+	)
+	var align = smoothstep(0., ALIGN, ads)
+	position = base.lerp(Vector3(0, -.082, -.149), align)
+	rotation = turn.lerp(Vector3.ZERO, align)
 	action.rotation.z = raise_handle * .79
 	action.position = Vector3(0, 0, -.033 + .094 * pull)
 	var home = Vector3(.034, -.055, .038)
@@ -175,6 +191,7 @@ func pose(clock, kick, ads, cool, loading, remaining, total):
 	var palm = home.lerp(knob, reach)
 	palm += Vector3(.051, .041, .02) * sin(PI * reach)
 	var rot = Vector3(.12, .53, -1.02).lerp(Vector3(.33, .51, -.56), reach)
+	rot += Vector3(.16 * pull, -.12 * pull, .37 * raise_handle) * reach
 	# Fingers open on approach, close around the knob, then pinch
 	# the rim of the incoming round during each individual feed.
 	var spread = sin(PI * reach)
@@ -183,18 +200,16 @@ func pose(clock, kick, ads, cool, loading, remaining, total):
 	round_in.visible = false
 	if total > 0.:
 		var lift = smoothstep(.57, READY + .05, f) * smoothstep(.46, SHUT + .02, tail)
-		var loop = fmod(maxf(f - READY, 0.), FEED)
 		var place = smoothstep(.055, .36, loop) * (1. - smoothstep(SEAT, .66, loop))
 		var high = Vector3(.222, -.247, .075)
-		var seat = smoothstep(.33, SEAT, loop)
 		var release = smoothstep(.398, .49, loop) * (1. - smoothstep(.505, .626, loop))
 		pinch = lift * (1. - release)
 		spread = maxf(spread, lift * release * .92 + sin(PI * lift) * .81)
 		thumb = maxf(thumb, spread)
-		var port = Vector3(.015 - .009 * seat, .022 - .018 * seat, -.135)
+		var port = Vector3(.015, .022, -.135).lerp(PRESSED, seat)
 		var feed = high.lerp(port, place) + Vector3(.041, .082, 0) * sin(PI * place)
 		var angle = (
-			Vector3(.403 + .08 * seat, 1.49, -.045) + Vector3(.14, -.35, -.19) * (1. - place)
+			Vector3(.403 + .08 * push, 1.49, -.045) + Vector3(.14, -.35, -.19) * (1. - place)
 		)
 		var grasp = Basis.from_euler(angle) * PINCH
 		palm = palm.lerp(feed - grasp, lift) + Vector3(.065, .045, .032) * sin(PI * lift)
@@ -206,11 +221,22 @@ func pose(clock, kick, ads, cool, loading, remaining, total):
 	paint.set_shader_parameter("flex", gesture)
 	# The next cartridge is visible only through the open receiver.
 	chamber.visible = ammo > 0 and pull > .31
-	chamber.position = Vector3(0., -.009 + .01 * pull, -.132 - .097 * (1. - pull))
+	chamber.position = REST + Vector3(0., -.01, -.097) * (1. - pull)
+	# Before the seat event this mesh shows the previous top round.
+	# At that instant it takes over the incoming round at the same pose.
+	if loop < SEAT:
+		chamber.position.y -= .016 * smoothstep(.366, SEAT, loop)
+	else:
+		chamber.position = PRESSED.lerp(REST, smoothstep(SEAT, .554, loop))
 	glove.position = palm
 	glove.rotation = rot
 	sleeve.position = palm + glove.basis * Vector3(0, .003, .103)
-	sleeve.basis = basis.inverse() * Basis.from_euler(Vector3(.58, .91, -.45))
+	sleeve.basis = (
+		basis.inverse()
+		* Basis.from_euler(
+			Vector3(.58 - .14 * pull, .91 + .11 * pinch, -.45 + .24 * raise_handle - .19 * pinch)
+		)
+	)
 	var age = t - .52
 	spent.visible = age >= 0. and age < .42
 	if spent.visible:
