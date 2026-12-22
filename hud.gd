@@ -805,7 +805,9 @@ func awareness():
 		return
 	var urgent = watch.status == watch.CONTACT
 	var title = "REPÉRÉ" if urgent else ("RECHERCHE" if watch.status == watch.SEARCH else "SOUPÇON")
-	if watch.sweeping:
+	if watch.scattering:
+		title = "DISPERSION"
+	elif watch.sweeping:
 		title = "RATISSAGE"
 	elif watch.discovery:
 		title = "GARDE À TERRE"

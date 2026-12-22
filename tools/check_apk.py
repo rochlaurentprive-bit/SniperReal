@@ -189,7 +189,8 @@ def run(apk, previous, pack=None):
         require("assets/sound/detent.ogg.import" in files, "bague de zoom")
         require({"assets/footfall.gdc","assets/sole.gdshader"} <= files, "empreintes")
         steps = [f"pas_{m}_{side}" for m in ("boue","herbe","feuilles","neige","cailloux") for side in range(2)]
-        for name in steps + ["manche", "prise", "affut", "cachet", "plumes", "ailier", "coda_estuaire", "coda_lavande", "coda_sapins", "coda_givre", "coda_acier", "coda_courrier", "beacon", "pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
+        require("assets/disperse.gdc" in files,"réflexe de protection")
+        for name in steps + ["sangle", "manche", "prise", "affut", "cachet", "plumes", "ailier", "coda_estuaire", "coda_lavande", "coda_sapins", "coda_givre", "coda_acier", "coda_courrier", "beacon", "pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
             path = f"assets/sound/{name}.ogg.import"
             require(path in files, path)
             clip = re.search(rb'path="res://([^"]+)"', z.read(path))

@@ -1,4 +1,24 @@
 # Journal de production
+## 0.49.0 • 22 décembre 2026
+
+### La patrouille se disperse
+
+Un tir manqué pendant la salve de la mission 01 offre désormais une occasion de se déplacer. Le premier garde protège sa tête, court vers les caisses à gauche, puis se baisse pour guetter la route. Son voisin cherche sa propre place. La lunette permet de suivre le mouvement. La mention « Dispersion » disparaît quand la patrouille reprend sa ronde.
+
+![La sentinelle fléchit et protège sa tête, vue depuis la caméra de test](docs/dispersion.jpg)
+
+**Perception.** Une balle manquée doit passer à moins de 2,75 m du torse avant de toucher le décor. Le réflexe dure 0,68 s et le délai de réactivation atteint 7,2 s. La sentinelle peut garder en mémoire un bruit déjà entendu ou reprendre une recherche en cours. Quand l’artillerie masque le départ, le garde ne connaît que le passage de la balle à proximité. Un contact visuel ultérieur prime sur le repli.
+
+**Déplacement et animation.** Les gardes évaluent les obstacles à deux hauteurs et réservent des places distinctes. Ils essaient jusqu’à quatre trajets vers un abri à moins de neuf mètres de marche. Sans abri accessible, ils tentent de s’écarter. Le bras libre se lève, l’autre poignet garde le contact avec la crosse et la hauteur de cible suit le mouvement. Au démarrage, un bruitage original de sangle et de gourde se fait entendre depuis chaque garde en mouvement.
+
+**Vérifications.** Les 250 essais contrôlés couvrent cinq régions, cinq postes, cinq fréquences de simulation et deux positions du joueur hors de vue. Les gardes ont tous atteint un abri et le déplacement du joueur invisible n’a changé aucun de leurs trajets. Au [premier poste de chaque région](docs/dispersion-0.49.0.csv), le tir à l’image 76 entraîne un départ à l’image 93 et une arrivée à l’image 129. Les relevés sont identiques dans les deux modes graphiques et entre la simulation sans affichage et Mesa OpenGL ES 3.0. Les tests de campagne sur sources et ressources Android ont terminé les 25 missions, vérifié 50 distinctions et 120 chemins. Les contrôles ont aussi porté sur la recherche en groupe, la diversion, les témoins, les impacts, la marche, les empreintes, la boussole et 36 configurations tactiles.
+
+**Prise.** Le test rejoue le même tir en 0.48.0 et 0.49.0. La première sentinelle restait immobile dans la version précédente. Elle se déplace maintenant de 4,97 m vers la gauche. Les deux prises de la 0.49.0 ont les mêmes positions, hauteurs de cible et données de détection sur leurs 288 images. La caméra extérieure est réservée à la démonstration. Prises Godot à 24 images par seconde en temps simulé sur PC avec manette simulée et cadrage assisté. Les films HD proposent un mixage 5.1 reconstruit hors ligne et une piste stéréo.
+
+**Android.** Version 49, ARM64, API minimale 24 et cible 36. Signatures v2 et v3 et continuité du certificat vérifiées. Les 496 ressources du paquet de test correspondent octet pour octet à celles de l’APK. SHA-256 `c52dddcd71485a80499351851164e32907390ee702cec72552db2be687ea4d83`.
+
+**Limites.** La couverture est estimée depuis la direction horizontale du tir et des volumes de collision simples. Elle peut rester partielle. Les trajectoires sont instantanées et le réflexe ne concerne que les tirs manqués. Les positions d’essai ne couvrent pas toutes les configurations possibles. L’installation, le débit d’images sur téléphone, la manette physique et la sortie multicanale sur appareil restent à vérifier.
+
 ## 0.48.0 • 22 décembre 2026
 
 ### La boussole au poignet

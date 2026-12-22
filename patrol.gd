@@ -3,7 +3,10 @@ extends RefCounted
 ## to the player's transform. A report can start a search but cannot authorize fire.
 enum { ROUTINE, CURIOUS, CONTACT, SEARCH, RETURNING }
 const EYE = Vector3(0, 1.57, 0)
-enum { NONE, CHECK, WATCH, EXAMINE, COVER }
+enum { NONE, CHECK, WATCH, EXAMINE, COVER, EVADE }
+const Disperse = preload("res://disperse.gd")
+var startles = 0
+var scattering = false
 const Sweep = preload("res://sweep.gd")
 var sweeping = false
 var sweeps = 0
@@ -22,6 +25,8 @@ var search_time = 0.
 
 func reset(guards):
 	status = ROUTINE
+	startles = 0
+	scattering = false
 	sweeping = false
 	sweeps = 0
 	discovery = false
@@ -37,6 +42,13 @@ func reset(guards):
 		e.merge(
 			{
 				"mode": ROUTINE,
+				"resolve": 0.,
+				"follow_up": false,
+				"shield": 0.,
+				"away": 1.,
+				"shelter": e.start,
+				"protected": false,
+				"incoming": Vector3.ZERO,
 				"sweep": Sweep.OFF,
 				"probe": e.start,
 				"tracked": false,
@@ -272,10 +284,14 @@ func nearest_open(p):
 	return Vector2i(999, 999)
 
 
-func route(g, e, goal):
+func ensure_grid(g):
 	if grid == null:
 		grid = g.navigation_grid()
 		grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+
+
+func route(g, e, goal):
+	ensure_grid(g)
 	var start = nearest_open(e.body.position)
 	var dest = nearest_open(goal)
 	if not grid.is_in_boundsv(start) or not grid.is_in_boundsv(dest):
@@ -326,6 +342,8 @@ func follow_sound(g, e, dt):
 
 func travel(g, e, dt):
 	var searching = e.mode == SEARCH
+	if searching and e.task == EVADE:
+		return Disperse.travel(self, g, e, dt)
 	if searching and e.sweep != Sweep.OFF:
 		return Sweep.travel(self, g, e, dt)
 	if searching and e.task in [EXAMINE, COVER]:
@@ -367,8 +385,12 @@ func notice(g, e, dt, speed):
 	var gap = p.distance_to(g.pos)
 	e.wary = maxf(0., e.wary - dt)
 	e.confirmed = maxf(0., e.confirmed - dt)
-	var visible_now = sees(g, e, speed)
 	e.timer = maxf(0., e.timer - dt)
+	e.resolve = maxf(0., e.resolve - dt)
+	if e.shield > 0.:
+		e.shield = maxf(0., e.shield - dt)
+		return false
+	var visible_now = sees(g, e, speed)
 	if visible_now:
 		g.world.reeds.seen = true
 		Sweep.observe(e, g.pos, dt)
@@ -411,6 +433,14 @@ func notice(g, e, dt, speed):
 	if lost and Sweep.begin(self, g, e, g.enemies):
 		sweeps += 1
 	e.meter = maxf(0., e.meter - dt * .42)
+	if e.mode == SEARCH and e.task == EVADE and e.timer <= 0. and e.follow_up:
+		# Resume the earlier report only. The guard cannot update its
+		# coordinates without hearing or seeing the player again.
+		e.task = NONE
+		e.timer = 3.
+		e.phase = 0
+		e.follow_up = false
+		e.path.clear()
 	if e.mode == SEARCH and e.timer <= 0.:
 		e.sweep = Sweep.OFF
 		e.task = NONE
@@ -421,6 +451,7 @@ func notice(g, e, dt, speed):
 
 func step(g, dt, speed):
 	discover(g, dt)
+	scattering = false
 	discovery = false
 	sweeping = false
 	diverted = false
@@ -437,7 +468,8 @@ func step(g, dt, speed):
 				if old < .48 and e.fall >= .48 and b.position.distance_to(g.pos) < 45.:
 					g.sound("kit", -12., b.position + Vector3.UP * .18)
 			continue
-		if b.position.distance_to(g.pos) > 115. and e.mode == ROUTINE:
+		if b.position.distance_to(g.pos) > 115. and e.mode == ROUTINE and e.shield <= 0.:
+			e.resolve = maxf(0., e.resolve - dt)
 			continue
 		var walking = notice(g, e, dt, speed)
 		var alert = 0.
@@ -454,6 +486,15 @@ func step(g, dt, speed):
 		b.crouching = (
 			(e.task == EXAMINE and e.phase == 2 and e.inspect < 1.52)
 			or (e.sweep == Sweep.HOLD and e.inspect > .4 and e.timer > 1.)
+		)
+		var evading = e.task == EVADE
+		b.scrambling = evading
+		if evading:
+			b.crouching = e.shield > 0. or (e.phase == 2 and e.timer > 1.12)
+			alert = .72
+			elevation = 0.
+		b.brace = (
+			e.away * smoothstep(.04, .31, e.shield) * smoothstep(0., .134, Disperse.DUCK - e.shield)
 		)
 		b.animate(dt, g.elapsed, e.stride, walking, alert, elevation)
 		if b.gait.contact >= 0 and b.gait.last_length > .21 and b.position.distance_to(g.pos) < 38.:
@@ -476,17 +517,23 @@ func step(g, dt, speed):
 			weight = 2. + e.meter
 		elif e.mode == SEARCH:
 			weight = (
-				1.85
-				if e.sweep != Sweep.OFF
-				else (.15 if e.task in [CHECK, WATCH] else 1.) + e.timer / 10.
+				1.94
+				if evading
+				else (
+					1.85
+					if e.sweep != Sweep.OFF
+					else (.15 if e.task in [CHECK, WATCH] else 1.) + e.timer / 10.
+				)
 			)
 		if weight > priority:
 			priority = weight
+			scattering = evading
 			sweeping = e.sweep != Sweep.OFF
 			diverted = e.task in [CHECK, WATCH]
 			discovery = e.task in [EXAMINE, COVER]
 			status = CURIOUS if weight >= 2. and weight < 4. else e.mode
-			level = e.timer / (Sweep.DURATION if sweeping else 8.) if status == SEARCH else e.meter
+			var duration = Disperse.DURATION if evading else (Sweep.DURATION if sweeping else 8.)
+			level = e.timer / duration if status == SEARCH else e.meter
 			var diff = b.position - g.pos
 			bearing = wrapf(atan2(diff.x, -diff.z) + g.yaw, -PI, PI)
 		if g.hp <= 0:

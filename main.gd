@@ -147,6 +147,7 @@ func _ready():
 		"coda_courrier",
 		"shutter",
 		"swing",
+		"sangle",
 		"manche",
 		"prise",
 		"gravel",
@@ -826,8 +827,9 @@ func shoot():
 		sound("hit", -10)
 	else:
 		record.misses += 1
+		var surface = world.impacts.trace(world, a, ray)
+		Patrol.Disperse.passing(patrol, self, a, surface.point if surface else end)
 		if not testing:
-			var surface = world.impacts.trace(world, a, ray)
 			if surface:
 				msg("Impact  ·  " + world.impacts.LABELS[surface.kind])
 				ttl = .94

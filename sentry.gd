@@ -27,6 +27,9 @@ var recoil = 0.
 var offset = 0.
 var unarmed = false
 var beacon_pose = -1.
+var scrambling = false
+var tuck = 0.
+var brace = 0.
 var inspecting = false
 var signalling = false
 var crouching = false
@@ -62,6 +65,9 @@ func attach(instance):
 
 func reset_pose(seed_):
 	onset.clear()
+	scrambling = false
+	tuck = 0.
+	brace = 0.
 	inspecting = false
 	signalling = false
 	crouching = false
@@ -88,7 +94,7 @@ func link(index, start, end, length_):
 
 
 func drop_height():
-	return .39 * smoothstep(0., 1., squat)
+	return .39 * smoothstep(0., 1., squat) + .105 * absf(brace)
 
 
 func animate(dt, time, _stride, walking, alert, elevation = 0.):
@@ -108,6 +114,14 @@ func animate(dt, time, _stride, walking, alert, elevation = 0.):
 	var chest = (
 		Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, .042 * pace + .086 * raised + .401 * low)
 	)
+	# Twist away from the passing round, chin down, left hand up.
+	var duck = absf(brace)
+	tuck = move_toward(tuck, float(scrambling), dt * 6.)
+	if tuck > 0.:
+		chest *= Basis(Vector3.RIGHT, .14 * tuck * pace)
+	if duck > 0.:
+		rise -= .088 * duck
+		chest = Basis(Vector3.FORWARD, .32 * brace) * Basis(Vector3.RIGHT, .22 * duck) * chest
 	var pivot = Vector3(0, .87, 0)
 	var trunk = Transform3D(
 		chest, pivot - chest * pivot + Vector3(.019 * sway, rise + .004 * breathing, 0)
@@ -116,7 +130,9 @@ func animate(dt, time, _stride, walking, alert, elevation = 0.):
 	var scan = (.41 * sin(time * 1.32 + offset) + .12 * sin(time * 2.3 + offset)) * (1. - raised)
 	var head = (
 		Basis(Vector3.UP, scan)
-		* Basis(Vector3.RIGHT, .034 * breathing + .06 * raised + .44 * glance + .63 * low)
+		* Basis(
+			Vector3.RIGHT, .034 * breathing + .06 * raised + .44 * glance + .63 * low + .28 * duck
+		)
 	)
 	set_bone_pose(
 		1, Transform3D(head, trunk * Vector3(-.049 * raised, 1.448 - .029 * raised, .028))
@@ -131,6 +147,17 @@ func animate(dt, time, _stride, walking, alert, elevation = 0.):
 	# Keep the butt near the right shoulder as the left hand signals.
 	gun_basis = Basis(Vector3.UP, -1.10 * low) * gun_basis
 	gun_basis *= Basis(Vector3.RIGHT, .17 * wave + .23 * low)
+	# Carry low across the chest while breaking cover. The right hand
+	# retains the stock even as the other hand shields the head.
+	var lower = maxf(duck, tuck)
+	if lower > 0.:
+		var angle = (
+			Basis(Vector3.UP, .79 - .53 * duck)
+			* Basis(Vector3.RIGHT, .32 + .23 * duck + .08 * sway)
+		)
+		var sling = Vector3(-.235 + .035 * sway, 1.16 + rise - .105 * duck, .183 + .11 * low)
+		gun_basis = gun_basis.slerp(angle, lower)
+		butt = butt.lerp(sling, lower)
 	var weapon = Transform3D(gun_basis, butt)
 	set_bone_pose(10, weapon)
 	muzzle = weapon * Vector3(0, .047, 1.055)
@@ -155,6 +182,9 @@ func animate(dt, time, _stride, walking, alert, elevation = 0.):
 		if i == 1 and low > 0.:
 			# Support the bent torso over the forward knee, barrel to the side.
 			wrist = wrist.lerp(Vector3(.165, .477, .415), low)
+		if i == 1 and duck > 0.:
+			var helmet = trunk * Vector3(.137, 1.661, .114)
+			wrist = wrist.lerp(helmet, duck)
 		if i == 1 and wave > 0.:
 			wrist = wrist.lerp(shoulder + Vector3(.237, .49, .127), wave)
 		if i == 1 and beacon_pose >= 0.:

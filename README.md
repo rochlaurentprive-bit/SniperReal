@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.48.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.49.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Un tir manqué pendant la salve
+
+**En Normandie, attendez le signal « Tir assourdi » et tirez juste à côté de la sentinelle.** Le garde baisse la tête, dégage sa main du fusil et se précipite vers une caisse. Vous pouvez le suivre à la lunette. Sans contact visuel, il ignore où vous êtes. Le bruit d’un autre tir, s’il est entendu, peut relancer la recherche.
+
+| Mission 01 · Lunette du joueur | Même tir · Caméra de test |
+| --- | --- |
+| ![Réaction des gardes dans la lunette](docs/dispersion-tir.jpg) | ![Le garde protège sa tête de la main](docs/dispersion.jpg) |
+
+Les gardes réagissent aux balles qui passent à moins de 2,75 m de leur torse. Les obstacles arrêtent la détection. Chacun choisit une place libre près d’un abri ou tente un écart en terrain découvert. La mention **Dispersion** signale la manœuvre. Les [essais en mode normal et Éco](docs/dispersion-0.49.0.csv) couvrent les premiers postes des cinq régions. Les images sont numérotées à partir de zéro, à 24 images par seconde.
 
 ## La boussole au poignet
 
@@ -656,7 +666,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.48.0.apk --previous build/0.47.0.apk
+python3 tools/check_apk.py build/0.49.0.apk --previous build/0.48.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -670,22 +680,22 @@ godot --headless --script tools/check_routes.gd -- check 0
 
 Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
 
-Utiliser un APK signé de la 0.48.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+Utiliser un APK signé de la 0.49.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
 
 ```sh
 set -eu
-out="$PWD/build/0.48.0"
-pack="$PWD/build/0.48.0.zip"
+out="$PWD/build/0.49.0"
+pack="$PWD/build/0.49.0.zip"
 mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
 python3 - "$pack" <<'PYTHON'
 from zipfile import ZipFile
 import sys
-with ZipFile('build/0.48.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+with ZipFile('build/0.49.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
     for key in apk.namelist():
         if key.startswith('assets/') and not key.endswith('/'):
             pack.writestr(key[7:], apk.read(key))
 PYTHON
-python3 tools/check_apk.py build/0.48.0.apk --previous build/0.47.0.apk --pack "$pack"
+python3 tools/check_apk.py build/0.49.0.apk --previous build/0.48.0.apk --pack "$pack"
 for test in beacon epilogue flights courier coda barrage
 do
   godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
@@ -713,6 +723,35 @@ node tools/check_signal_gallery.cjs "$out/Comparatif.html"
 ```
 
 Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et douze chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
+
+### Filmer la dispersion et vérifier les deux angles
+
+Le son est fourni. Pour le recréer, exécuter `python3 tools/webbing.py` puis réimporter avant l’export. Reprendre `out` et `pack` de l’extraction précédente. Les scripts externes simulent la manette et assistent le stick droit. La caméra extérieure intervient après la mise à jour de la perception et du son. Le jeu conserve la vue subjective.
+
+```sh
+mkdir -p "$out/film" "$out/reverse" "$out/postes"
+for check in disperse sweep diversion impacts gait
+do
+  godot --headless --main-pack "$pack" --script "$PWD/tools/check_$check.gd" -- exercise 0 touch
+done
+godot --audio-driver Dummy --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/check_footfall.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/postes" MESA_GLES_VERSION_OVERRIDE=3.0 godot --rendering-driver opengl3_es --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/check_scatter.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/film" godot --write-movie "$out/film/play.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/disperse_take.gd" -- exercise 0 touch trace
+CAPTURE_DIR="$out/reverse" godot --write-movie "$out/reverse/play.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/disperse_take.gd" -- exercise 0 touch trace cutaway
+cmp "$out/film/dispersion.csv" "$out/reverse/dispersion.csv"
+python3 tools/cut_window.py "$out/film" "$out/Dispersion-HD.mp4" --disperse
+python3 tools/cut_window.py "$out/reverse" "$out/La-patrouille-HD.mp4" --disperse
+python3 tools/check_disperse_film.py "$out" "$out"
+```
+
+Les films HD proposent deux pistes, stéréo et 5.1 reconstruit hors ligne depuis les événements du jeu. La copie mobile stéréo alterne entre les deux angles et comporte six chapitres avec légendes françaises facultatives. Pour le comparatif facultatif, extraire aussi les ressources de l’APK précédent dans `build/0.48.0.zip` en suivant la même méthode.
+
+```sh
+mkdir -p "$out/old"
+CAPTURE_DIR="$out/old" godot --audio-driver Dummy --fixed-fps 24 --main-pack "$PWD/build/0.48.0.zip" --script "$PWD/tools/disperse_take.gd" -- exercise 0 touch proof baseline
+python3 tools/dispersion.py "$out" "$out"
+node tools/check_dispersion.cjs "$out/Le-poste.html" "$out/Dispersion.mp4"
+```
 
 ### Vérifier la boussole et reproduire le film
 
@@ -1910,4 +1949,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.48.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.49.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

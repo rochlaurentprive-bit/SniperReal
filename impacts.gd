@@ -1,6 +1,6 @@
 extends RefCounted
-## Visual surface queries run once per missed shot. Movement, perception and the
-## campaign's cover checks still use the original, coarser collision volumes.
+## A missed shot ends on the first rendered surface. The same endpoint
+## bounds the passing round. Solid cover still uses the gameplay volumes.
 const LIMIT = 24
 const TYPES = ["wood", "steel", "stone", "soil", "snow", "glass"]
 const LABELS = ["Bois", "Métal", "Pierre", "Terre", "Neige", "Verre"]
