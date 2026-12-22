@@ -506,7 +506,8 @@ func scope_view():
 				ticks.append(mid + offset)
 	draw_multiline(ticks, Color.BLACK, 1.5, true)
 	draw_circle(c, 2, Color("ba4524"))
-	label("×%d" % g.zoom, c.x - 85, c.y + radius - 63, 20, WHITE)
+	g.controls.magnifier.draw(self, radius, settle)
+	label(g.controls.magnifier.caption(g.zoom), c.x - 85, c.y + radius - 63, 20, WHITE)
 	label(
 		"OBJ.  %d m" % int(g.cam.position.distance_to(g.target())),
 		c.x + 21,
@@ -948,7 +949,7 @@ func control_disc(key, p, r, caption, active):
 			draw_circle(Vector2(18., 9.), 5., ink)
 			line(Vector2(10., 18.), Vector2(25., 18.), ink, 2.)
 		"zoom":
-			label("×%d" % g.zoom, 0, 9, 26, ink, 1)
+			label(g.controls.magnifier.caption(g.zoom), 0, 8, 22, ink, 1)
 		"hold":
 			draw_polyline(
 				PackedVector2Array(

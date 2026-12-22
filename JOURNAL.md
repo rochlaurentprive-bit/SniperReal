@@ -1,4 +1,24 @@
 # Journal de production
+## 0.45.0 • 22 décembre 2026
+
+### La bague de la lunette
+
+Depuis la route des Ardennes, le joueur peut garder les sentinelles du poste dans son champ de vision, puis resserrer le cadre sur l’émetteur. Dans les Vosges, un doigt règle la lunette et un autre suit la patrouille. Le repère doré reste fixe. Les graduations, les stries et les marques d’usure se déplacent au rythme du champ de vision. Un petit ressort synthétisé ponctue les changements de cran. Une vibration courte accompagne le geste sur manette compatible si l’option est activée.
+
+| Ardennes, mission 16 | Vosges, mission 11 |
+| --- | --- |
+| ![L’émetteur à travers la lunette](docs/bague-ardennes.jpg) | ![Réglage du grossissement au doigt](docs/bague-vosges.jpg) |
+
+Maintenir LT et R3, puis incliner le stick droit vers le haut ou le bas. Au relâchement de R3, le jeu attend que le stick revienne au centre avant de rétablir la rotation de la caméra. En visée tactile, glisser sur Zoom. Un geste annulé par le système retrouve sa valeur initiale. Une pression brève sur Zoom, Y ou F conserve le changement rapide. Le réglage de ×6 à ×10 est une liberté de conception par rapport au M1903A4 historique.
+
+**Contrôles effectués.** Sur les sources et les ressources extraites de l’APK, 25 victoires automatisées, 50 distinctions et 120 trajets. Les 1 907 contrôles du grossissement couvrent notamment cinq cadences de 24 à 120 Hz et cinq réglages de zone morte. Dans le rendu, 36 configurations d’interface, 54 gestes de zoom, 72 de détente et 144 d’inclinaison ont été vérifiés. Le parcours d’escorte de la mission 02 reproduit son relevé de référence. La séquence tactile a aussi été rejouée en rendu économique OpenGL ES 3.0 sur Mesa.
+
+**Images et son.** Deux prises de dix secondes, cadrage assisté et entrées simulées depuis le départ normal. Les deux films proposent une piste 5.1 reconstruite à partir des événements sonores et sa réduction stéréo. Le montage léger rassemble les deux scènes. L’exercice HTML hors ligne permet de parcourir les images extraites de la montée en grossissement. Les scripts de reproduction figurent dans le [guide](README.md#reproduire-les-essais-de-grossissement).
+
+**Paquet Android.** Code 45, ARM64, 92 115 336 octets. Continuité de signature avec la 0.44.0, signatures v2 et v3, alignement et 474 fichiers de ressources vérifiés. SHA-256 `6d099fceb2a2cb15fa2f602d5d7b357c76f6a048a06f8ae6857b50a320336777`.
+
+**Limites.** Godot 4.7.2 sur Linux, commandes simulées, films rendus hors temps réel. Installation, latence, température, vibration et performances sur téléphone restent à mesurer. Les cinq secteurs sont séparés. Le rendu reste celui d’un prototype stylisé.
+
 ## 0.44.0 • 22 décembre 2026
 
 ### Sur la piste

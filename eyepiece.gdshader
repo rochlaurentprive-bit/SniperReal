@@ -3,6 +3,8 @@ render_mode unshaded;
 
 // One pass for the existing film grain, peripheral injury and the sight.
 // All optical distances are fractions of the viewport height.
+uniform vec2 rotation_cs = vec2(1.,0.);
+uniform float turn = 0.;
 uniform float hurt = 0.;
 uniform float aspect = 1.;
 uniform float aperture = 0.;
@@ -27,9 +29,9 @@ vec3 bezel(vec2 p, float r, float d, float noise) {
 	float mottling = .79 + .28*noise;
 	float grooves = .0;
 	if (!simple) {
-		mottling *= .45+texture(wear,p*3.1).g;
+		mottling *= .45+texture(wear,mat2(rotation_cs*vec2(1.,-1.),rotation_cs.yx)*p*3.1).g;
 		// The same 64 ribs as the rear ring on the 3D model.
-		grooves = .5+.5*cos(64.*atan(p.y,p.x));
+		grooves = .5+.5*cos(64.*(atan(p.y,p.x)-turn));
 	}
 	float shoulder = smoothstep(.018,.025,d)*(1.-smoothstep(.051,.054,d));
 	float teeth = smoothstep(.055,.06,d)*(1.-smoothstep(.069,.074,d));

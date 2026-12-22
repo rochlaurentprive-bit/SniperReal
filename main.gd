@@ -164,6 +164,7 @@ func _ready():
 		"shot",
 		"bolt",
 		"lift",
+		"detent",
 		"seat",
 		"latch",
 		"step",
@@ -680,6 +681,7 @@ func reload_gun():
 		return
 	controls.trigger.reset()
 	controls.armed = false
+	controls.magnifier.reset()
 	scope = false
 	steady = false
 	reload_pending = cool > 0.
@@ -925,7 +927,7 @@ func action(a):
 		"tips":
 			tips = not tips
 		"zoom":
-			zoom = 10 if zoom == 6 else 6
+			zoom = 10 if zoom < 8. else 6
 		"reload":
 			reload_button()
 		"fire":
@@ -934,6 +936,7 @@ func action(a):
 			if reload_time <= 0 and not reload_pending:
 				scope = not scope
 				if not scope:
+					controls.magnifier.reset()
 					controls.trigger.reset()
 					steady = false
 		"crouch":
@@ -967,6 +970,9 @@ func _input(e):
 	if e is InputEventJoypadButton and e.pressed:
 		controls.use_pad(self, e)
 	if state == "play" and not controls.editing:
+		if e is InputEventJoypadButton and e.button_index == JOY_BUTTON_RIGHT_STICK:
+			controls.magnifier.button(self, e)
+			return
 		if e is InputEventKey and e.keycode == KEY_G and not e.echo:
 			if e.pressed:
 				lure.begin(self, lure.KEYBOARD)

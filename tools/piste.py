@@ -18,26 +18,27 @@ CHAPTERS = [(0, "Sur le fil"), (66, "Dans la neige"), (151, "La route"),
             (503, "Les feuilles")]
 
 
-def compact(snow, guard, output):
+def compact(snow, guard, output, *, chapters=CHAPTERS, title="Sur la piste", first=15, second=10):
+    frames = (first + second) * 24
     with TemporaryDirectory() as tmp:
         meta = Path(tmp)/"chapters.ffmeta"
-        text = ";FFMETADATA1\ntitle=Ligne de brume · Sur la piste\n"
-        ends = [n for n, _ in CHAPTERS[1:]] + [600]
-        for (frame, name), stop in zip(CHAPTERS, ends):
+        text = f";FFMETADATA1\ntitle=Ligne de brume · {title}\n"
+        ends = [n for n, _ in chapters[1:]] + [frames]
+        for (frame, name), stop in zip(chapters, ends):
             text += f"[CHAPTER]\nTIMEBASE=1/24\nSTART={frame}\nEND={stop}\ntitle={name}\n"
         meta.write_text(text, encoding="utf8")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", snow, "-i", guard, "-i", meta,
-                        "-filter_complex", "[0:a:0]atrim=end=15[a];[1:a:0]atrim=end=10[b];"
+                        "-filter_complex", f"[0:a:0]atrim=end={first}[a];[1:a:0]atrim=end={second}[b];"
                         "[0:v][a][1:v][b]concat=n=2:v=1:a=1[v][s];[v]scale=854:480,setsar=1[p]",
                         "-map", "[p]", "-map", "[s]", "-map_metadata", "2", "-map_chapters", "2",
                         "-c:v", "libx264", "-crf", "22", "-preset", "fast", "-pix_fmt", "yuv420p",
-                        "-force_key_frames", ",".join(str(n/24) for n, _ in CHAPTERS),
+                        "-force_key_frames", ",".join(str(n/24) for n, _ in chapters),
                         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", output], check=True)
     info = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams",
                                                "-show_chapters", "-of", "json", output]))
     video, audio = info["streams"][:2]
-    assert int(video["nb_frames"]) == 600 and audio["channels"] == 2
-    assert [c["tags"]["title"] for c in info["chapters"]] == [t for _, t in CHAPTERS]
+    assert int(video["nb_frames"]) == frames and audio["channels"] == 2
+    assert [c["tags"]["title"] for c in info["chapters"]] == [t for _, t in chapters]
     subprocess.run(["ffmpeg","-v","error","-xerror","-i",output,"-f","null","-"], check=True)
 
 

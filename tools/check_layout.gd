@@ -5,6 +5,7 @@ var problems = []
 var layouts = 0
 var markers = 0
 var gestures = 0
+var zoom_gestures = 0
 var leans = 0
 var closures = 0
 var output
@@ -43,6 +44,28 @@ func redraw(name = ""):
 		for other in buttons:
 			if other != key and buttons[key].intersects(buttons[other]):
 				problems.append(["overlap", key, other])
+
+
+func try_dial():
+	var ctrl = g.controls
+	var p = g.hud.buttons["zoom"].get_center()
+	var events = preload("res://check_controls.gd").new()
+	var start = g.zoom
+	g.zoom = 6.
+	events.finger(g, 5, p, true)
+	var end = p + Vector2.UP * 115.
+	events.drag(g, 5, end)
+	events.finger(g, 5, end, false)
+	if not is_equal_approx(g.zoom, 8.5) or ctrl.magnifier.owner >= 0:
+		problems.append(["dial", layouts, g.zoom])
+	tap("zoom")
+	if g.zoom != 6 or not g.scope or g.shots:
+		problems.append(["quick swap", layouts])
+	tap("zoom")
+	if g.zoom != 10 or not ctrl.pressed.is_empty():
+		problems.append(["zoom release", layouts])
+	zoom_gestures += 3
+	g.zoom = start
 
 
 func try_trigger():
@@ -180,6 +203,7 @@ func check():
 					if g.hud.w != format.x or g.hud.h != format.y:
 						problems.append(["viewport", format, g.hud.w, g.hud.h])
 					if scope:
+						try_dial()
 						try_trigger()
 					if not scope:
 						await try_reload()
@@ -213,6 +237,7 @@ func check():
 		problems.append("pause")
 	print("TOUCH CLOSURES ", closures)
 	print("TRIGGER GESTURES ", gestures)
+	print("ZOOM GESTURES ", zoom_gestures)
 	print("LEAN GESTURES ", leans)
 	print("TOUCH LAYOUTS ", layouts, " problems ", problems)
 	if problems.is_empty():

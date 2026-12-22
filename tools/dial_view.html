@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ligne de brume · La bague de la lunette</title>
+<style>
+*{box-sizing:border-box}body{max-width:1060px;background:#101719;color:#f8f2df;margin:0 auto;padding:clamp(12px,3vw,34px);font:16px/1.5 system-ui,sans-serif}
+header,nav,section,footer{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid #354649;padding-bottom:13px;text-transform:uppercase;letter-spacing:.17em;font-size:12px;font-weight:700}
+header b,output{color:#f2c486}h1{font:normal clamp(27px,4.4vw,42px)/1.12 Georgia,serif;margin:21px 0 10px}
+button{font:600 15px system-ui;background:#1c292b;color:#ece6d8;border:1px solid #546568;padding:10px 14px;min-height:44px;border-radius:3px;cursor:pointer}
+button[aria-pressed=true]{background:#efc17d;color:#121819;border-color:#efc17d}
+p{margin:6px 0 16px;color:#c6cecb}nav{justify-content:flex-start}img{display:block;width:100%;aspect-ratio:16/9;margin:14px auto;touch-action:none;user-select:none;cursor:ns-resize;background:black}
+section{flex-wrap:nowrap}input{flex:1;min-width:40px;accent-color:#efc17d;height:44px;cursor:pointer}
+output{font:600 25px system-ui;font-variant-numeric:tabular-nums;min-width:75px;text-align:center}
+footer{margin-top:17px;border-top:1px solid #354649;padding-top:12px;color:#aebbb9;font-size:13px}
+@media(max-width:550px){body{font-size:14px}nav button{flex:1;padding:8px}section button{padding:8px 10px}section{gap:3px}}
+@media(max-height:500px) and (orientation:landscape){header,h1,footer{display:none}body{padding:4px 10px;display:grid;grid-template-columns:66% 1fr;gap:5px 14px}img{grid-column:1;grid-row:1/4;margin:auto 0;max-height:95vh;object-fit:contain}nav,section,p{grid-column:2;margin:auto 0}nav button,section button{padding:5px;font-size:12px}p{font-size:13px}section{gap:3px}output{font-size:17px;min-width:47px}}
+</style>
+<header><b>Ligne de brume</b> Prise en main · 0.45.0</header>
+<h1>La bague de la lunette</h1>
+<nav><button id="snow">16 · Ardennes</button><button id="forest">11 · Vosges</button></nav>
+<p>Glissez vers le haut sur l’image pour grossir. Touchez-la brièvement pour passer à l’autre extrémité. Avec une manette standard reconnue par le navigateur, maintenez R3 et inclinez le stick droit.</p>
+<img id="scene" draggable="false" alt="Vue à travers la lunette">
+<section><button id="min" aria-label="Zoom minimal">×6</button>
+<input id="rail" type="range" min="6" max="10" step="0.01" value="8" aria-label="Grossissement">
+<button id="max" aria-label="Zoom maximal">×10</button><output id="read" for="rail"></output></section>
+<footer><span id="meta"></span><span>Exercice hors ligne sur des images du jeu. Le décor suit la prise enregistrée.</span></footer>
+<script>
+const scenes=/*SEQUENCES*/[]
+const el=id=>document.getElementById(id), image=el('scene'), rail=el('rail')
+let region=0, target=8, finger=null, prior=0, displayed=null
+const clamp=v=>Math.max(6,Math.min(10,v))
+function move(value){
+  target=clamp(value)
+  rail.value=target
+  const nearest=scenes[region].reduce((a,b)=>Math.abs(a[0]-target)<=Math.abs(b[0]-target)?a:b)
+  if(displayed===nearest)return
+  displayed=nearest
+  const [power,fov,frame,url]=nearest
+  const text='×'+power.toFixed(1).replace('.',',')
+  image.src='data:image/jpeg;base64,'+url
+  image.alt=(region?'Vosges':'Ardennes')+' · lunette '+text
+  el('read').textContent=text
+  el('meta').textContent='Image '+frame+'  ·  Champ vertical '+fov.toFixed(2).replace('.',',')+'°'
+}
+function choose(place){
+  region=place
+  el('snow').setAttribute('aria-pressed',String(place===0))
+  el('forest').setAttribute('aria-pressed',String(place===1))
+  move(target)
+}
+rail.oninput=()=>move(Number(rail.value))
+el('min').onclick=()=>move(6)
+el('max').onclick=()=>move(10)
+el('snow').onclick=()=>choose(0)
+el('forest').onclick=()=>choose(1)
+image.onpointerdown=e=>{
+  if(finger!==null)return
+  image.setPointerCapture(e.pointerId)
+  finger={id:e.pointerId,start:e.clientY,power:target,drag:false}
+}
+image.onpointermove=e=>{
+  if(!finger||e.pointerId!==finger.id)return
+  const diff=finger.start-e.clientY
+  if(Math.abs(diff)>5)finger.drag=true
+  if(finger.drag)move(finger.power+4*(diff-Math.sign(diff)*Math.min(5,Math.abs(diff)))/Math.min(168,image.clientHeight*.42))
+}
+image.onpointerup=e=>{
+  if(!finger||e.pointerId!==finger.id)return
+  image.onpointermove(e)
+  if(!finger.drag)move(finger.power<8?10:6)
+  finger=null
+}
+image.onlostpointercapture=image.onpointercancel=e=>{
+  if(!finger||e.pointerId!==finger.id)return
+  move(finger.power)
+  finger=null
+}
+function poll(now){
+  const dt=Math.min(.1,(now-prior)/1000)
+  prior=now
+  if(!finger&&navigator.getGamepads){
+    const pad=Array.from(navigator.getGamepads()).find(p=>p&&p.mapping==='standard'&&p.buttons[11]?.pressed)
+    if(pad){
+      const y=pad.axes[3]||0
+      if(Math.abs(y)>.16)move(target-Math.sign(y)*Math.pow((Math.abs(y)-.16)/.84,1.8)*3.2*dt)
+    }
+  }
+  requestAnimationFrame(poll)
+}
+choose(0)
+requestAnimationFrame(poll)
+</script>
+</html>

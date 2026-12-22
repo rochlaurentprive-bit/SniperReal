@@ -37,6 +37,7 @@ const LABELS = [
 	["Oui", "Non"],
 	["Directe", "Fine 50 %", "Fine 25 %"]
 ]
+var magnifier = preload("res://magnifier.gd").new()
 var lean = preload("res://lean.gd").new()
 var trigger = preload("res://trigger.gd").new()
 var values = DEFAULTS.duplicate()
@@ -87,6 +88,7 @@ func adjust(g, index, step):
 
 
 func reset_input(g):
+	magnifier.reset()
 	lean.reset(g)
 	trigger.reset()
 	g.lure.cancel()
@@ -145,7 +147,7 @@ func poll(g, dt, move, look, lt, rt, lb, l3):
 		armed = false
 		g.shoot()
 	var gain = option(8) if trigger.fine() or trigger.pending else 1.
-	g.aim(stick(look, true) * dt * 2.35 * gain)
+	g.aim(magnifier.filter_look(g, dt, stick(look, true)) * dt * 2.35 * gain)
 	g.steady = lb
 	g.sprint = l3
 	return stick(move, false)
@@ -169,6 +171,7 @@ func finger(g, e):
 	if not e.pressed or e.canceled:
 		if e.canceled and pressed.get(e.index, "") in ["lean_left", "lean_right"]:
 			lean.side = 0
+		magnifier.release(g, e)
 		trigger.release(g, e)
 		g.lure.release(g, e.index, e.canceled)
 		pressed.erase(e.index)
@@ -179,6 +182,7 @@ func finger(g, e):
 			g.right_id = -1
 		if e.index == scope_id:
 			scope_id = -1
+			magnifier.reset()
 			trigger.reset()
 			g.scope = false
 			g.steady = false
@@ -192,6 +196,8 @@ func finger(g, e):
 		pressed[e.index] = key
 		if key == "fire" and g.scope and option(8) < 1.:
 			trigger.begin(g, e)
+		elif key == "zoom":
+			magnifier.begin(g, e.index, e.position)
 		elif key == "pebble":
 			g.lure.begin(g, e.index)
 			if g.lure.owner == e.index and g.right_id < 0:
@@ -222,7 +228,9 @@ func finger(g, e):
 func drag(g, e):
 	if g.state != "play" or not g.touch:
 		return
-	if e.index == trigger.owner:
+	if e.index == magnifier.owner:
+		magnifier.drag(g, e.position)
+	elif e.index == trigger.owner:
 		trigger.track(g, e.position)
 		if trigger.fine():
 			g.aim(e.relative * .0033 * option(8))

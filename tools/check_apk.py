@@ -132,7 +132,7 @@ def run(apk, previous, pack=None):
                  "assets/sound/guet.ogg.import", "assets/sound/urgence.ogg.import",
                  "assets/art/courier_near.res", "assets/art/courier_far.res", "assets/art/parcels.png.import", "assets/art/liaison.res", "assets/alloy.gdshader", "assets/propeller.gdshader", "assets/terrain.gdshader", "assets/uniform.gdshader", "assets/contact.gdshader"} <= files, "ressources principales")
         for script in ["main", "campaign", "assemblies", "landscape", "models", "scenery", "world",
-                       "beacon", "courier", "sweep", "carry", "lean", "controls", "trigger", "chart", "reconnaissance", "service_record", "patrol", "satchel", "archive", "diversion", "barrage", "wing_wake", "epilogue", "cinema", "overture", "resonance", "soundscape", "armory", "sentry", "impacts",
+                       "beacon", "courier", "sweep", "carry", "lean", "controls", "magnifier", "trigger", "chart", "reconnaissance", "service_record", "patrol", "satchel", "archive", "diversion", "barrage", "wing_wake", "epilogue", "cinema", "overture", "resonance", "soundscape", "armory", "sentry", "impacts",
                        "field_radio", "short_circuit", "gait", "contact", "transport", "fracture"]:
             require(f"assets/{script}.gdc" in files, script)
         require({"assets/art/liaison_mid.res", "assets/art/liaison_far.res",
@@ -178,6 +178,7 @@ def run(apk, previous, pack=None):
         print("Dissimulation et matériau des hautes herbes présents")
         require({"assets/stores.gdc", "assets/stores.gdshader"} <= files, "dépôts et ferrures")
         require("assets/beacon.gdshader" in files, "feu de signalisation")
+        require("assets/sound/detent.ogg.import" in files, "bague de zoom")
         require({"assets/footfall.gdc","assets/sole.gdshader"} <= files, "empreintes")
         steps = [f"pas_{m}_{side}" for m in ("boue","herbe","feuilles","neige","cailloux") for side in range(2)]
         for name in steps + ["affut", "cachet", "plumes", "ailier", "coda_estuaire", "coda_lavande", "coda_sapins", "coda_givre", "coda_acier", "coda_courrier", "beacon", "pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:

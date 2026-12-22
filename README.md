@@ -1,6 +1,20 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.44.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.45.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## La bague de la lunette
+
+**Mission 16, Ardennes.** Suivez la route jusqu’à la première lanterne. Le poste radio se trouve derrière la patrouille. Levez la lunette, gardez un peu de paysage dans le cadre pour suivre les mouvements, puis resserrez la vue sur le cadran. Les chiffres gravés se déplacent sous le triangle doré. Le réticule reste au centre.
+
+| Manette · Ardennes | Tactile · Vosges |
+| --- | --- |
+| ![Réglage à la manette sur le poste radio](docs/bague-ardennes.jpg) | ![Zoom tactile pendant le passage de la patrouille](docs/bague-vosges.jpg) |
+
+- **Manette.** Maintenez LT, enfoncez le stick droit (R3) et inclinez-le vers le haut pour grossir ou vers le bas pour élargir la vue. Relâchez R3 et laissez le stick revenir au centre pour reprendre le contrôle du regard. Le stick gauche reste disponible.
+- **Tactile.** En visée, glissez verticalement depuis le bouton Zoom. Un autre doigt peut continuer à déplacer le regard pendant le geste. La disposition pour gaucher fonctionne aussi.
+- **Raccourci.** Une pression sur Y, Zoom ou F choisit ×10 en dessous de ×8 et ×6 à partir de ×8. Quitter la visée conserve la valeur pour la prochaine observation de la mission.
+
+Le grossissement continu et le fusil M1903A4 forment un choix de jouabilité. La lunette du jeu ne reproduit pas l’équipement historique standard. Les films utilisent des commandes simulées et un cadrage assisté par des pilotes de test extérieurs à l’application.
 
 ## Sur la piste
 
@@ -532,7 +546,8 @@ Associez la manette Bluetooth à Android avant de lancer le jeu. La croix direct
 | Viser et tirer | Maintenir LT puis appuyer sur RT | Visée puis Tir | Clic droit puis gauche |
 | Photographier à la lunette | A | Photo | P |
 | Album en pause, en sélection ou au rapport | Select / Back | Album | P |
-| Changer de grossissement | Y | ×6 / ×10 | F |
+| Réglage progressif de ×6 à ×10 | R3 maintenu et stick droit vertical | Glisser sur Zoom | — |
+| Changement rapide | Y | Toucher Zoom | F |
 | Lancer un galet hors lunette | Maintenir RB et relâcher | Maintenir Galet, glisser et relâcher | Maintenir G et relâcher |
 | Retenir son souffle | Maintenir LB | Souffle | Maj |
 | Recharger puis fermer après la cartouche en cours | X puis X | Recharger puis Fermer | R puis R |
@@ -608,7 +623,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.44.0.apk --previous build/0.43.0.apk
+python3 tools/check_apk.py build/0.45.0.apk --previous build/0.44.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -622,22 +637,22 @@ godot --headless --script tools/check_routes.gd -- check 0
 
 Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
 
-Utiliser un APK signé de la 0.44.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+Utiliser un APK signé de la 0.45.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
 
 ```sh
 set -eu
-out="$PWD/build/0.44.0"
-pack="$PWD/build/0.44.0.zip"
+out="$PWD/build/0.45.0"
+pack="$PWD/build/0.45.0.zip"
 mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
 python3 - "$pack" <<'PYTHON'
 from zipfile import ZipFile
 import sys
-with ZipFile('build/0.44.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+with ZipFile('build/0.45.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
     for key in apk.namelist():
         if key.startswith('assets/') and not key.endswith('/'):
             pack.writestr(key[7:], apk.read(key))
 PYTHON
-python3 tools/check_apk.py build/0.44.0.apk --previous build/0.43.0.apk --pack "$pack"
+python3 tools/check_apk.py build/0.45.0.apk --previous build/0.44.0.apk --pack "$pack"
 for test in beacon epilogue flights courier coda barrage
 do
   godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
@@ -665,6 +680,28 @@ node tools/check_signal_gallery.cjs "$out/Comparatif.html"
 ```
 
 Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et douze chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
+
+### Reproduire les essais de grossissement
+
+Après avoir extrait les ressources comme ci-dessus, garder les variables `out` et `pack`. Le script `tools/detent.py` permet de resynthétiser le clic avant un nouvel export. La source Ogg est déjà incluse. Les deux films combinent le rendu Godot et un mixage hors ligne des événements du moteur. Le lecteur HTML permet de parcourir des images enregistrées avec le doigt, le curseur ou une manette standard.
+
+```sh
+godot --headless --main-pack "$pack" --script "$PWD/tools/check_magnifier.gd" -- exercise 0 touch
+mkdir -p "$out/layout"
+CAPTURE_DIR="$out/layout" godot --audio-driver Dummy --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/check_layout.gd" -- exercise 10 touch
+for item in Ardennes-16 Vosges-11
+do
+  mission=${item#*-}
+  dir="$out/${item%-*}"
+  mkdir -p "$dir"
+  CAPTURE_DIR="$dir" godot --main-pack "$pack" --fixed-fps 24 --write-movie "$dir/play.avi" --script "$PWD/tools/dial_take.gd" -- exercise "$((mission-1))" touch trace
+  cp "$dir/bague.csv" "$out/$item.csv"
+  python3 tools/cut_window.py "$dir" "$out/$item.mp4" --dial "$mission"
+  python3 tools/check_dial_films.py "$dir" "$out/$item.mp4" "$mission"
+done
+python3 tools/dial_view.py "$out"
+node tools/check_dial_view.cjs "$out/Lunette.html"
+```
 
 ### Vérifier les empreintes et reproduire les prises de son
 
@@ -1749,4 +1786,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.44.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.45.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
