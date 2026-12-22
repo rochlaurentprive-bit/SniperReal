@@ -8,7 +8,10 @@ func _initialize():
 	)
 	grain.generate_mipmaps()
 	var pattern = ImageTexture.create_from_image(grain)
-	for kind in ["guard", "officer"]:
+	var kinds = (
+		["courier"] if "courier" in OS.get_cmdline_user_args() else ["guard", "officer", "courier"]
+	)
+	for kind in kinds:
 		for lod in ["near", "far"]:
 			var key = kind + "_" + lod
 			var data = JSON.parse_string(

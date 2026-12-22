@@ -248,11 +248,11 @@ def listening_offset(delay):
     return graph + ","
 
 
-def mix(stereo, surround, duration, fade, radio=False, listening=False):
+def mix(stereo, surround, duration, fade, radio=False, listening=False, fold=False):
     # Trim the engine's empty shutdown frames before measuring. Use one
     # constant gain per track, leaving headroom for overshoots after AAC.
     effects = f"atrim=end={duration},afade=t=out:st={duration-fade:.2f}:d={fade}"
-    delay = cue_delay(stereo, stereo.parent / "sound.jsonl")
+    delay = 0 if fold else cue_delay(stereo, stereo.parent / "sound.jsonl")
     print(f"Recalage stéréo • {delay} ms")
     offset = ""
     if listening and 0 < delay < 41:
@@ -264,6 +264,11 @@ def mix(stereo, surround, duration, fade, radio=False, listening=False):
     offset += return_to_spatial(stereo, stereo.parent / "sound.jsonl", delay)
     if radio:
         offset = align_radio(stereo, stereo.parent / "sound.jsonl", offset)
+    if fold:
+        # Alternate local shots and positional bursts share the logged frame clock.
+        # Measure the stereo fold separately, keeping directional cues and headroom.
+        stereo = surround
+        offset = "pan=stereo|FL=FL+0.707*FC+0.707*BL+0.4*LFE|FR=FR+0.707*FC+0.707*BR+0.4*LFE,"
     filters = [offset + effects, effects]
     tracks = [level(p, fx) for p, fx in zip((stereo, surround), filters, strict=True)]
     # Tame isolated near-field peaks before gain matching. Compensate

@@ -43,6 +43,7 @@ class Mesh:
     def __init__(self, detailed, officer):
         self.high = detailed
         self.officer = officer
+        self.courier = False
         self.rng = np.random.default_rng(1944)
         self.bone = 0
         self.points, self.indices = [], []
@@ -134,13 +135,22 @@ class Mesh:
                 self.box((s*32,144,88),(40,6,5),HAIR,-s*.07)
                 self.oval((s*10,98,103),(5,3,4),SHADE,7)
                 self.box((s*72,128,22),(9,45,16),HAIR)
+                if self.courier:
+                    continue
                 self.box((s*64,100,41),(7,119,11),BOOT,s*-.23,.26)
                 self.box((s*46,55,65),(54,10,9),BOOT,s*.54)
+            if self.courier:
+                self.oval((0,134,-37),(78,78,67),HAIR)
+                self.beret()
+                return
             self.box((0,42,73),(56,8,9),BOOT)
             self.box((-44,55,72),(12,14,4),EDGE,-.45)
             if self.officer:
                 self.oval((0,85,93),(24,5,6),HAIR)
         self.oval((0,134,-37),(78,78,67),HAIR)
+        if self.courier:
+            self.beret()
+            return
         if self.officer:
             # Peaked field cap with a dark visor and an unmarked brass cord.
             self.loft((0,0,0),[(148,83,105,0,.7),(155,86,110,0,1),(191,88,111,0,1)],COLLAR,24)
@@ -290,13 +300,69 @@ class Mesh:
         return self.points, self.indices
 
 
+class Courier(Mesh):
+    """Civilian field jacket, wool scarf, beret, canvas dispatch bag."""
+    def __init__(self, detailed):
+        super().__init__(detailed, False)
+        self.fabric = "355576"
+        self.courier = True
+
+    def beret(self):
+        def tilt(p, a):
+            p[1:,:,0] -= 27
+            p[1:,:,1] += 21*np.sin(a)
+        self.loft((0,0,0),[(157,82,99,0,.63),(174,88,108,0,1)],"382921",22)
+        self.loft((0,0,0),[(167,85,104,0,.7),(183,110,116,4,.9),
+                           (207,115,124,10,1),(227,83,93,9,1.1),(236,1,1,5,1)],
+                  "212c40",26,1.5,1.,tilt)
+        self.oval((-26,237,3),(6,7,5),"141a24",8)
+
+    def torso(self):
+        self.bone = 0
+        self.loft((0,0,0),[(817,177,124,0,.67),(854,196,139,0,.94),
+                  (932,181,138,0,1),(977,173,124,1,.57),(1030,180,133,0,1.03),
+                  (1170,195,137,0,1),(1250,212,148,0,1),(1334,220,137,0,.86),
+                  (1390,190,101,0,.94),(1425,90,81,0,.7),(1495,60,58,12,.7)],
+                  self.fabric,24,3.4,.77)
+        for side in (-1,1):
+            self.box((side*107,1172,125),(102,118,29),"304762",side*.05)
+            self.box((side*107,1223,144),(109,33,10),"4d6681",side*.05)
+            if self.high:
+                self.oval((side*107,1214,150),(6,6,4),GOLD,7)
+                self.box((side*116,1348,103),(66,128,27),"426185",-.53*side)
+        self.box((0,1196,151),(17,379,12),"28364e")
+        for i in range(6):
+            self.oval((0,1049+58*i,159),(7,7,5),GOLD,7)
+        self.loft((0,0,0),[(1369,113,122,12,.52),(1391,136,140,15,.95),
+                  (1432,116,133,18,1.05),(1450,124,121,17,.68),(1482,92,108,21,1)],
+                  "a64231",20,3.)
+        for i in range(2):
+            self.box((64+29*i,1332,144+i*13),(49,182-42*i,28),"ab4331",.17+.23*i)
+        # A continuous sling and a weathered document case at the hip.
+        for side in (-1,1):
+            self.box((0,1183,side*164),(38,552,17),"77472d",.63)
+        self.box((167,946,110),(156,183,143),"8f6941",-.12)
+        self.box((167,982,183),(162,83,19),"bd9053",-.12)
+        self.box((165,951,194),(20,85,9),HIDE,-.12)
+        self.box((165,938,201),(31,20,9),GOLD,-.12)
+        self.box((-146,1397,0),(38,36,321),"764325")
+
+    def weapon(self):
+        # The unarmed courier has hands bound to the two forearms.
+        for i in range(2):
+            self.bone = 7+2*i
+            self.oval((0,-314,0),(37,65,32),HIDE,10)
+            if self.high:
+                self.oval(((1-2*i)*29,-301,14),(13,32,13),HIDE,7)
+
+
 if __name__ == "__main__":
     path = Path("build")
     path.mkdir(exist_ok=True)
     pattern(path)
-    for kind in ["officer","guard"]:
+    for kind in ["officer","guard","courier"]:
         for lod in ["near","far"]:
-            obj = Mesh(lod=="near",kind=="officer")
+            obj = Courier(lod=="near") if kind=="courier" else Mesh(lod=="near",kind=="officer")
             result = obj.generate()
             (path / f"{kind}_{lod}.json").write_text(json.dumps(result))
             print(kind, lod, len(obj.points), "vertices", len(obj.indices)//3, "triangles")

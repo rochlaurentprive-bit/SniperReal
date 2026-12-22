@@ -1,6 +1,27 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.33.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.34.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Les agents de liaison
+
+![Marcel rejoint le joueur sur la route de Bayeux](docs/marcel.jpg)
+
+Dans **Le courrier de Bayeux**, levez les yeux au départ. Un homme au béret et à l’écharpe rouge vous fait signe. Approchez à moins de huit mètres, en vue directe, et choisissez **Guider** sur l’écran. À la manette, utilisez **↓** sur la croix directionnelle. Au clavier, appuyez sur **E**.
+
+- **Halte** fait accroupir l’agent sur place. Mettez-le à l’abri avant de traverser une cour surveillée. Ses pas peuvent attirer les gardes. **Suivre** le rappelle.
+- La flèche turquoise et la distance permettent de le retrouver sans se retourner. Sur la carte, cherchez **L**. Si l’agent passe devant le canon, le tir est bloqué.
+- Au repli, attendez son arrivée à sept mètres ou moins du point de sortie, en vue directe de ce point. Les conditions habituelles de sortie restent en vigueur. Pour partir sans lui, laissez-le en **Halte** à distance.
+- Chaque escorte réussie donne un quatrième galet de diversion lors des prochains départs sur ce front. Vous pouvez rejouer la mission sans perdre la récompense. Les cinq escortes sont facultatives.
+
+| Mission | Front | Agent |
+| --- | --- | --- |
+| 02 | Normandie | Marcel |
+| 07 | Provence | André |
+| 12 | Vosges | Lucien |
+| 17 | Ardennes | Émile |
+| 22 | Rhénanie | Henri |
+
+[André répond à un ordre en Provence](docs/andre.jpg) · [Attendre Marcel au repli](docs/attente-marcel.jpg) · [Parcours mesuré de Bayeux](docs/liaison-0.34.0.csv) · [Reproduire les essais](#reproduire-les-agents-de-liaison)
 
 ## Perdre la trace
 
@@ -442,7 +463,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.33.0.apk --previous build/0.32.0.apk
+python3 tools/check_apk.py build/0.34.0.apk --previous build/0.33.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -450,6 +471,62 @@ godot --headless --script tools/check_convoy.gd -- exercise 0 touch
 godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
+```
+
+### Reproduire les agents de liaison
+
+Le modèle est fourni. Pour le régénérer, lancer `python3 tools/infantry.py`, puis `godot --headless --script tools/pack_infantry.gd -- courier`. Le premier script prépare aussi les données des gardes. L’option `courier` limite la conversion aux deux niveaux de détail du civil.
+
+Les essais utilisent Godot 4.7.2, les outils Android, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg. L’export et les films nécessitent un affichage OpenGL. Le test de navigation et le parcours à blanc fonctionnent sans affichage. Les films sont rendus sous Linux à partir des ressources du paquet Android. Les pilotes de test restent extérieurs au jeu installé.
+
+```sh
+set -eu
+out="$PWD/build/0.34.0"
+pack="$PWD/build/0.34.0.zip"
+mkdir -p "$out/normandie" "$out/provence" "$out/finale" "$out/dry"
+python3 - "$pack" <<'PYTHON'
+from zipfile import ZipFile
+import sys
+with ZipFile('build/0.34.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+    for key in apk.namelist():
+        if key.startswith('assets/') and not key.endswith('/'):
+            pack.writestr(key[7:], apk.read(key))
+PYTHON
+python3 tools/check_apk.py build/0.34.0.apk --previous build/0.33.0.apk --pack "$pack"
+godot --headless --main-pack "$pack" --script "$PWD/tools/check_courier.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/dry" godot --headless --main-pack "$pack" --script "$PWD/tools/escort_run.gd" -- exercise 1 dry
+CAPTURE_DIR="$out/normandie" godot --write-movie "$out/normandie/play.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/courier_take.gd" -- exercise 1 touch trace
+CAPTURE_DIR="$out/provence" godot --write-movie "$out/provence/play.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/courier_take.gd" -- exercise 6 touch trace pad
+CAPTURE_DIR="$out/finale" godot --write-movie "$out/finale/play.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/escort_run.gd" -- exercise 1 trace
+cmp "$out/dry/mission.csv" "$out/finale/mission.csv"
+python3 tools/cut_window.py "$out/normandie" "$out/Marcel.mp4" --courier 2
+python3 tools/cut_window.py "$out/provence" "$out/Andre.mp4" --courier 7
+python3 tools/cut_window.py "$out/finale" "$out/Bayeux.mp4" --full-escort
+python3 tools/check_escort_films.py "$out/normandie" "$out/provence" "$out/finale" "$out"
+python3 tools/escort_mobile.py "$out/finale" "$out"
+python3 tools/escort_report.py "$out/finale" "$out/Bayeux.html" "$out/Bayeux-mobile.mp4"
+node tools/check_escort_report.cjs "$out/Bayeux.html" "$out/Bayeux-mobile.mp4"
+```
+
+Les prises courtes gardent le son stéréo du moteur. Pour Bayeux, les deux pistes utilisent la même chronologie des sons. Le mixage 5.1 hors ligne est également réduit en stéréo pour garder les salves et les tirs synchronisés.
+
+Le CSV commence à l’image zéro. X et Z correspondent aux coordonnées du joueur en mètres, AgentX et AgentZ à celles de Marcel. La distance est mesurée dans l’espace 3D. Le temps de mission s’arrête au début de la cinématique. Le lecteur HTML intègre le film mobile avec une carte synchronisée. En mode pas à pas, il reprend 48 images du moteur, les positions successives des deux personnages et la carte du jeu. Les commandes sont simulées. Le pilote connaît les positions des objectifs et des gardes, calcule le déplacement et oriente la visée. Ses entrées passent par les commandes du jeu. Le temps obtenu sert à vérifier la répétabilité du parcours.
+
+#### Tester une reprise depuis la 0.33.0
+
+Créer aussi `build/0.33.0.zip` à partir de l’ancien APK avec la boucle Python précédente. Le test suivant écrit une sauvegarde de la 0.33.0 dans un répertoire vierge, relance le moteur avec les ressources de la 0.34.0, termine la mission 02 avec Marcel et vérifie le déploiement de la mission 03 après un nouveau lancement. Il utilise les répertoires de données Linux pour isoler cette sauvegarde.
+
+```sh
+set -eu
+export ESCORT_TEST_DATA="$(mktemp -d /tmp/escort-test-XXXXXX)"
+export XDG_DATA_HOME="$ESCORT_TEST_DATA"
+for ESCORT_PHASE in legacy rescue reopen
+do
+  export ESCORT_PHASE
+  pack="$PWD/build/0.34.0.zip"
+  if [ "$ESCORT_PHASE" = legacy ]; then pack="$PWD/build/0.33.0.zip"; fi
+  godot --headless --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/check_escort_save.gd"
+done
 ```
 
 ### Reproduire Perdre la trace
@@ -1174,4 +1251,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.33.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.34.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

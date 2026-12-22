@@ -134,6 +134,21 @@ func menu():
 	draw_multiline_string(
 		plain, Vector2(x, 403), desc, HORIZONTAL_ALIGNMENT_LEFT, 493, 20, 3, Color("e1e4e0")
 	)
+	if g.record.has_agent(g.mission) or g.record.support(g.zone):
+		var note = "GALET +1" if g.record.support(g.zone) else "À RACCOMPAGNER"
+		label(
+			(
+				"LIAISON   /   "
+				+ g.courier.NAMES[g.zone].to_upper()
+				+ "   •   "
+				+ note
+				+ "    %d / 5" % g.record.escorted.size()
+			),
+			x,
+			480,
+			17,
+			g.courier.MINT
+		)
 	for j in 5:
 		var col = (
 			GOLD
@@ -315,6 +330,11 @@ func victory():
 		18,
 		GOLD if g.recon.complete() else accent
 	)
+	if rec.has_agent(g.mission):
+		var report = (
+			"AGENT RACCOMPAGNÉ   •   GALET +1" if g.courier.solved else "AGENT RESTÉ SUR PLACE"
+		)
+		label(report + "    •    %d / 5" % rec.escorted.size(), right, y + 264, 17, g.courier.MINT)
 	if finale:
 		label("FIN DES OPÉRATIONS", right, y + 298, 24, GOLD)
 		draw_multiline_string(
@@ -532,7 +552,17 @@ func play():
 		draw_rect(Rect2(x, 76, 213 * mix, 3), cyan)
 	awareness()
 	g.lure.draw(self)
-	if g.ttl > 0 and g.lure.owner == -1:
+	g.courier.draw(self)
+	if g.courier.at_exit:
+		label(
+			"Attendez votre agent ou choisissez HALTE pour partir seul",
+			c.x,
+			h - 127,
+			20,
+			g.courier.MINT,
+			1
+		)
+	elif g.ttl > 0 and g.lure.owner == -1:
 		label(g.notify, c.x, h - 127, 23, GOLD, 1)
 	label("%02d" % g.mag, w - 145, h - 49, 42, WHITE, 2)
 	label("/    %02d" % g.reserve, w - 132, h - 51, 25, GOLD)

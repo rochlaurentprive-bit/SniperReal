@@ -488,6 +488,12 @@ func draw_sheet(h):
 				h.draw_polyline(segment, SEA, 2.4, true)
 	if g.recon.fresh(g):
 		g.recon.plot(h, frame, corners)
+	if g.courier.body:
+		var agent = screen(h, flat(g.courier.body.position))
+		if frame.grow(-14).has_point(agent):
+			h.draw_circle(agent, 12., h.INK)
+			h.ring(agent, 12., g.courier.MINT, 2.)
+			h.label("L", agent.x, agent.y + 6, 16, g.courier.MINT, 1)
 	var markers = {3: flat(g.spawn), 1: flat(g.target()), 0: flat(g.pos)}
 	if pins.has(g.mission):
 		markers[2] = Vector2(pins[g.mission])

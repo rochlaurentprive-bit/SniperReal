@@ -29,6 +29,7 @@ var flakes
 var trailer = false
 var cleared = []
 var recon = preload("res://reconnaissance.gd").new()
+var courier = preload("res://courier.gd").new()
 var record = preload("res://service_record.gd").new()
 var delivery
 var receiver
@@ -313,6 +314,7 @@ func quality():
 
 
 func setup():
+	courier.reset()
 	barrage.stop()
 	ending.clear()
 	album.reset()
@@ -447,6 +449,9 @@ func deploy():
 	foot = 0.
 	lure.reset()
 	patrol.reset(enemies)
+	courier.deploy(self)
+	if record.support(zone):
+		lure.stock = 4
 	kick = 0
 	ttl = 0
 	hit = 0
@@ -570,6 +575,10 @@ func objectives(dt):
 				scan = 0
 			done = scan > 1.3
 	if not done:
+		courier.at_exit = false
+		return
+	if stage + 1 == route.size() and not courier.finish(self):
+		hold_time = objective_time() if goal() == "X" else 0.
 		return
 	scan = 0
 	hold_time = 0.
@@ -691,6 +700,9 @@ func aim(delta):
 func shoot():
 	if state != "play" or cool > 0 or reload_time > 0 or lure.busy():
 		return
+	if courier.obstructs(cam):
+		msg("Agent dans la ligne de mire")
+		return
 	if mag <= 0:
 		reload_gun()
 		return
@@ -800,6 +812,8 @@ func action(a):
 			save()
 		return
 	match a:
+		"escort":
+			courier.command(self)
 		"map":
 			if state in ["pause", "play"]:
 				chart.open(self)
@@ -943,7 +957,12 @@ func _input(e):
 			binding = {KEY_ESCAPE: "back", KEY_SPACE: "accept", KEY_ENTER: "accept"}
 		if state == "play":
 			binding = {
-				KEY_ESCAPE: "back", KEY_R: "reload", KEY_C: "crouch", KEY_F: "zoom", KEY_TAB: "tips"
+				KEY_ESCAPE: "back",
+				KEY_R: "reload",
+				KEY_C: "crouch",
+				KEY_F: "zoom",
+				KEY_TAB: "tips",
+				KEY_E: "escort"
 			}
 		if state == "win":
 			binding[KEY_R] = "rewatch"
@@ -988,6 +1007,7 @@ func _input(e):
 				JOY_BUTTON_A: "photo",
 				JOY_BUTTON_X: "reload",
 				JOY_BUTTON_B: "crouch",
+				JOY_BUTTON_DPAD_DOWN: "escort",
 				JOY_BUTTON_Y: "zoom",
 				JOY_BUTTON_BACK: "tips"
 			}
@@ -1125,6 +1145,8 @@ func tick(dt):
 	var local_velocity = (pos - old_pos).rotated(Vector3.UP, -yaw) / maxf(dt, .0001)
 	var busy = cool > 0. or reload_time > 0. or lure.busy()
 	var close = gun.carry.proximity(cam.transform, world.blocks) if not scope and not busy else 0.
+	if courier.distance < 8. and courier.obstructs(cam):
+		close = 1.
 	gun.carry.advance(
 		dt, Vector2(local_velocity.x, local_velocity.z), sprint and not crouch, close, scope, busy
 	)
@@ -1135,6 +1157,7 @@ func tick(dt):
 		record.wounded = true
 	if state == "play":
 		recon.step(self, dt)
+		courier.step(self, dt)
 		objectives(dt)
 		album.tick(self, dt)
 

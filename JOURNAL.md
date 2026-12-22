@@ -1,5 +1,43 @@
 # Journal de production
 
+## 0.34.0 • 22 décembre 2026
+
+### Les agents de liaison
+
+![Marcel rejoint le joueur près de Bayeux](docs/marcel.jpg)
+
+Marcel, André, Lucien, Émile et Henri attendent au départ des missions 02, 07, 12, 17 et 22. Ces cinq civils partagent une silhouette originale en deux niveaux de détail, un béret, une écharpe rouge et une sacoche. Le bras se lève pour saluer et confirmer un ordre. La marche anime les mains libres et les pieds déclenchent un son de pas localisé. Un garde proche peut entendre l’agent. Le fusil s’abaisse à proximité et le joueur ne peut pas tirer à travers son compagnon.
+
+**Guider** engage l’escorte à huit mètres ou moins, à vue. Le joueur peut demander **Halte** puis **Suivre** en touchant le bandeau, avec ↓ à la manette ou E au clavier. Un indicateur donne la direction et la distance, la carte affiche la lettre L. L’agent suit le terrain, contourne les obstacles et attend accroupi sur ordre. Il ne subit pas de dégâts. Le joueur peut l’ignorer, ou le laisser à distance et partir seul.
+
+![André s’arrête sur ordre en Provence](docs/andre.jpg)
+
+L’agent doit rejoindre un rayon de sept mètres en vue directe du point de repli. En mode Suivre, l’extraction attend son arrivée. La récompense vaut pour les cinq missions du front au prochain déploiement. Le joueur reçoit alors quatre galets au lieu de trois. Le bilan affiche le résultat et le nombre d’agents raccompagnés. Le carnet hors ligne indique le nom de chaque agent et les commandes sur les cinq fiches concernées.
+
+### Essais de navigation, de campagne et de sauvegarde
+
+- Les sources puis les ressources de l’APK passent chacune 12 253 contrôles d’escorte, dont 12 123 pas de simulation. Les 15 essais de navigation placent le joueur au repli et laissent l’agent parcourir le trajet depuis le départ. Les cinq agents arrivent à 10, 24 et 60 Hz. Le plus long trajet mesuré atteint 199,46 m en Rhénanie. Les essais couvrent aussi le tir bloqué, la reprise de marche, le départ seul et le bonus sur les 25 déploiements.
+- Les simulations de campagne conservent les 25 victoires, les 120 chemins et les 50 distinctions. Les contrôles du paquet couvrent aussi 50 recherches en patrouille, 50 itinéraires sur 15 000 pas, 36 dispositions tactiles, 72 gestes de gâchette et 25 premiers survols à la manette. Les 25 clichés du carnet ont été comparés aux fichiers produits par le moteur.
+- Un premier processus crée un profil vierge de liaison avec les ressources de la 0.33.0. Un deuxième termine la mission 02 en 0.34.0 avec Marcel. Un troisième ouvre la mission 03 avec quatre galets, conserve les missions 01 et 06, le nouveau succès et le réglage de musique. Ce test de sauvegarde utilise un répertoire de données Linux isolé.
+
+### Le courrier de Bayeux
+
+![Marcel rejoint le point de repli à la fin des quatre secondes de discrétion](docs/attente-marcel.jpg)
+
+Le pilote de test connaît les positions des gardes et des objectifs. Il simule les sticks, les gâchettes, la course et la croix directionnelle dès le déploiement. Il franchit le poste, récupère la sacoche et attend Marcel à la sortie sans déplacement forcé ni validation artificielle des objectifs. La réussite intervient après 24,46 secondes de jeu avec trois tirs et 100 % de vitalité. Ce temps mesure un parcours assisté. La [télémétrie de Bayeux](docs/liaison-0.34.0.csv) conserve les positions, les tirs et les transitions jusqu’au rapport.
+
+Les deux prises courtes de douze secondes couvrent les trois ordres, le retour de l’agent et la visée. Marcel utilise 235 événements tactiles simulés et André les entrées d’une manette simulée. La trajectoire de Normandie est identique sous OpenGL et sous OpenGL ES 3.0 logiciel. Dans le lecteur de Bayeux, le trait plein représente le joueur, les pointillés représentent Marcel.
+
+Les 792 lignes du parcours sont identiques dans le test sans affichage des sources, dans celui des ressources extraites de l’APK et dans le rendu du film. Le temps de mission s’arrête à la victoire, le film continue avec la cinématique et le bilan. Le rapport reste immobile entre les images 758 et 777. Sur cet écran, la ligne de récompense de l’agent est très proche du titre de la prochaine mission.
+
+Au premier encodage de Bayeux, aligner le son sur les tirs du joueur retardait certaines salves de 48,81 ms en stéréo. Le film complet utilise maintenant la même chronologie pour les deux pistes. Sur les trois tirs et les quatre salves de ce film, la corrélation mesure un écart de 0,00 ms avec les événements journalisés. Sur les trois films, 100 images de contrôle ont été comparées au rendu du moteur, avec un écart moyen maximal de 0,71 sur 255 en luminance réduite. Le film mobile garde les 792 images et le même flux AAC stéréo, avec dix sous-titres français facultatifs. Le lecteur hors ligne intègre cette version et propose huit chapitres. Le test JavaScript vérifie les 48 arrêts sur image et les deux tracés à chaque instant de la vidéo.
+
+### Paquet et limites
+
+APK ARM64 0.34.0, code 34, minimum Android 7, cible API 36, aucune permission. Signatures v2 et v3, alignements ZIP et ELF et continuité du certificat de test avec la 0.33.0 vérifiés. Les 344 fichiers de ressources de la copie de test correspondent à l’APK. Son empreinte SHA-256 est `93474ccbdb2a96f9ac3f2906cc2514bd0b268b246e7759109ba22af39fcf889e`.
+
+Le rendu reste celui d’un prototype stylisé. Les prises sont calculées sous Godot 4.7.2 avec Mesa sur Linux, à pas fixe de 24 images par seconde. Les deux essais d’ordres gardent la stéréo du jeu. Les pistes 5.1 sont reconstruites hors ligne avec les sons et les positions du moteur. La stéréo de Bayeux est dérivée du mixage 5.1. Le téléphone ARM64, la manette physique, l’installation par mise à jour et les performances en conditions réelles restent à vérifier.
+
 ## 0.33.0 • 22 décembre 2026
 
 ### Perdre la trace

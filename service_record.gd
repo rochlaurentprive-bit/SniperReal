@@ -28,6 +28,7 @@ const TASKS = [
 	["time", 155],
 	["shots", 5]
 ]
+var escorted = []
 var surveys = []
 var awards = {}
 var best = {}
@@ -44,7 +45,21 @@ func begin():
 	misses = 0
 
 
+static func has_agent(index):
+	return index >= 0 and index < 25 and index % 5 == 1
+
+
+func support(zone):
+	return (zone * 5 + 1) in escorted
+
+
 func read(config):
+	escorted.clear()
+	var agents = config.get_value("campagne", "liaisons", [])
+	if agents is Array:
+		for i in range(1, 25, 5):
+			if i in agents:
+				escorted.append(i)
 	surveys.clear()
 	var saved = config.get_value("campagne", "releves", [])
 	if saved is Array:
@@ -56,6 +71,7 @@ func read(config):
 
 
 func write(config):
+	config.set_value("campagne", "liaisons", escorted.duplicate())
 	config.set_value("campagne", "releves", surveys.duplicate())
 	config.set_value("campagne", "distinctions", awards.duplicate())
 	config.set_value("campagne", "temps", best.duplicate())

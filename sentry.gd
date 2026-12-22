@@ -25,6 +25,7 @@ var pace = 0.
 var raised = 0.
 var recoil = 0.
 var offset = 0.
+var unarmed = false
 var inspecting = false
 var signalling = false
 var crouching = false
@@ -145,6 +146,11 @@ func animate(dt, time, _stride, walking, alert, elevation = 0.):
 		# Solve both arms from the stock. Keep each hand anchored through recoil.
 		var shoulder = trunk * Vector3(side * .208, 1.345, .009)
 		var wrist = weapon * HANDS[i]
+		if unarmed:
+			# Free arm swing, forward pocket and a low brace when waiting.
+			var swing = side * sway * pace
+			wrist = shoulder + Vector3(side * .078, -.558 + .065 * absf(swing), .08 + .225 * swing)
+			wrist = wrist.lerp(Vector3(side * .196, .48, .41), low)
 		if i == 1 and low > 0.:
 			# Support the bent torso over the forward knee, barrel to the side.
 			wrist = wrist.lerp(Vector3(.165, .477, .415), low)

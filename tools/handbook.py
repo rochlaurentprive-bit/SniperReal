@@ -22,6 +22,13 @@ if args.prints:
         if not buf.startswith(b"\xff\xd8") or not buf.endswith(b"\xff\xd9"):
             raise ValueError(f"Tirage invalide pour la mission {index}")
         data["PRINTS"].append(base64.b64encode(buf).decode())
+data["AGENTS"] = json.JSONDecoder().raw_decode((root / "courier.gd").read_text().split("const NAMES = ", 1)[1])[0]
+escort = [
+    ("marcel", "Retrouver l’agent", "Marcel en Normandie avec son écharpe rouge",
+     "Depuis le départ, cherchez le béret et l’écharpe rouge ou repérez le L sur la carte. À moins de huit mètres et sans obstacle, touchez Guider ou appuyez sur ↓ à la manette ou E au clavier."),
+    ("andre", "Avancer ensemble", "André répond à un ordre en Provence",
+     "Halte fait accroupir l’agent sur place. Ses pas peuvent attirer une patrouille. Appuyez sur Suivre pour le rappeler. Au repli, attendez qu’il soit à moins de sept mètres du point de sortie, en vue directe de ce point. Halte permet de partir seul."),
+]
 art = base64.b64encode((root / "docs/largage.jpg").read_bytes()).decode()
 guide = [
     ("liaison", "Lever les yeux", "Deux avions au-dessus du clocher",
@@ -85,12 +92,14 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <details hidden><summary>Voir un exemple de cadrage</summary>
 <figure><img alt="" width="480" height="360"><figcaption>Vue de test du moteur avec une caméra placée pour vérifier ce sujet. Le tirage dans le jeu dépend de votre position et du moment choisi.</figcaption></figure>
 </details>
+<details id="escort"><summary id="person"></summary>
+<p>Escorte facultative. Ramenez l’agent pour commencer les prochaines missions de ce front avec quatre galets au lieu de trois.</p>ESCORT_STEPS</details>
 <details id="search"><summary>Échapper à une patrouille · Mission 01</summary>SWEEP_STEPS</details>
 <details id="guide"><summary>Liaison air-sol en trois images · Mission 01</summary>RECON_STEPS</details>
 <details id="return"><summary>Révéler le message de fin de mission</summary><p id="news"></p></details></article></main>
-<footer>25 missions · 50 distinctions · 25 relevés · 25 clichés · Version 0.33.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+<footer>25 missions · 5 agents · 50 distinctions · 25 relevés · 25 clichés · Version 0.34.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
-const {REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
+const {AGENTS,REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');
 const hint={A:"Attendre l’atterrissage puis s’approcher de la caisse pour porter la réserve à 35.",H:"Rester 3,4 secondes près du récepteur à bande jaune, sans obstacle entre lui et vous.",X:"Rester 4 secondes au point de repli sans soupçon ni contact visuel.",V:"Maintenir le poste dans la lunette pendant 1,3 seconde."};
 let selected=0;
@@ -103,6 +112,9 @@ function render(i){
  if(hint[code[0]]){let e=document.createElement('em');e.textContent=hint[code[0]];li.append(e)}return li}));
  const sites=new Set(ROUTES[i].split(' ').map(step=>step[1]));
  one('#recon').textContent=(sites.size===2?'Deux postes. Faites un relevé avant de changer de secteur, puis un autre au passage suivant.':'Un poste. Obtenez un relevé au cours de la mission.')+' Terminez la mission pour le valider.';
+ one('#escort').hidden=i%5!==1;
+ one('#escort').open=false;
+ one('#person').textContent='Raccompagner '+AGENTS[z]+' au point de repli';
  one('#return').open=false;
  one('#news').textContent=NEWS[i];
  const [task,value]=TASKS[i];
@@ -128,4 +140,4 @@ REGIONS.forEach((r,z)=>{
 </script></html>"""
 out = args.output
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(html.replace("RECON_STEPS", illustrations(guide)).replace("SWEEP_STEPS", illustrations(withdrawal)).replace("ARTWORK", art).replace("DATASET", json.dumps(data, ensure_ascii=False)))
+out.write_text(html.replace("ESCORT_STEPS", illustrations(escort)).replace("RECON_STEPS", illustrations(guide)).replace("SWEEP_STEPS", illustrations(withdrawal)).replace("ARTWORK", art).replace("DATASET", json.dumps(data, ensure_ascii=False)))

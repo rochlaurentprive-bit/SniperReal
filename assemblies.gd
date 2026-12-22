@@ -16,12 +16,15 @@ func _init():
 	paint.roughness = .9
 
 
-func soldier(parent, officer):
+func soldier(parent, officer, civilian = []):
 	if not is_instance_valid(contacts):
 		contacts = preload("res://contact.gd").new()
 		parent.get_parent().add_child(contacts)
 	var kind = "officer" if officer else "guard"
-	if not library.has(kind):
+	if not civilian.is_empty():
+		kind = "courier"
+		library[kind] = [[Transform3D.IDENTITY, civilian]]
+	elif not library.has(kind):
 		library[kind] = [[Transform3D.IDENTITY, parent.OFFICER if officer else parent.GUARD]]
 	instantiate(parent, kind)
 	var instance = parent.get_child(0)
