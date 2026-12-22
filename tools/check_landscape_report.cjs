@@ -1,0 +1,65 @@
+// Check offline controls and embedded JPEGs without a browser or a network.
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const vm = require('node:vm')
+const html = fs.readFileSync(process.argv[2], 'utf8')
+assert.equal(html.split('data:image/jpeg;base64,').length,101)
+const elements = {}
+let overlays = 0
+function createElement() {
+  return {
+    children: [], style: {}, selectedOptions:[{text:'Route'}],
+    append(b) { this.children.push(b) },
+    setAttribute(k,v) { this[k]=v },
+    setPointerCapture(id) { this.owner=id },
+    getBoundingClientRect() { return {left:50,width:500} },
+    getContext() { return {clearRect(){overlays++},fillRect(){}} }
+  }
+}
+for(const [,id] of html.matchAll(/ id="(\w+)"/g)) elements[id]=createElement()
+const q=id=>elements[id]
+q('pose').value='route'
+q('mode').value='normal'
+q('split').value=50
+vm.runInNewContext(html.split('<script>')[1].split('</script>')[0],{
+  document:{getElementById:q,createElement}
+},{timeout:3000})
+const tabs=q('regions').children
+assert.equal(tabs.length,5)
+const view=q('view')
+view.onpointerdown({pointerId:1,button:0,clientX:51})
+assert.equal(q('split').value,0)
+view.onpointermove({pointerId:1,clientX:550})
+assert.equal(q('split').value,100)
+view.onpointercancel({pointerId:1})
+view.onpointermove({pointerId:1,clientX:300})
+assert.equal(q('split').value,100)
+const seen=new Set()
+for (const tab of tabs) {
+  tab.onclick()
+  assert.equal(tab['aria-pressed'],'true')
+  for (const quality of ['eco','normal']) {
+    q('mode').value=quality
+    q('mode').onchange()
+    for (const name of ['intro','route','flanc','x6','x10']) {
+      q('pose').value=name
+      q('pose').onchange()
+      assert.ok(q('where').textContent.includes(tab.textContent.toUpperCase()))
+      assert.ok(parseFloat(q('current').style.width)<=100)
+      for(const id of ['before','after']) {
+        const src=q(id).src
+        const file=Buffer.from(src.split(',')[1],'base64')
+        assert.equal(file.readUInt16BE(),0xffd8)
+        assert.equal(file.readUInt16BE(file.length-2),0xffd9)
+      }
+      seen.add(q('after').src)
+      q('map').onclick()
+      assert.equal(q('heat').hidden,false)
+      q('map').onclick()
+      assert.equal(q('heat').hidden,true)
+    }
+  }
+}
+assert.equal(overlays,50)
+assert.equal(seen.size,50)
+console.log('Comparateur vérifié • 50 vues, 100 images et 50 cartes des écarts')

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Keep one pair of shared meshes per rigid part. Animated legs pivot independently.
 ## The detailed mesh retains the materials and the distant mesh has one surface.
+var landscape
 var fleet
 var architecture
 var contacts
@@ -23,7 +24,11 @@ func soldier(parent, officer):
 	if not library.has(kind):
 		library[kind] = [[Transform3D.IDENTITY, parent.OFFICER if officer else parent.GUARD]]
 	instantiate(parent, kind)
-	parent.attach(parent.get_child(0))
+	var instance = parent.get_child(0)
+	parent.attach(instance)
+	var caster = instance.get_child(0)
+	caster.skeleton = NodePath("../..")
+	caster.skin = instance.skin
 	return parent
 
 
@@ -47,6 +52,13 @@ func instantiate(parent, kind):
 		parent.add_child(node)
 		node.transform = piece[0]
 		node.mesh = piece[1][0]
+		# Use the same shadow shape at every magnification. The detailed
+		# receiver has eight finishes, while its silhouette needs one pass.
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var caster = MeshInstance3D.new()
+		caster.mesh = piece[1][1]
+		caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		node.add_child(caster)
 		nodes.append(node)
 	actors.append({"root": parent, "nodes": nodes, "parts": library[kind], "near": true})
 	return parent
@@ -59,6 +71,8 @@ func detail(camera):
 	var frame = camera.global_transform.affine_inverse()
 	var size = camera.get_viewport().get_visible_rect().size
 	var aspect = size.x / maxf(1., size.y)
+	if landscape:
+		landscape.detail(camera, scale_)
 	if fleet:
 		fleet.detail(frame, scale_, aspect)
 	if architecture:

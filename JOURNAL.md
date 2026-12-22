@@ -1,5 +1,52 @@
 # Journal de production
 
+## 0.30.0 • 22 décembre 2026
+
+### Les cinq vallées
+
+![Camions et avions en Normandie](docs/vallees-normandie.jpg)
+
+Sur chaque front, le sol se compose de 25 parcelles de 120 mètres de côté. Sous le joueur, le maillage de trois mètres conserve ses diagonales et ses hauteurs. En vue normale à 54°, les sommets intermédiaires rejoignent progressivement le relief de six mètres entre 56 et 103 mètres de la caméra. La lunette repousse ces seuils en fonction de son champ de vision. Le calcul de collision et les positions des patrouilles restent inchangés.
+
+Pour une parcelle entièrement lointaine, le moteur passe de 3 200 à 1 032 triangles et de 1 681 à 597 sommets. Chaque bord conserve un point tous les trois mètres, y compris au contact d’une parcelle détaillée. Les seuils de changement de maillage sont décalés de quatre mètres pour éviter les allers-retours lorsque le joueur hésite au bord d’une zone. Les deux maillages restent en mémoire.
+
+Les gardes partagent leur squelette avec une silhouette simplifiée réservée aux ombres. Les sacoches et les radios réutilisent également leur forme lointaine pour projeter une ombre. La lunette continue d’afficher le modèle détaillé. Les graduations de la boussole et celles du réticule sont regroupées par série.
+
+### Mesures sur le rendu
+
+Les [50 comparaisons](docs/terrain-0.30.0.csv) utilisent les ressources extraites des APK 0.29.0 et 0.30.0, sur le même ordinateur sous Godot 4.7.2 et Mesa llvmpipe. Chaque région fournit cinq vues en mode normal puis en Éco. Les positions, rotations et angles de caméra concordent dans toutes les paires. Les compteurs de Godot incluent les ombres et l’interface.
+
+| Vues | Primitives en 0.29.0 | Primitives en 0.30.0 | Baisse |
+|---|---:|---:|---:|
+| Cinématique | 1 379 396 | 1 225 964 | 11,12 % |
+| Route | 1 739 356 | 1 518 220 | 12,71 % |
+| Flanc | 1 385 078 | 1 220 310 | 11,90 % |
+| Lunette ×6 | 1 683 302 | 1 520 970 | 9,64 % |
+| Lunette ×10 | 1 284 660 | 1 122 328 | 12,64 % |
+| **Total** | **7 471 792** | **6 607 792** | **11,56 %** |
+
+Les appels de dessin cumulés passent de 9 442 à 9 242. Certaines vues, notamment à la lunette en Éco, conservent les mêmes compteurs. La réduction du travail géométrique s’accompagne d’un calcul supplémentaire par sommet du sol et d’un coût mémoire pour les doubles maillages. Il reste à mesurer l’effet sur la fluidité, la chauffe et l’autonomie avec un téléphone.
+
+L’écart absolu moyen entre les PNG de 1 280 × 720 atteint 0,122 sur 255 par canal. L’écart moyen le plus élevé est de 0,867 sur la cinématique normande. La plus grande proportion de pixels avec un écart supérieur à 32 sur au moins un canal est de 0,078 % en Rhénanie à ×6. Le comparateur hors ligne affiche les aperçus et les cartes des écarts calculées sur les originaux. Le test Node parcourt les cinq régions et les deux niveaux de qualité.
+
+### Vérifications
+
+- 596 338 contrôles sur les sources, puis sur les ressources de l’APK. Le test examine le sens des triangles, les arêtes, les hauteurs, 8 120 raccords, les liaisons au squelette et les changements de maillage lors de déplacements et de variations du champ de vision.
+- 25 missions terminées automatiquement, 120 itinéraires et 50 distinctions sur chaque exécution de la campagne. Les tests couvrent aussi 36 configurations d’écran, 72 gestes à la lunette, le passage entre périphériques et la persistance des réglages.
+- APK ARM64 code 30 pour Android 7 ou ultérieur. Le certificat correspond à celui de la 0.29.0. Les signatures v2 et v3 ainsi que l’alignement sont vérifiés. Les 329 ressources correspondent octet pour octet au paquet de test. Les 141 renvois d’importation et de compilation aboutissent à des fichiers présents. Cinq tests unitaires couvrent entre autres les ressources manquantes et les paquets modifiés.
+
+### Prises de jeu
+
+![Le poste radio des Ardennes à la lunette](docs/vallees-radio.jpg)
+
+Le film de vingt secondes traverse les cinq fronts dans l’ordre de la campagne. Les commandes tactiles simulées font avancer le joueur de 7,06 à 7,35 m par extrait, au départ des missions 01, 06, 11, 16 et 21. La prise des Ardennes dure douze secondes. Le joueur détruit le poste radio pendant une salve, recharge et avance de 8,50 m. Le test compte 181 événements tactiles. La visée automatique appartient uniquement au pilote de tournage.
+
+Un premier essai rapide omettait l’éclair de la salve à l’image 46. Les prises continues sous OpenGL et OpenGL ES le montrent toutes les deux. Le même raccourci sur les deux pilotes reproduisait l’omission. Le test rapide dessine désormais les instants qui précèdent les deux éclairs. Sur l’image 46 sous OpenGL ES, son écart moyen avec la prise continue passe de 1,041 à 0,046 sur 255.
+
+La comparaison des 62 images témoins avec les films donne un écart moyen maximal de 0,79 sur 255 en niveaux de gris. Les contrôles retrouvent les cinq thèmes, douze détonations et douze échos. Après synchronisation, le décalage maximal des salves est de 10,81 ms sur les pistes stéréo.
+
+Les prises proviennent du moteur sur ordinateur. La première piste des originaux reprend le son stéréo du jeu synchronisé, la seconde reconstitue le 5.1 à partir des événements de la partie. Le montage mobile conserve la stéréo. L’installation sur appareil, la manette physique et l’écoute sur des enceintes multicanales restent à valider. Le jeu conserve un rendu stylisé.
+
 ## 0.29.0 • 22 décembre 2026
 
 ### La détente progressive

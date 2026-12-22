@@ -413,6 +413,7 @@ func scope_view():
 	grain.material.set_shader_parameter("simple", g.economy)
 	grain.material.set_shader_parameter("light_axis", axis.normalized())
 	grain.material.set_shader_parameter("daylight", Vector3(tint.r, tint.g, tint.b))
+	var ticks = PackedVector2Array()
 	for a in [Vector2.RIGHT, Vector2.DOWN]:
 		line(c - a * radius, c + a * radius, Color.BLACK, 1.35)
 		for s in [-1, 1]:
@@ -421,7 +422,9 @@ func scope_view():
 			for i in range(1, 6):
 				var mid = c + a * i * 19 * s
 				var offset = a.orthogonal() * (7 if i % 2 else 4)
-				line(mid - offset, mid + offset, Color.BLACK, 1.5)
+				ticks.append(mid - offset)
+				ticks.append(mid + offset)
+	draw_multiline(ticks, Color.BLACK, 1.5, true)
 	draw_circle(c, 2, Color("ba4524"))
 	label("×%d" % g.zoom, c.x - 85, c.y + radius - 63, 20, WHITE)
 	label(
@@ -462,19 +465,19 @@ func play():
 			var a = Vector2.RIGHT.rotated(i * PI * .5)
 			line(c + a * 6, c + a * 15, Color(WHITE, 1. - smoothstep(.52, .71, g.ads)), 1.5)
 		var heading = wrapf(-rad_to_deg(g.yaw), 0, 360)
+		var marks = PackedVector2Array()
+		var tints = PackedColorArray()
 		for i in range(-10, 11):
 			var x = c.x + i * 23 - fmod(heading, 5.) * 4.6
 			var deg = posmod(int(heading / 5.) * 5 + i * 5, 360)
-			line(
-				Vector2(x, 25),
-				Vector2(x, 35 if deg % 15 == 0 else 30),
-				Color(1, 1, 1, 1. - abs(i) / 12.),
-				1.6
-			)
+			marks.append(Vector2(x, 25))
+			marks.append(Vector2(x, 35 if deg % 15 == 0 else 30))
+			tints.append(Color(1, 1, 1, 1. - abs(i) / 12.))
 			if deg % 45 == 0:
 				label(
 					["N", "NE", "E", "SE", "S", "SO", "O", "NO"][int(deg / 45)], x, 59, 18, WHITE, 1
 				)
+		draw_multiline_colors(marks, tints, 1.6, true)
 		draw_colored_polygon(
 			PackedVector2Array([Vector2(c.x - 5, 17), Vector2(c.x + 5, 17), Vector2(c.x, 23)]), GOLD
 		)

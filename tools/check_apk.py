@@ -58,7 +58,48 @@ def package(apk):
     return name, int(code), version, info
 
 
-def run(apk, previous):
+def resource_links(z, files):
+    # Godot ships .remap and .import indirections in the Android assets.
+    # Examine only the exported destinations, never the build-time sources.
+    assets = {item[7:] for item in files if item.startswith("assets/") and not item.endswith("/")}
+    for item in assets:
+        require("\\" not in item and not {"", ".", ".."}.intersection(item.split("/")),
+                "chemin de ressource ambigu")
+    links = 0
+    referenced = set()
+    for item in sorted(assets):
+        if not item.endswith((".import", ".remap")):
+            continue
+        text = z.read("assets/" + item).decode("utf8").split("[deps]")[0]
+        require(text.startswith("[remap]"), f"en-tête de {item}")
+        paths = re.findall(r'^path(?:\.[\w.-]+)?="([^"]+)"', text, re.MULTILINE)
+        require(paths, f"renvoi absent dans {item}")
+        for path in paths:
+            target = path.removeprefix("res://")
+            require(path.startswith("res://") and target in assets, f"ressource absente pour {item}")
+            require(not target.endswith((".import", ".remap")), f"renvoi en chaîne pour {item}")
+            if item.endswith(".gd.remap"):
+                require(target == item[:-len(".remap")] + "c", f"script incorrect pour {item}")
+            require(z.getinfo("assets/" + target).file_size > 0, f"ressource vide pour {item}")
+            referenced.add(target)
+            links += 1
+    for item in assets:
+        if item.endswith((".gdc", ".scn", ".ctex", ".oggvorbisstr", ".fontdata")):
+            require(item in referenced, f"ressource sans renvoi pour {item}")
+    return assets, links
+
+
+def compare_pack(z, assets, pack):
+    with zipfile.ZipFile(pack) as desktop:
+        names = [n for n in desktop.namelist() if not n.endswith("/")]
+        require(len(names) == len(assets) and set(names) == assets,
+                "inventaire du paquet de test différent de l’APK")
+        for name in sorted(names):
+            require(desktop.read(name) == z.read("assets/" + name), f"contenu différent pour {name}")
+        print(f"{len(names)} ressources du paquet de test identiques octet pour octet à celles de l’APK")
+
+
+def run(apk, previous, pack=None):
     config = configparser.ConfigParser()
     config.read(Path(__file__).resolve().parents[1] / "export_presets.cfg")
     preset = config["preset.0.options"]
@@ -90,7 +131,7 @@ def run(apk, previous):
         require({"assets/project.binary", "assets/main.tscn.remap", "classes.dex",
                  "assets/sound/guet.ogg.import", "assets/sound/urgence.ogg.import",
                  "assets/art/parcels.png.import", "assets/art/liaison.res", "assets/alloy.gdshader", "assets/propeller.gdshader", "assets/terrain.gdshader", "assets/uniform.gdshader", "assets/contact.gdshader"} <= files, "ressources principales")
-        for script in ["main", "campaign", "assemblies", "models", "scenery", "world",
+        for script in ["main", "campaign", "assemblies", "landscape", "models", "scenery", "world",
                        "controls", "trigger", "chart", "reconnaissance", "service_record", "patrol", "satchel", "archive", "diversion", "barrage", "wing_wake", "epilogue", "cinema", "overture", "resonance", "soundscape", "armory", "sentry", "impacts",
                        "field_radio", "short_circuit", "gait", "contact", "transport", "fracture"]:
             require(f"assets/{script}.gdc" in files, script)
@@ -153,6 +194,10 @@ def run(apk, previous):
             require(not item.startswith(("assets/tools/", "assets/build/")) and
                     not item.lower().endswith((".keystore", ".jks", ".pem", ".p12", ".idsig", ".gd")),
                     "fichier inattendu dans le paquet")
+        assets, links = resource_links(z, files)
+        print(f"{links} renvois Godot vérifiés vers des ressources embarquées")
+        if pack:
+            compare_pack(z, assets, pack)
         so = sorted(item for item in files if item.endswith(".so"))
         require("lib/arm64-v8a/libgodot_android.so" in so, "bibliothèque Godot")
         for item in so:
@@ -166,5 +211,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
     parser.add_argument("--previous", type=Path)
+    parser.add_argument("--pack", type=Path, help="Compare the Android assets with the tested Godot ZIP")
     args = parser.parse_args()
-    run(args.apk, args.previous)
+    run(args.apk, args.previous, args.pack)

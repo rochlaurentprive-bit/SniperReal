@@ -10,6 +10,7 @@ const Sentry = preload("res://sentry.gd")
 
 func _init(world):
 	w = world
+	actors.landscape = w.landscape
 	actors.fleet = w.fleet
 	actors.architecture = w.architecture
 	field = preload("res://field_radio.gd").new(w)

@@ -14,6 +14,7 @@ const SITES = [
 	Vector3(0, 0, 120),
 	Vector3(120, 0, -120)
 ]
+var landscape = preload("res://landscape.gd").new()
 var architecture = preload("res://architecture.gd").new()
 var fleet = preload("res://transport.gd").new()
 var impacts = preload("res://impacts.gd").new()
@@ -97,7 +98,7 @@ func focus(amount: float):
 	atmosphere.ambient_light_energy = scenery.LIGHTS[zone][5] * lerpf(1., 1.24, factor)
 
 
-# Match the triangles submitted by terrain_tile. Gameplay movement still
+# Match the detailed terrain under the player. Gameplay movement still
 # uses the continuous hill function, so a planted sole needs its own sample.
 func contact_plane(at: Vector3) -> Plane:
 	var x = floorf(at.x / 3.) * 3.
@@ -467,32 +468,6 @@ func village(p, index):
 				)
 
 
-func terrain_tile(x0: int, z0: int):
-	# Independent bounding boxes allow frustum and shadow-cascade culling.
-	# Compute both sides of shared boundaries in the same world coordinates.
-	const N = 41
-	var surf = SurfaceTool.new()
-	surf.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in N:
-		for j in N:
-			var p = Vector3(x0 + i * 3, 0, z0 + j * 3)
-			var n = Vector3(
-				height(p.x - 1, p.z) - height(p.x + 1, p.z),
-				2,
-				height(p.x, p.z - 1) - height(p.x, p.z + 1)
-			)
-			surf.set_normal(n.normalized())
-			surf.add_vertex(floor_at(p))
-			if i > 0 and j > 0:
-				var k = i * N + j
-				for f in [k - N - 1, k - 1, k, k - N - 1, k, k - N]:
-					surf.add_index(f)
-	var mesh = MeshInstance3D.new()
-	mesh.mesh = surf.commit()
-	mesh.material_override = surface
-	add_child(mesh)
-
-
 func ground():
 	var m = ShaderMaterial.new()
 	m.shader = load("res://terrain.gdshader")
@@ -512,7 +487,7 @@ func ground():
 	m.set_shader_parameter("phase", float(zone))
 	for x in range(-300, 300, 120):
 		for z in range(-300, 300, 120):
-			terrain_tile(x, z)
+			landscape.tile(self, x, z)
 
 
 func forest(name_, count, low, high, grass = false):

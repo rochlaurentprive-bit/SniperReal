@@ -73,7 +73,10 @@ func run():
 				g.stage
 			)
 		g._process(1. / 24.)
-		if "proof" not in g.args or n in STILLS or n in [0, 62, 70, 108, 117, 139]:
+		# Give the renderer the first active frame of each flak burst before
+		# sampling its glow. Otherwise the first flare is absent at frame 46.
+		var warmup = n in [44, 45, 60, 61] and "legacy_proof" not in g.args
+		if "proof" not in g.args or warmup or n in STILLS or n in [0, 62, 70, 108, 117, 139]:
 			await RenderingServer.frame_post_draw
 		if n in STILLS:
 			if root.get_texture().get_image().save_png(dest.path_join("snow-%03d.png" % n)) != OK:

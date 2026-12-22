@@ -1,6 +1,14 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.29.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.30.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Les cinq vallées
+
+![Un survol de la Normandie depuis la route](docs/vallees-normandie.jpg)
+
+À courte distance, la grille du terrain garde un sommet tous les trois mètres. Plus loin, le relief rejoint progressivement une grille de six mètres. Quand vous levez la lunette, la zone détaillée s’étend avec le grossissement. Les personnages et les accessoires utilisent des silhouettes simplifiées pour les ombres. La géométrie visible de leurs vêtements, sangles et cadrans reste disponible pour les gros plans.
+
+Sur [50 vues comparées](docs/terrain-0.30.0.csv) avec la 0.29.0, Godot soumet **11,56 % de primitives en moins** au total. La baisse atteint 13,05 % en qualité normale et 8,56 % en mode Éco. Les 50 vues utilisent les mêmes positions, orientations et champs de vision sur ordinateur. Le débit d’images et l’autonomie doivent encore être mesurés sur téléphone.
 
 ## La détente progressive
 
@@ -404,7 +412,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.29.0.apk --previous build/0.28.0.apk
+python3 tools/check_apk.py build/0.30.0.apk --previous build/0.29.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -413,6 +421,51 @@ godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
+
+### Comparer les terrains des versions 0.29.0 et 0.30.0
+
+Extraire le contenu du répertoire `assets` de chaque APK à la racine de son propre ZIP, en conservant les chemins relatifs et les fichiers cachés. Les exemples supposent des archives `build/0.29.0.zip` et `build/0.30.0.zip`. Employer Godot 4.7.2 avec le même pilote graphique pour les deux prises. Le rapport utilise Python, NumPy et Pillow. Le test d’interface utilise Node.js.
+
+```sh
+out="$PWD/build/0.30.0"
+pack="$PWD/build/0.30.0.zip"
+mkdir -p "$out/before" "$out/after" "$out/aerial" "$out/film"
+python3 tools/test_apk_resources.py
+python3 tools/check_apk.py build/0.30.0.apk --previous build/0.29.0.apk --pack "$pack"
+godot --headless --main-pack "$pack" --script "$PWD/tools/check_landscape.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/before" godot --audio-driver Dummy --fixed-fps 24 --main-pack "$PWD/build/0.29.0.zip" --script "$PWD/tools/profile_landscape.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/after" godot --audio-driver Dummy --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/profile_landscape.gd" -- exercise 0 touch
+python3 tools/landscape_report.py "$out/before" "$out/after" "$out/Terrain.csv" "$out/Vallees.html"
+node tools/check_landscape_report.cjs "$out/Vallees.html"
+```
+
+Ouvrir `Vallees.html` hors ligne et déplacer la séparation sur la scène pour comparer les deux versions. Le bouton **Afficher les écarts** fait ressortir les zones où les pixels des captures originales diffèrent. Les aperçus sont compressés. Les mesures portent sur les PNG de 1 280 × 720 pixels.
+
+Les compteurs du moteur englobent les passes d’ombre, les objets et l’interface. Les sommes couvrent une image par vue et par mode. Une baisse de ces compteurs ne permet pas de déduire directement un gain de fluidité. Les deux niveaux du sol sont conservés en mémoire.
+
+### Filmer les cinq régions et le poste radio
+
+```sh
+CAPTURE_DIR="$out/aerial" godot --fixed-fps 24 --write-movie "$out/aerial/play.avi" --main-pack "$pack" --script "$PWD/tools/skyline_take.gd" -- exercise 0 touch trace roam
+CAPTURE_DIR="$out/film" godot --fixed-fps 24 --write-movie "$out/film/play.avi" --main-pack "$pack" --script "$PWD/tools/barrage_take.gd" -- exercise 15 touch trace
+python3 tools/cut_window.py "$out/aerial" "$out/Vallees.mp4" --fronts
+python3 tools/cut_window.py "$out/film" "$out/Ardennes.mp4" --barrage
+python3 tools/check_barrage_films.py "$out/film" "$out/aerial" "$out/Ardennes.mp4" "$out/Vallees.mp4"
+```
+
+### Vérifier les éclairs des salves
+
+Avec les variables de la section précédente, rendre les 288 images de la partie sous OpenGL ES 3.0 et les deux prises rapides. Choisir un environnement compatible OpenGL ES. La variable Mesa est propre au poste Linux de test. Contrôler dans le journal du moteur que le pilote sélectionné est bien OpenGL ES 3.0.
+
+```sh
+mkdir -p "$out/continuous" "$out/warm" "$out/warm_es"
+CAPTURE_DIR="$out/continuous" MESA_GLES_VERSION_OVERRIDE=3.0 godot --rendering-driver opengl3_es --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/barrage_take.gd" -- exercise 15 touch
+CAPTURE_DIR="$out/warm" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/barrage_take.gd" -- exercise 15 touch proof
+CAPTURE_DIR="$out/warm_es" MESA_GLES_VERSION_OVERRIDE=3.0 godot --rendering-driver opengl3_es --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/barrage_take.gd" -- exercise 15 touch proof
+python3 tools/check_landscape_drivers.py "$out/film" "$out/continuous" "$out/warm" "$out/warm_es" "$out/Pilotes.csv"
+```
+
+Le mode `proof` simule la partie entière et ne dessine que les images nécessaires aux contrôles. Les images précédant les éclairs sont incluses pour laisser au moteur le temps d’afficher les particules. Pour mesurer l’ancienne méthode, ajouter `legacy_proof` après `proof` pour les deux prises rapides et `--legacy` à la comparaison Python.
 
 ### Mesurer la visée et refaire les prises de la 0.29.0
 
@@ -1003,4 +1056,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.29.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.30.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

@@ -15,9 +15,12 @@ uniform float scale;
 uniform float phase;
 uniform float curves;
 uniform bool economy;
+uniform vec2 observer;
+uniform vec2 morph = vec2(2000.0, 2100.0);
 varying vec3 wp;
 
 void vertex() {
+	VERTEX.y += UV.x * smoothstep(morph.x, morph.y, length(VERTEX.xz - observer));
 	wp = VERTEX;
 }
 
