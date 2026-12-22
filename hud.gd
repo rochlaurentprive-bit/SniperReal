@@ -544,7 +544,44 @@ func play():
 		grain.material.set_shader_parameter("approach", smoothstep(.52, .74, g.ads))
 		for i in 4:
 			var a = Vector2.RIGHT.rotated(i * PI * .5)
-			line(c + a * 6, c + a * 15, Color(WHITE, 1. - smoothstep(.52, .71, g.ads)), 1.5)
+			line(
+				c + a * 6,
+				c + a * 15,
+				Color(
+					WHITE,
+					(
+						(1. - smoothstep(.52, .71, g.ads))
+						* (1. - smoothstep(.24, .64, g.gun.compass.progress))
+					)
+				),
+				1.5
+			)
+		var instrument = g.gun.compass
+		if instrument.progress > .87:
+			var goal = "REPÈRE" if instrument.personal else "OBJECTIF"
+			draw_rect(Rect2(c.x - 181, h - 113, 362, 42), PANEL)
+			label(
+				"CAP  %03d°" % (roundi(rad_to_deg(instrument.heading)) % 360),
+				c.x - 163,
+				h - 85,
+				20,
+				WHITE
+			)
+			label(
+				(
+					"%s  %03d°   •   %d m"
+					% [
+						goal,
+						roundi(rad_to_deg(instrument.bearing)) % 360,
+						roundi(instrument.distance)
+					]
+				),
+				c.x + 164,
+				h - 85,
+				20,
+				GOLD,
+				2
+			)
 		var heading = wrapf(-rad_to_deg(g.yaw), 0, 360)
 		var marks = PackedVector2Array()
 		var tints = PackedColorArray()
@@ -662,9 +699,9 @@ func play():
 	if not g.touch and not g.replay and g.tips and g.elapsed < 9 and not g.scope:
 		label(
 			(
-				"LT  Viser      RT  Tirer      X  Recharger      B  S’accroupir      Y  Zoom      LB  Souffle      RB  Galet"
+				"LT  Viser      RT  Tirer      X  Recharger / Boussole      B  S’accroupir      Y  Zoom      LB  Souffle      RB  Galet"
 				if g.pad >= 0
-				else "Clic droit  Viser      Clic gauche  Tirer      R  Recharger      C  S’accroupir      F  Zoom      Maj  Souffle      G  Galet"
+				else "Clic droit  Viser      Clic gauche  Tirer      R  Recharger / Boussole      C  S’accroupir      F  Zoom      Maj  Souffle      G  Galet"
 			),
 			c.x,
 			h - 52,
@@ -673,7 +710,7 @@ func play():
 			1
 		)
 
-	if g.ads < .74:
+	if g.ads < .74 and g.gun.compass.progress < .62:
 		objective()
 		g.chart.ribbon(self)
 	g.dispatch.draw(self)
@@ -799,6 +836,8 @@ func feed_prompt():
 	if g.reload_pending:
 		return "ANNULER"
 	if g.reload_time <= 0.:
+		if g.mag == 5 and not g.scope and not g.controls.lean.active():
+			return "RANGER" if g.gun.compass.timer > 0. else "BOUSSOLE"
 		return "RECHARGER"
 	if g.reload_time <= g.Rifle.SHUT:
 		return "FERMETURE"
@@ -934,6 +973,12 @@ func control_disc(key, p, r, caption, active):
 		"back":
 			for x in [-8, 8]:
 				line(Vector2(x, -15), Vector2(x, 15), ink, 5.)
+		"reload" when caption in ["BOUSSOLE", "RANGER"]:
+			ring(zero, 19., ink, 2.)
+			var axis = Vector2.UP.rotated(-.45)
+			var across = axis.orthogonal() * 5.
+			draw_colored_polygon(PackedVector2Array([axis * 16, across, -across]), ink)
+			draw_polyline(PackedVector2Array([across, -axis * 16, -across]), ink, 1.6, true)
 		"reload":
 			draw_arc(zero, 17., -.72, 4.35, 42, ink, 3., true)
 			draw_polyline(

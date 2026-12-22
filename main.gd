@@ -147,6 +147,8 @@ func _ready():
 		"coda_courrier",
 		"shutter",
 		"swing",
+		"manche",
+		"prise",
 		"gravel",
 		"clack",
 		"transport",
@@ -671,6 +673,9 @@ func reload_button():
 			feed_count = last
 			reload_total = Rifle.READY + Rifle.FEED * last + Rifle.SHUT
 			reload_time = reload_total - elapsed_
+	elif mag == 5:
+		if not scope and not lure.busy() and cool <= 0. and not controls.lean.active():
+			gun.compass.toggle()
 	else:
 		reload_gun()
 
@@ -732,6 +737,7 @@ func present_weapon(dt, speed):
 	world.focus(smoothstep(0., 1., (54. - cam.fov) / 45.))
 	gun.visible = ads < .74
 	gun.follow(dt, turn_delta, speed)
+	gun.compass.advance(self, dt, speed)
 	turn_delta = Vector2.ZERO
 	gun.ammo = mag
 	gun.pose(clock, kick, blend, cool, reload_total - reload_time, reload_time, reload_total)

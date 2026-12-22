@@ -8,6 +8,7 @@ var gestures = 0
 var zoom_gestures = 0
 var leans = 0
 var closures = 0
+var readings = 0
 var output
 
 
@@ -121,6 +122,29 @@ func check_lean():
 		leans += 2
 
 
+func try_compass(snapshot):
+	var original = g.hud.buttons["reload"]
+	if g.hud.feed_prompt() != "BOUSSOLE":
+		problems.append(["compass prompt", layouts])
+	tap("reload")
+	for i in 15:
+		g.elapsed += 1. / 24.
+		g.present_weapon(1. / 24., 0.)
+	await redraw("boussole-" + snapshot if snapshot else "")
+	if (
+		g.hud.feed_prompt() != "RANGER"
+		or g.gun.compass.progress != 1.
+		or g.hud.buttons["reload"] != original
+	):
+		problems.append(["bearing", layouts])
+	tap("reload")
+	for i in 10:
+		g.present_weapon(1. / 24., 0.)
+	if g.gun.compass.progress != 0. or g.mag != 5 or g.reserve != 30 or g.controls.pressed:
+		problems.append(["stow", layouts])
+	readings += 1
+
+
 func try_reload():
 	var original = g.hud.buttons["reload"]
 	g.mag = 2
@@ -206,6 +230,7 @@ func check():
 						try_dial()
 						try_trigger()
 					if not scope:
+						await try_compass(name)
 						await try_reload()
 						var hud = g.hud
 						var excluded = hud.marker_exclusions()
@@ -235,6 +260,7 @@ func check():
 	tap("controls")
 	if g.state != "pause" or g.controls.editing:
 		problems.append("pause")
+	print("TOUCH BEARINGS ", readings)
 	print("TOUCH CLOSURES ", closures)
 	print("TRIGGER GESTURES ", gestures)
 	print("ZOOM GESTURES ", zoom_gestures)

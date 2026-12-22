@@ -313,7 +313,23 @@ func cuff(node):
 
 func support(node):
 	# Left glove rests underneath the fore-end. Fingertips curl back over it.
-	m.oval(node, Vector3(-.013, -.068, -.456), Vector3(.116, .076, .136), hide)
+	# Fitted leather over the back of the hand. The pads line up with
+	# each metacarpal, with thinner layers towards the little finger.
+	shape(node, hide, [[-518, -60, 3, 3], [-513, -62, 24, 15], [-506, -64, 37, 23], [-492, -65, 43, 28], [-474, -65, 46, 29], [-452, -65, 48, 30], [-430, -66, 47, 29], [-415, -65, 39, 22], [-407, -62, 25, 13], [-403, -62, 5, 4]]).position.x = -.009
+	for j in 4:
+		var at = -.498 + .024 * j
+		var top = [-.081, -.085, -.086, -.080][j]
+		var knuckle = m.oval(node, Vector3(.015, top, at), Vector3(.044, .017, .021), binding)
+		knuckle.rotation.z = .28
+		var ridge = Vector3(.001, top - .012, at)
+		var heel = Vector3(-.038, top - .005, lerpf(at, -.431, .43))
+		seam(node, ridge, heel, 7, .00073)
+		seam(node, Vector3(.028, top - .005, at), ridge, 5, .00069)
+		m.oval(node, Vector3(.029, -.062, at), Vector3(.028, .038, .023), hide)
+	# Reinforced patch at the base of the thumb.
+	var patch = m.oval(node, Vector3(-.038, -.065, -.473), Vector3(.049, .045, .076), binding)
+	patch.rotation.y = .31
+	seam(node, Vector3(-.047, -.077, -.496), Vector3(-.054, -.078, -.45), 8, .0007)
 	for i in 4:
 		var finger = m.group(node, Vector3(0, 0, -.502 + .026 * i))
 		finger.rotation.y = (2 - i) * .066
@@ -352,6 +368,7 @@ func support(node):
 	thumb.position.x = -.041
 	shape(node, welt, [[-501, 0, 1, 1], [-480, 2, 1, 1], [-458, -1, 1, 1], [-437, -12, 1, 1], [-420, -33, 1, 1]], 8).position.x = -.048
 	var sleeve = m.group(node, Vector3(-.043, -.072, -.431))
+	sleeve.set_meta("fixed", true)
 	sleeve.rotation = Vector3(.54, -.67, .22)
 	cuff(sleeve)
 

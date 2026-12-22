@@ -7,7 +7,7 @@ import film_surround
 from film_levels import mix
 
 
-def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False, chart=False, trail=False, watch=False, witness=False, recon=False, dawn=False, listening=None, pad_run=False, sweep=False, courier=None, full_escort=False, signals=False, dispatch=False, mail=False, footsteps=None, dial=None, meadow=False, valley=False):
+def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, airdrop=False, return_flight=False, montage=False, barrage=False, fronts=False, chart=False, trail=False, watch=False, witness=False, recon=False, dawn=False, listening=None, pad_run=False, sweep=False, courier=None, full_escort=False, signals=False, dispatch=False, mail=False, footsteps=None, dial=None, meadow=False, valley=False, wrist=False):
     trace = folder / "sound.jsonl"
     duration, mission = (10, "01") if bolt else (9, "16")
     if listening is not None:
@@ -24,7 +24,7 @@ def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, a
         duration, mission = 33, "02"
     if courier is not None:
         duration, mission = 12, f"{courier:02d}"
-    if witness or sweep or meadow:
+    if witness or sweep or meadow or wrist:
         duration, mission = 12, "01"
     if watch:
         duration, mission = 7, "01"
@@ -59,7 +59,7 @@ def encode(folder, output, picture, bolt=False, diversion=False, patrol=False, a
         "-vf", f"fade=out:st={duration - .42:.2f}:d=0.42", "-c:v", "libx264", "-preset", "fast",
         "-crf", "18", "-pix_fmt", "yuv420p"
     ]
-    fold = full_escort or signals or dispatch or mail or bool(footsteps) or bool(dial) or meadow or valley
+    fold = full_escort or signals or dispatch or mail or bool(footsteps) or bool(dial) or meadow or valley or wrist
     paths = ["-i", picture] if picture else []
     subprocess.run([
         "ffmpeg", "-v", "error", "-y", "-i", stereo, "-i", surround, *paths,
@@ -102,6 +102,7 @@ if __name__ == "__main__":
     take.add_argument("--footsteps", choices=("tracks","stalk"), help="Ardennes controller walk or Vosges touch patrol")
     take.add_argument("--dial", choices=("11","16"), help="10-second variable magnification, touch or controller")
     take.add_argument("--valley", action="store_true", help="25-second gameplay across five regions")
+    take.add_argument("--wrist", action="store_true", help="12-second navigation, shot and reload in Normandy")
     take.add_argument("--meadow", action="store_true", help="12-second flight or stealth approach in Normandy")
     args = parser.parse_args()
-    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail, args.watch, args.witness, args.recon, args.dawn, args.listening, args.pad_run, args.sweep, args.courier, args.full_escort, args.signals, args.dispatch, args.mail, args.footsteps, args.dial, args.meadow, args.valley)
+    encode(args.folder, args.output, args.picture, args.bolt, args.diversion, args.patrol, args.airdrop, args.return_flight, args.montage, args.barrage, args.fronts, args.chart, args.trail, args.watch, args.witness, args.recon, args.dawn, args.listening, args.pad_run, args.sweep, args.courier, args.full_escort, args.signals, args.dispatch, args.mail, args.footsteps, args.dial, args.meadow, args.valley, args.wrist)

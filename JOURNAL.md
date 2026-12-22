@@ -1,4 +1,22 @@
 # Journal de production
+## 0.48.0 • 22 décembre 2026
+
+### La boussole au poignet
+
+Dans les cinq régions, avec un magasin plein et la lunette baissée, X, R ou le bouton tactile Boussole permettent de lire le cap. Le triangle orange suit le repère personnel ou, en son absence, l’objectif de mission. La distance est horizontale et directe. La carte reste utile pour déterminer un trajet praticable.
+
+![Le poignet levé en Normandie pendant la salve](docs/boussole.jpg)
+
+**Animation.** Le gant gauche lâche le fût, le fusil bascule, puis le poignet pivote vers le regard. Les deux maillages du gant portent un masque qui sépare le cuir mobile de la manche. Les renforts des articulations suivent la main. La couture du bracelet, le boîtier, la lunette crantée et le verre partagent une seule surface. La rose des vents du bureau tourne sous un index fixe. Deux nouveaux sons stéréo accompagnent le froissement de la manche et le retour sur le bois.
+
+**Lecture.** La levée prend 0,54 s. La pause et la carte suspendent le décompte. Le joueur peut ranger l’instrument avant la limite de cinq secondes. La visée et le tir interrompent le geste sans attendre la fin de l’animation. L’inventaire et la recharge partielle conservent leurs règles.
+
+**Contrôles.** Sur les sources puis sur les ressources de l’APK, 25 missions automatisées, 50 distinctions, 120 chemins, 3 430 vérifications de la boussole et 325 scénarios de recharge partielle. Les 36 configurations d’écran incluent 18 ouvertures et fermetures tactiles. Sur les [dix vues OpenGL ES 3.0](docs/boussole-0.48.0.csv), avec un repère posé sur la carte en modes normal et Éco, le centre du triangle orange se trouve à moins d’un pixel de la position attendue.
+
+**Film et exercice.** Une prise continue en Normandie, manette simulée et cadrage assisté. Les 288 images à 24 i/s couvrent l’approche, la consultation, le tir et la recharge. L’écart moyen maximal par rapport aux 28 témoins réduits en niveaux de gris est de 0,71 sur 255. Les deux mixages sont reconstruits à partir des événements du jeu. La version mobile et les dix vues tactiles sont réunies dans un exercice hors ligne.
+
+**Android.** Code 48, ARM64, 95 921 919 octets. Même certificat que la 0.47.0, signatures v2 et v3, alignement et 492 ressources vérifiés. SHA-256 `4c2a19540d287822683b093d40d273cdf253f145f7c7779eb4215076a5bc4cdb`. Essais sous Godot 4.7.2 sur Linux avec rendu logiciel. Aucun appareil connecté. Installation, latence, chauffe, manette et performances mobiles restent à vérifier. Le gant et le reflet du verre restent stylisés.
+
 ## 0.47.0 • 22 décembre 2026
 
 ### La lumière des vallées

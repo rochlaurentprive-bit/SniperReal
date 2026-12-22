@@ -145,6 +145,8 @@ def run(apk, previous, pack=None):
             require(path in files, path)
             images = re.findall(rb'path[^=]*="res://([^"]+\.ctex)"', z.read(path))
             require(any("assets/" + item.decode() in files for item in images), name)
+        require({"assets/wrist.gdc", "assets/wrist.gdshader", "assets/art/post/dial.jpg.import",
+                 "assets/art/weapon/support.res", "assets/art/weapon/eco_support.res"} <= files, "boussole et main gauche")
         require({"assets/valley_light.gdc", "assets/valley_light.gdshader",
                  "assets/airborne.gdshader"} <= files, "lumière locale")
         for zone in range(5):
@@ -187,7 +189,7 @@ def run(apk, previous, pack=None):
         require("assets/sound/detent.ogg.import" in files, "bague de zoom")
         require({"assets/footfall.gdc","assets/sole.gdshader"} <= files, "empreintes")
         steps = [f"pas_{m}_{side}" for m in ("boue","herbe","feuilles","neige","cailloux") for side in range(2)]
-        for name in steps + ["affut", "cachet", "plumes", "ailier", "coda_estuaire", "coda_lavande", "coda_sapins", "coda_givre", "coda_acier", "coda_courrier", "beacon", "pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
+        for name in steps + ["manche", "prise", "affut", "cachet", "plumes", "ailier", "coda_estuaire", "coda_lavande", "coda_sapins", "coda_givre", "coda_acier", "coda_courrier", "beacon", "pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
             path = f"assets/sound/{name}.ogg.import"
             require(path in files, path)
             clip = re.search(rb'path="res://([^"]+)"', z.read(path))

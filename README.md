@@ -1,6 +1,18 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.47.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.48.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## La boussole au poignet
+
+**Avec cinq cartouches, hors visée, appuyez sur X, touchez Boussole ou pressez R.** Le joueur écarte le fusil de la main droite, lâche le fût de la main gauche et tourne le poignet. Le trait clair en haut du cadran donne votre cap. Alignez le triangle orange sur ce trait pour regarder vers l’objectif. Si vous avez posé un repère sur la carte, le triangle indique ce repère en priorité.
+
+| Mission 01 · Direction de l’objectif | Mission 16 · Repère sur la carte |
+| --- | --- |
+| ![Lecture du cap pendant la salve en Normandie](docs/boussole.jpg) | ![Boussole dans les Ardennes avec commandes tactiles](docs/boussole-ardennes.jpg) |
+
+Dans les Ardennes, la capture montre un cap de 120° et un repère à 328°. Le virage le plus court est de 152° vers la gauche. La distance au poignet est à vol d’oiseau. La carte permet de choisir un passage entre les obstacles.
+
+Une seconde pression range la boussole. Elle se range aussi au bout de cinq secondes, à la visée, au tir, à la course, en se penchant ou en préparant un lancer. La lecture ne suspend pas les patrouilles. Dès qu’une cartouche manque, la même commande sert à recharger.
 
 ## La lumière des vallées
 
@@ -570,6 +582,7 @@ Associez la manette Bluetooth à Android avant de lancer le jeu. La croix direct
 | Changement rapide | Y | Toucher Zoom | F |
 | Lancer un galet hors lunette | Maintenir RB et relâcher | Maintenir Galet, glisser et relâcher | Maintenir G et relâcher |
 | Retenir son souffle | Maintenir LB | Souffle | Maj |
+| Lire le cap avec cinq cartouches, puis ranger | X puis X | Boussole puis Ranger | R puis R |
 | Recharger puis fermer après la cartouche en cours | X puis X | Recharger puis Fermer | R puis R |
 | S’accroupir | B | Bas | C |
 | Courir | Maintenir L3 | Courir | Ctrl |
@@ -643,7 +656,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.47.0.apk --previous build/0.46.0.apk
+python3 tools/check_apk.py build/0.48.0.apk --previous build/0.47.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -657,22 +670,22 @@ godot --headless --script tools/check_routes.gd -- check 0
 
 Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
 
-Utiliser un APK signé de la 0.47.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+Utiliser un APK signé de la 0.48.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
 
 ```sh
 set -eu
-out="$PWD/build/0.47.0"
-pack="$PWD/build/0.47.0.zip"
+out="$PWD/build/0.48.0"
+pack="$PWD/build/0.48.0.zip"
 mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
 python3 - "$pack" <<'PYTHON'
 from zipfile import ZipFile
 import sys
-with ZipFile('build/0.47.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+with ZipFile('build/0.48.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
     for key in apk.namelist():
         if key.startswith('assets/') and not key.endswith('/'):
             pack.writestr(key[7:], apk.read(key))
 PYTHON
-python3 tools/check_apk.py build/0.47.0.apk --previous build/0.46.0.apk --pack "$pack"
+python3 tools/check_apk.py build/0.48.0.apk --previous build/0.47.0.apk --pack "$pack"
 for test in beacon epilogue flights courier coda barrage
 do
   godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
@@ -700,6 +713,30 @@ node tools/check_signal_gallery.cjs "$out/Comparatif.html"
 ```
 
 Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et douze chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
+
+### Vérifier la boussole et reproduire le film
+
+Les maillages et bruitages sont déjà fournis. Pour les régénérer après modification, utiliser `godot --headless --script tools/forge.gd -- support`, puis `python3 tools/wrist_sound.py` et `godot --headless --import` avant l’export. Pour les vérifications suivantes, utiliser les variables `out` et `pack` de l’extraction précédente.
+
+```sh
+mkdir -p "$out/poignet" "$out/caps" "$out/tactile"
+for check in wrist partial rig trigger magnifier
+do
+  godot --headless --main-pack "$pack" --script "$PWD/tools/check_$check.gd" -- exercise 0 touch
+done
+CAPTURE_DIR="$out/tactile" godot --main-pack "$pack" --audio-driver Dummy --fixed-fps 24 \
+  --script "$PWD/tools/check_layout.gd" -- exercise 10 touch
+CAPTURE_DIR="$out/caps" godot --main-pack "$pack" --audio-driver Dummy --fixed-fps 24 \
+  --script "$PWD/tools/check_bearings.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/poignet" godot --main-pack "$pack" --fixed-fps 24 \
+  --write-movie "$out/poignet/play.avi" --script "$PWD/tools/wrist_take.gd" -- exercise 0 touch trace
+python3 tools/cut_window.py "$out/poignet" "$out/Boussole-HD.mp4" --wrist
+python3 tools/check_wrist_film.py "$out/poignet" "$out"
+python3 tools/bearings.py "$out/caps" "$out"
+node tools/check_bearings.cjs "$out/Navigation.html" "$out/Boussole.mp4"
+```
+
+Le pilote du film simule les sticks, les gâchettes et le bouton X, avec cadrage assisté. Le film HD propose la stéréo et un mixage 5.1 reconstruit hors ligne. La copie mobile comporte six chapitres et des sous-titres français facultatifs. L’exercice hors ligne utilise les dix captures avec repère personnel et embarque la copie mobile. Les [relevés de référence](docs/boussole-0.48.0.csv) viennent de Mesa en OpenGL ES 3.0. Chaque vue possède un cap différent. Les écarts mesurent la distance en pixels entre la projection prédite et le centre des pixels orange.
 
 ### Reproduire la lumière des vallées
 
@@ -1873,4 +1910,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.47.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.48.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

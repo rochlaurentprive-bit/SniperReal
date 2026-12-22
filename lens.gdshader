@@ -6,6 +6,10 @@ uniform sampler2D sky_map : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform sampler2D steel : filter_linear_mipmap, repeat_enable;
 #include "res://panorama.gdshaderinc"
+uniform mat3 cuff;
+uniform vec3 joint;
+uniform float roll_left=0.;
+uniform float release_left = 0.;
 uniform vec4 flex = vec4(0.);
 uniform bool simple = false;
 varying vec3 pos;
@@ -21,6 +25,27 @@ void vertex() {
 	pos = VERTEX;
 	local_n = NORMAL;
 	local_eye = transpose(mat3(MODEL_MATRIX))*(CAMERA_POSITION_WORLD-MODEL_MATRIX[3].xyz);
+	// The left glove slides clear before the wrist turns towards the eye.
+	if(release_left>0. && UV.x<.5){
+		float tip = smoothstep(-.067,-.017,pos.y);
+		float a = release_left * tip * (pos.x>0. ? -.78 : .32);
+		vec2 pivot = vec2(pos.x>0. ? .028 : -.041,-.066);
+		VERTEX.xy = pivot+turn(pos.xy-pivot,a);
+		NORMAL.xy = turn(NORMAL.xy,a);
+	}
+	if(roll_left>0. && UV.x<.5){
+		// The cuff mask keeps the strap and folds fixed as the glove closes.
+		float thumb = (1.-smoothstep(-.038,-.023,pos.x))*smoothstep(-.061,-.012,pos.y);
+		VERTEX.x += .042*thumb*roll_left;
+		VERTEX.y -= .010*thumb*roll_left;
+		vec3 arm = transpose(cuff)*(VERTEX-joint);
+		vec3 axis = transpose(cuff)*NORMAL;
+		float twist = -2.70*roll_left;
+		arm.xy = turn(arm.xy,twist);
+		axis.xy = turn(axis.xy,twist);
+		VERTEX = joint + cuff * arm;
+		NORMAL = cuff * axis;
+	}
 	float finger = UV2.y;
 	if(finger>.5 && finger<4.5){
 		float side = finger-2.5;

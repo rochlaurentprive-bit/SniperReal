@@ -29,6 +29,7 @@ const PRESSED = Vector3(.0015, -.003, -.132)
 const PINCH = Vector3(-.002, -.026, -.025)
 const LEVER = Vector3(.087, -.019, 0)
 var action
+var compass
 var glove
 var sleeve
 var round_in
@@ -59,6 +60,8 @@ func quality(economy):
 			var key = n.get_meta("part")
 			n.mesh = LIGHT[key] if economy else PARTS[key]
 	paint.set_shader_parameter("simple", economy)
+	compass.hide_material.set_shader_parameter("simple", economy)
+	compass.finish.set_shader_parameter("simple", economy)
 	vapour.set_shader_parameter("simple", economy)
 
 
@@ -123,7 +126,7 @@ func _init(model):
 	paint.set_shader_parameter("sky_map", model.w.weather.panorama)
 	paint.set_shader_parameter("alignment", model.w.weather.alignment)
 	attach("barrel")
-	attach("support")
+	compass = preload("res://wrist.gd").new(attach("support"), model.w.weather)
 	action = attach("action")
 	glove = attach("grip")
 	sleeve = attach("cuff")
@@ -143,6 +146,7 @@ func _init(model):
 
 func reset():
 	carry.reset()
+	compass.reset()
 	direction = Vector2.ZERO
 	stride = 0.
 	pace = 0.
@@ -190,6 +194,7 @@ func pose(clock, kick, ads, cool, loading, remaining, total):
 	var held = carry.apply(base, turn, stride, cycle, kick)
 	position = held.origin.lerp(Vector3(0, -.082, -.149), align)
 	basis = held.basis.slerp(Basis.IDENTITY, align)
+	compass.pose(self, clock)
 	action.rotation.z = raise_handle * .79
 	action.position = Vector3(0, 0, -.033 + .094 * pull)
 	var home = Vector3(.034, -.055, .038)

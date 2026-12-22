@@ -9,7 +9,8 @@ var indices = PackedInt32Array()
 var build
 
 
-func collect(root, t, digit = 0):
+func collect(root, t, digit = 0, fixed = false):
+	fixed = fixed or root.has_meta("fixed")
 	for n in root.get_children():
 		var xf = t * n.transform
 		var index = n.get_meta("digit", digit)
@@ -34,20 +35,30 @@ func collect(root, t, digit = 0):
 				norms.append((normal * arrays[Mesh.ARRAY_NORMAL][j]).normalized())
 				tags.append(Vector2(tag, index))
 				weights.append(
-					arrays[Mesh.ARRAY_TEX_UV][j] if n.has_meta("finger") else Vector2.ZERO
+					(
+						arrays[Mesh.ARRAY_TEX_UV][j]
+						if n.has_meta("finger")
+						else Vector2(float(fixed), 0.)
+					)
 				)
 			for j in arrays[Mesh.ARRAY_INDEX]:
 				indices.append(start + j)
 		else:
-			collect(n, xf, index)
+			collect(n, xf, index, fixed)
 
 
 func _initialize():
+	if not "support" in OS.get_cmdline_user_args() and not patina():
+		return
+	bake()
+
+
+func patina():
 	var bytes = FileAccess.get_file_as_bytes("res://build/patina.rgba")
 	if bytes.size() != 512 * 512 * 4:
 		push_error("Run python3 tools/patina.py before forge.gd")
 		quit(1)
-		return
+		return false
 	var pattern = Image.create_from_data(512, 512, false, Image.FORMAT_RGBA8, bytes)
 	pattern.generate_mipmaps()
 	if (
@@ -59,7 +70,11 @@ func _initialize():
 		!= OK
 	):
 		quit(1)
-		return
+		return false
+	return true
+
+
+func bake():
 	var w = preload("res://world.gd").new()
 	var model = preload("res://models.gd").new(w)
 	build = preload("res://armory.gd").new(model)
@@ -74,6 +89,8 @@ func _initialize():
 
 func pack(prefix):
 	for part in ["barrel", "support", "grip", "cuff", "action", "round", "spent"]:
+		if "support" in OS.get_cmdline_user_args() and part != "support":
+			continue
 		var parent = Node3D.new()
 		if part in ["round", "spent"]:
 			build.cartridge(parent, part == "round")
@@ -93,7 +110,7 @@ func pack(prefix):
 		arrays[Mesh.ARRAY_NORMAL] = norms
 		arrays[Mesh.ARRAY_INDEX] = indices
 		arrays[Mesh.ARRAY_TEX_UV2] = tags
-		if part == "grip":
+		if part in ["grip", "support"]:
 			arrays[Mesh.ARRAY_TEX_UV] = weights
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		print(prefix, part, " ", verts.size(), " vertices ", indices.size() / 3, " triangles")

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ligne de brume · Lecture de la boussole</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f3ede1;--brass:#efbb76;--line:#414640;--dim:#babeb3}
+body{margin:0;background:#101513;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:1360px;margin:auto;padding:0 4vw 2rem}
+header,footer,.row,.facts{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+small,header strong,.facts span,#order{font:600 12px/1.3 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+header strong,.facts b,small{color:var(--brass)}
+h1,h2,p{margin:0}
+h1{font:normal clamp(28px,4.4vw,56px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:.48em 0 .58em}
+h2{font:normal clamp(24px,2.6vw,37px)/1.18 Georgia,serif;letter-spacing:-.02em;margin:.34em 0}
+#training{display:grid;grid-template-columns:minmax(0,2.45fr) minmax(275px,1fr);gap:clamp(15px,2.8vw,40px);align-items:center}
+#training[hidden],[hidden]{display:none}
+img,video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#050706}
+video{max-height:66vh}
+button{font:inherit;font-size:14px;font-weight:600;border-radius:3px;padding:12px 14px;background:#202722;color:inherit;border:1px solid #4a544c;min-height:46px;cursor:pointer;touch-action:manipulation}
+button:hover,button:focus-visible{border-color:var(--brass);color:var(--brass)}
+button:focus-visible{outline:2px solid var(--ink)}
+button[aria-pressed=true],#next{background:var(--brass);color:#121712;border-color:var(--brass)}
+button[aria-pressed=true].wrong{background:#be6646;color:white;border-color:#e89b7d}
+#options button{flex:1;padding:9px 2px}
+#options{gap:7px}
+#next{width:100%;margin-top:12px}
+.facts{border-block:1px solid var(--line);padding:14px 0;margin:18px 0}
+.facts b{display:block;font:normal 25px/1.2 ui-monospace,monospace;letter-spacing:-.04em;margin-top:5px}
+#order{color:var(--dim)}
+#result{min-height:49px;font-size:15px;margin-top:14px}
+#help,footer{font-size:14px;color:var(--dim)}
+#help{max-width:70ch;margin-top:18px}
+footer{flex-wrap:wrap;padding-top:16px;margin-top:26px;border-top:1px solid var(--line)}
+@media(max-width:900px){#training{display:block}aside{margin-top:16px}.facts{margin:10px 0;padding:8px 0}#result{min-height:0}header{padding:10px 0}#options button{font-size:16px}}
+@media(max-height:520px) and (orientation:landscape){header{padding:4px 0;border:0}h1{display:none}#training{display:grid;grid-template-columns:1.7fr minmax(236px,1fr);gap:10px}aside{margin:0}.facts{padding:4px 0;margin:4px 0}.facts b{font-size:18px}h2{font-size:20px}button,#options button{font-size:13px;min-height:38px;padding:6px}#result{font-size:13px;min-height:0;margin:7px 0}main{padding:0 2vw}}
+</style>
+<main>
+<header><strong>Ligne de brume　 /　 0.48</strong><button id="mode">Voir le film　▷</button></header>
+<h1 id="title">Lire la boussole</h1>
+<section id="training">
+<img id="still" alt="">
+<aside>
+<div class="row"><small id="zone"></small><span id="order"></span></div>
+<h2>De quel côté tourner pour rejoindre le repère ?</h2>
+<div class="facts">
+<span>Cap<b id="heading"></b></span>
+<span>Repère<b id="target"></b></span>
+<span>Distance<b id="metres"></b></span>
+</div>
+<div class="row" id="options"><button id="left">← Gauche</button><button id="straight">En face</button><button id="right">Droite →</button></div>
+<p id="result" aria-live="polite"></p>
+<button id="next" hidden>Vue suivante　→</button>
+</aside>
+</section>
+<section id="screen" hidden><video id="film" controls playsinline preload="none" src="data:video/mp4;base64,FILM_CLIP"></video></section>
+<p id="help">Avec cinq cartouches et la lunette baissée, appuyez sur X ou touchez Boussole. Tournez jusqu’à aligner le triangle orange sur le trait clair en haut du cadran. La distance est à vol d’oiseau. Consultez la carte pour contourner les obstacles.</p>
+<footer><span id="keys">←　↑　→　Choisir　 ·　 A　Continuer　 ·　 X　Film</span><span>10 vues du jeu et film de 12 s　 /　 Godot sur PC</span></footer>
+</main>
+<script>
+const data=SCENES
+const get=id=>document.getElementById(id)
+const answers=["left","straight","right"].map(get)
+const order=[2,8,0,5,6,3,9,4,7,1]
+const film=get("film"),next=get("next"),mode=get("mode"),result=get("result")
+const angle=x=>String(x).padStart(3,"0")+"°"
+let step=0,score=0,locked=false,cinema=false
+function show(){
+ const i=order[step], [region,cap,az,turn,distance,src]=data[i]
+ get("still").src=src
+ get("still").alt=region+" • Boussole au poignet, cap "+angle(cap)+", repère "+angle(az)
+ get("zone").textContent=region+(i%2?" · Éco":"")
+ get("order").textContent=String(step+1).padStart(2,"0")+" / 10"
+ get("heading").textContent=angle(cap)
+ get("target").textContent=angle(az)
+ get("metres").textContent=distance+" m"
+ locked=false
+ next.hidden=true
+ result.textContent="Choisissez le virage le plus court."
+ answers.forEach(b=>{b.setAttribute("aria-pressed","false");b.className=""})
+}
+function choose(k){
+ if(cinema||locked)return
+ locked=true
+ const turn=data[order[step]][3],correct=1+Math.sign(turn)
+ const ok=k===correct
+ if(ok)score++
+ answers[k].setAttribute("aria-pressed","true")
+ if(!ok)answers[k].className="wrong"
+ const tip=turn===0?"Vous êtes dans l’axe.":Math.abs(turn)+"° vers la "+(turn>0?"droite.":"gauche.")
+ result.textContent=(ok?"Juste. ":"Correction. ")+tip+"　"+score+" / "+(step+1)
+ next.hidden=false
+ next.textContent=step===9?"Recommencer":"Vue suivante　→"
+}
+answers.forEach((b,k)=>b.onclick=()=>choose(k))
+next.onclick=()=>{
+ if(!locked||cinema)return
+ step=(step+1)%10
+ if(!step)score=0
+ show()
+}
+mode.onclick=()=>{
+ cinema=!cinema
+ get("training").hidden=cinema
+ get("screen").hidden=!cinema
+ get("title").textContent=cinema?"Le clocher muet":"Lire la boussole"
+ mode.textContent=cinema?"Retour à l’exercice":"Voir le film　▷"
+ get("keys").textContent=cinema?"A　Lecture ou pause　 ·　 X　Exercice":"←　↑　→　Choisir　 ·　 A　Continuer　 ·　 X　Film"
+ if(cinema)film.play().catch(()=>{})
+ else film.pause()
+}
+function key(n){
+ if(n===2)mode.onclick()
+ else if(n===0){
+  if(!cinema)next.onclick()
+  else if(film.paused)film.play().catch(()=>{})
+  else film.pause()
+ }else if(!cinema)choose([14,12,15].indexOf(n))
+}
+document.onkeydown=e=>{
+ const k={ArrowLeft:14,ArrowUp:12,ArrowRight:15,x:2,X:2}[e.key]
+ if(k===undefined||e.repeat||(cinema&&k!==2))return
+ e.preventDefault();key(k)
+}
+let last=[]
+function poll(){
+ const p=Array.from(navigator.getGamepads?.()||[]).find(x=>x&&x.mapping==="standard")
+ const down=p?[0,2,12,14,15].filter(k=>p.buttons[k]?.pressed):[]
+ for(const k of down)if(!last.includes(k))key(k)
+ last=down
+ requestAnimationFrame(poll)
+}
+show()
+if(navigator.getGamepads)requestAnimationFrame(poll)
+</script>
+</html>
