@@ -1,0 +1,11 @@
+Front,Mode,Temps en s,Appels 0.26.0,Appels 0.27.0,Variation appels,Primitives 0.26.0,Primitives 0.27.0,Variation primitives
+Normandie,Normal,1.75,187,188,1,168916,189988,21072
+Normandie,Éco,1.75,108,109,1,87118,97654,10536
+Provence,Normal,1.5,130,131,1,124324,148888,24564
+Provence,Éco,1.5,81,82,1,63616,74152,10536
+Vosges,Normal,0.94,269,272,3,238950,239882,932
+Vosges,Éco,0.94,151,154,3,120056,120456,400
+Ardennes,Normal,1.39,155,158,3,210036,210968,932
+Ardennes,Éco,1.39,100,103,3,106712,107112,400
+Rhénanie,Normal,1.2,123,126,3,161730,162662,932
+Rhénanie,Éco,1.2,79,82,3,88390,88790,400

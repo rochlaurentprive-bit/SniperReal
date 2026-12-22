@@ -1,5 +1,42 @@
 # Journal de production
 
+## 0.27.0 • 22 décembre 2026
+
+### Du ciel à la route
+
+![Le transport traverse la formation au-dessus du clocher en Normandie](docs/parachutistes.jpg)
+
+En Normandie et en Provence, les parachutistes descendent en formation derrière le clocher ou le moulin. Les voiles à 24 panneaux ont un évent central, des suspentes et un bord festonné. Le vent décale les silhouettes et les fait osciller à des rythmes différents. La caméra s’élève davantage vers le ciel en Provence.
+
+![Impact sur le bas-côté dans les Ardennes](docs/poudreuse.jpg)
+
+Dans les Vosges, les Ardennes et en Rhénanie, un impact projette de la terre ou de la neige. Le souffle anime la caméra quand le son arrive. Le moteur calcule ce retard à partir de la distance au point d’impact, à 343 m/s. Une seconde source sonore joue le retour de l’écho. La fumée suit le vent et reste dans la scène au changement de plan. Interrompre l’ouverture coupe les deux sources et retire les effets.
+
+Ces événements servent à la mise en scène. Le joueur ne peut pas rejoindre les parachutistes et les explosions ne modifient ni les patrouilles ni le terrain. Le chronomètre des objectifs démarre après l’introduction. On peut toujours la passer.
+
+### Coût de rendu
+
+En mode Éco, six parachutes descendent au lieu de douze. Les impacts utilisent 26 particules de fumée au lieu de 64 et la lumière mobile est désactivée. Les [mesures des dix vues](docs/cout-ouverture-0.27.0.csv) indiquent un appel de dessin supplémentaire pour le largage et trois pour l’impact. Sur la vue normande en mode normal, les douze parachutes ajoutent 21 072 primitives. En Provence, la comparaison prend également en compte le nouveau cadrage. Les compteurs de géométrie ne mesurent ni le temps GPU ni la fluidité sur téléphone.
+
+### Vérifications
+
+- Sur les sources et sur le contenu de l’APK, 3 900 instants contrôlés par exécution couvrent les 25 missions dans les deux réglages graphiques. Les tests suivent 180 parachutes et 30 impacts. Le point sous les pieds le plus proche du terrain est à 5,78 m sur les instants échantillonnés.
+- Les 12 025 positions de caméra et les 75 interruptions passent le contrôle. Les simulations de campagne se terminent sur les 25 missions et vérifient 120 trajets, 50 distinctions et 416 contrôles de liaison aérienne.
+- Sur le paquet de test, un pilote utilisant les sticks et la gâchette simulés réussit les 25 premiers survols. Les tests couvrent aussi 36 dispositions tactiles, 15 passages de commandes et 50 parcours de gardes sur 15 000 pas.
+- L’APK ARM64 porte le code 27 et conserve le certificat de la 0.26.0. Les signatures v2 et v3 et les alignements sont vérifiés. Les 315 fichiers de ressources correspondent octet pour octet au paquet utilisé par Godot 4.7.2.
+
+### Images et films
+
+![Après le tir, retour vers le point de repli](docs/repli-normand.jpg)
+
+*Du ciel à la route* suit la première mission sans coupe pendant 14 secondes. Au terme des huit secondes d’ouverture, le pilote injecte les commandes tactiles. Le tir est couvert par le bruit du survol. Le premier objectif est validé et le joueur parcourt 12,6 m. *Les cinq fronts* réunit les trois premières secondes des missions 01, 06, 11, 16 et 21. Le montage mobile enchaîne les deux films en stéréo.
+
+Le lecteur comparatif hors ligne permet de parcourir dix instants par région en superposant les versions 0.26.0 et 0.27.0. Les [50 paires de vues OpenGL et OpenGL ES 3.0](docs/ouvertures-es-0.27.0.csv) ont un écart absolu moyen de 0,621 sur 255 par canal. Les particules de neige peuvent varier entre les deux rendus.
+
+Les 83 images témoins des deux films concordent avec les captures du moteur à moins de 0,70 sur 255 en luminance moyenne absolue après réduction à 320 × 180. Dans le second film, le son des impacts arrive respectivement 213, 130 et 257 ms après le départ de l’effet, avec une précision d’une image à 24 images par seconde. L’écart maximal mesuré entre le son enregistré et le déclenchement dans le moteur est de 13,77 ms pour les salves en stéréo.
+
+Les films sont rendus sur ordinateur sous Mesa llvmpipe. Le son stéréo vient du jeu et le mixage 5.1 est reconstitué hors ligne à partir des positions des sources. Le jeu reste un prototype stylisé. L’installation et la fluidité sur smartphone, la manette physique et l’écoute sur enceintes multicanales restent à valider.
+
 ## 0.26.0 • 22 décembre 2026
 
 ### Liaison air-sol

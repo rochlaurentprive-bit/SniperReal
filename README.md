@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.26.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.27.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Du ciel à la route
+
+![Les parachutistes arrivent au-dessus du clocher normand](docs/parachutistes.jpg)
+
+Au début de la première mission, suivez le transport qui passe derrière les voiles. La caméra retrouve le guetteur puis rejoint le point de départ du joueur sur la route. Dans le Var, le moulin passe au premier plan et les parachutistes apparaissent au-delà des pales. Les personnages sous voile appartiennent à la cinématique. La caisse orange des missions de ravitaillement reste un objectif à récupérer en jeu.
+
+Les trois autres fronts s’ouvrent sur un impact. Dans les Vosges, les oiseaux traversent le panache. Dans les Ardennes, la lumière porte jusqu’à la barrière et la neige se soulève sur le bas-côté. En Rhénanie, les projections montent près des cheminées. Le bruit de l’explosion et le mouvement de la caméra suivent la lumière avec un retard lié à la distance.
+
+Le mode Éco réduit le nombre de parachutes de douze à six, limite la fumée à 26 particules et coupe la lumière mobile de l’impact. La durée de l’introduction reste de huit secondes. Pour passer au jeu, touchez l’écran ou utilisez **A** à la manette ou **Espace** au clavier.
 
 ## Liaison air-sol
 
@@ -374,7 +384,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.26.0.apk --previous build/0.25.0.apk
+python3 tools/check_apk.py build/0.27.0.apk --previous build/0.26.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -383,6 +393,39 @@ godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
+
+### Reproduire les ouvertures et la prise en main de la 0.27.0
+
+Préparer les archives `build/0.26.0.zip` et `build/0.27.0.zip` avec le contenu du répertoire `assets` de chaque APK directement à la racine. Les tests des parachutes nécessitent un pilote graphique actif pour relire les transformations des instances. Le contrôle des trajectoires de caméra fonctionne aussi en mode sans affichage.
+
+```sh
+out="$PWD/build/0.27.0"
+pack="$PWD/build/0.27.0.zip"
+mkdir -p "$out/opening" "$out/before" "$out/dawn"
+godot --audio-driver Dummy --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/check_overture.gd" -- exercise 0 touch
+godot --headless --main-pack "$pack" --script "$PWD/tools/check_flights.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/dawn" godot --fixed-fps 24 --write-movie "$out/dawn/play.avi" --main-pack "$pack" --script "$PWD/tools/dawn_take.gd" -- exercise 0 touch trace
+CAPTURE_DIR="$out/opening" godot --fixed-fps 24 --write-movie "$out/opening/play.avi" --main-pack "$pack" --script "$PWD/tools/overture_take.gd" -- exercise 0 touch trace
+python3 tools/cut_window.py "$out/dawn" "$out/Du-ciel-a-la-route.mp4" --dawn
+python3 tools/cut_window.py "$out/opening" "$out/Les-cinq-fronts.mp4" --montage
+python3 tools/check_overture_films.py "$out" "$out"
+CAPTURE_DIR="$out/before" godot --audio-driver Dummy --fixed-fps 24 --main-pack "$PWD/build/0.26.0.zip" --script "$PWD/tools/overture_take.gd" -- exercise 0 touch proof baseline
+python3 tools/opening_gallery.py "$out/before" "$out/opening" "$out/Ouvertures.html"
+for version in 0.26.0 0.27.0
+do
+  mkdir -p "$out/$version"
+  CAPTURE_DIR="$out/$version" godot --audio-driver Dummy --fixed-fps 24 --main-pack "$PWD/build/$version.zip" --script "$PWD/tools/profile_opening.gd" -- exercise 0 touch
+done
+python3 tools/opening_cost.py "$out/0.26.0" "$out/0.27.0" "$out/Cout-rendu.csv"
+# Facultatif sous Linux avec Mesa et OpenGL ES 3.0
+mkdir -p "$out/gles"
+MESA_GLES_VERSION_OVERRIDE=3.0 CAPTURE_DIR="$out/gles" godot --rendering-driver opengl3_es --audio-driver Dummy --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/overture_take.gd" -- exercise 0 touch proof
+python3 tools/check_opening_es.py "$out/opening" "$out/gles" "$out/Rendu-ES.csv"
+```
+
+Les [compteurs de rendu](docs/cout-ouverture-0.27.0.csv) comparent un instant par région et par mode. Les voiles ajoutent un appel de dessin, les impacts en ajoutent trois. Le cadrage change en Provence. Seul un test sur appareil permettra de mesurer la fluidité.
+
+La première prise démarre au déploiement et garde la caméra de jeu pendant le passage aux commandes. Le pilote injecte les gestes tactiles dans le moteur. Le second film réunit les trois premières secondes de chacun des cinq fronts. Le lecteur HTML compare les deux versions au même instant de la simulation. Il utilise ImageMagick pour les copies JPEG. Les films demandent FFmpeg, Python, NumPy, SciPy et Pillow.
 
 ### Tester la liaison et reproduire les films de la 0.26.0
 
@@ -893,4 +936,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.26.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.27.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

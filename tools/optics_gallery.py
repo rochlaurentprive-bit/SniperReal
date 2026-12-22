@@ -18,7 +18,7 @@ SEQUENCES = [
 
 PAGE = """<!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ligne de brume • À travers le verre</title>
+<title>Ligne de brume • __TITLE__</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;max-width:1280px;background:#0d1417;color:#eeeae0;
 font:16px/1.4 system-ui;padding:clamp(10px,2vw,26px)}small{letter-spacing:.16em;color:#f2c182}
@@ -40,19 +40,18 @@ p{margin:12px 0 8px}footer{color:#b4c2bc;font-size:14px;border-top:1px solid #3b
 :focus-visible{outline:3px solid #84cfcc;outline-offset:2px}
 @media(max-width:640px){button{font-size:14px;padding:6px 10px}nav{display:grid;grid-template-columns:1fr 1fr}}
 </style>
-<header><div><small>LIGNE DE BRUME &nbsp; / &nbsp; NORMANDIE</small><h1>À travers le verre</h1></div>
+<header><div><small>LIGNE DE BRUME &nbsp; / &nbsp; __LOCATION__</small><h1>__TITLE__</h1></div>
 <output id="number" aria-live="polite"></output></header>
-<nav aria-label="Geste"></nav>
-<figure><img id="now" alt="Version 0.24.0"><img id="old" alt="Version 0.23.0"><i></i></figure>
+<nav aria-label="Séquence"></nav>
+<figure><img id="now" alt="Version __NOW__"><img id="old" alt="Version __OLD__"><i></i></figure>
 <section><button id="prev" aria-label="Capture précédente">◀</button>
-<input aria-label="Capture du geste" type="range" min="0" id="frame">
+<input aria-label="Capture de la séquence" type="range" min="0" id="frame">
 <button id="next" aria-label="Capture suivante">▶</button></section>
-<section><button id="before">0.23.0</button><input aria-label="Part visible de la version précédente"
-id="share" type="range" min="0" max="100" value="50"><button id="after">0.24.0</button></section>
+<section><button id="before">__OLD__</button><input aria-label="Part visible de la version précédente"
+id="share" type="range" min="0" max="100" value="50"><button id="after">__NOW__</button></section>
 <p id="note"></p>
 <footer>Faites glisser la séparation sur l’image ou touchez un numéro de version.
-Les flèches parcourent les captures sélectionnées parmi les 240 images du film.
-Les deux prises utilisent les mêmes gestes tactiles simulés dans Godot sur ordinateur avec les ressources des APK, sous OpenGL ES 3.0.</footer>
+__NOTE__</footer>
 <script>
 const groups=__DATA__;
 const el=id=>document.querySelector(id);
@@ -78,7 +77,7 @@ function select(k,n=0){
 groups.forEach((row,i)=>{
  const button=document.createElement('button');
  button.textContent=row.title;
- button.onclick=()=>select(i);
+ button.onclick=()=>select(i,row.first||0);
  nav.append(button);
 });
 function split(p){
@@ -97,8 +96,17 @@ el('#before').onclick=()=>split(100);
 el('#after').onclick=()=>split(0);
 frame.oninput=()=>show(Number(frame.value));
 share.oninput=()=>split(share.value);
-select(2,3);
+select(__INDEX__,__FRAME__);
 </script></html>"""
+
+
+def comparison(output, groups, title, location, old, now, note, index, frame):
+    html = PAGE
+    for key, text in {"TITLE": title, "LOCATION": location, "OLD": old, "NOW": now,
+                      "NOTE": note, "INDEX": index, "FRAME": frame}.items():
+        html = html.replace(f"__{key}__", str(text))
+    payload = json.dumps(groups, ensure_ascii=False)
+    output.write_text(html.replace("__DATA__", payload), encoding="utf-8")
 
 
 def build(before, after, output):
@@ -109,7 +117,9 @@ def build(before, after, output):
             path = f"bolt-{n:03d}.png"
             images.append(dict(n=n, old=jpg(before / path), now=jpg(after / path)))
         groups.append(dict(title=title, note=note, images=images))
-    output.write_text(PAGE.replace("__DATA__", json.dumps(groups, ensure_ascii=False)), encoding="utf-8")
+    comparison(output, groups, "À travers le verre", "NORMANDIE", "0.23.0", "0.24.0",
+               """Les flèches parcourent les captures sélectionnées parmi les 240 images du film.
+Les deux prises utilisent les mêmes gestes tactiles simulés dans Godot sur ordinateur avec les ressources des APK, sous OpenGL ES 3.0.""", 2, 3)
 
 
 if __name__ == "__main__":

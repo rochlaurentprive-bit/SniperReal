@@ -4,6 +4,7 @@ const Airlift = preload("res://airlift.gd")
 const REVEAL = 3.25
 const RETURN = 5.5
 const DURATION = 8.
+var opening
 var set_piece
 var motor
 var rotors = []
@@ -11,6 +12,8 @@ var rotors = []
 
 func begin(g):
 	clear()
+	opening = preload("res://overture.gd").new()
+	opening.begin(g)
 	if g.zone == 0:
 		set_piece = g.model.group(g.world, Vector3.ZERO)
 		Airlift.build_plane(g.model, set_piece, rotors)
@@ -34,6 +37,13 @@ func begin(g):
 
 
 func clear():
+	if opening:
+		opening.clear()
+		opening = null
+	clear_set()
+
+
+func clear_set():
 	if is_instance_valid(motor):
 		motor.stop()
 		motor.queue_free()
@@ -48,9 +58,14 @@ func sample(g, seconds):
 	var center = g.World.SITES[g.site()]
 	if seconds < REVEAL:
 		establish(g, center, seconds / REVEAL)
+		opening.sample(g, seconds)
 		return
-	if set_piece:
-		clear()
+	if opening:
+		if g.zone >= 2 and seconds < DURATION:
+			opening.tail(g, seconds)
+			clear_set()
+		else:
+			clear()
 	if seconds < RETURN:
 		reveal(g, center, (seconds - REVEAL) / (RETURN - REVEAL))
 	else:
@@ -76,7 +91,7 @@ func establish(g, center, u):
 				motor.volume_db = -3. - 48. * smoothstep(.69, 1., u)
 		1:
 			g.cam.position = p + Vector3(flip * (11. + u * 11.), 9. + 5. * u, 24. - u * 5.)
-			g.cam.look_at(p + Vector3(flip * (6. + 5. * u), 9.4, 0.))
+			g.cam.look_at(p + Vector3(flip * (6. + 5. * u), 12.8, 0.))
 			lens = 44.
 		2:
 			g.cam.position = focus + Vector3(-1.8 + 4. * u, 12. + 3. * u, 54. - 16. * u)
