@@ -1,6 +1,16 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.30.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.31.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Le vent des cinq fronts
+
+![Survol de la route du clocher en Normandie](docs/ciel-normandie.jpg)
+
+Au départ du **Clocher muet**, regardez la lumière traverser la route, entre les poteaux et le camion. Dans les **Vosges**, une éclaircie découvre la lisière. Chaque région possède sa propre direction de vent, sa hauteur de nuages et son éclairage. Les nuages passent devant le soleil et assombrissent le terrain. Les reflets du fusil, du camion et des vitres suivent l’orientation du panorama.
+
+La pause et la carte suspendent le vent. Relancer une mission remet les nuages à leur position de départ. Le mode **Éco** conserve le ciel et désactive le déplacement des nuages et leur ombre sur le sol. Cette variation de lumière est visuelle. Elle ne modifie pas la détection par les patrouilles.
+
+[Consulter les 50 mesures du rendu](docs/atmosphere-0.31.0.csv) ou [reproduire les prises et le comparateur hors ligne](#reproduire-les-ciels-de-la-0310).
 
 ## Les cinq vallées
 
@@ -412,7 +422,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.30.0.apk --previous build/0.29.0.apk
+python3 tools/check_apk.py build/0.31.0.apk --previous build/0.30.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -422,7 +432,33 @@ godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
 
+### Reproduire les ciels de la 0.31.0
+
+Installer Godot 4.7.2, Python avec NumPy, Pillow et SciPy, Node et FFmpeg. Déposer les APK dans `build`. Pour chaque version, extraire le contenu de `assets` à la racine d’un ZIP en conservant les chemins relatifs et les dossiers cachés. Les scripts de prise de vues sont externes à l’APK. Utiliser un écran ou un serveur X virtuel pour les prises et conserver la résolution de 1 280 × 720.
+
+```sh
+out="$PWD/build/0.31.0"
+pack="$PWD/build/0.31.0.zip"
+mkdir -p "$out/before" "$out/after" "$out/clouds" "$out/wind"
+python3 tools/check_apk.py build/0.31.0.apk --previous build/0.30.0.apk --pack "$pack"
+godot --headless --main-pack "$pack" --script "$PWD/tools/check_weather.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/before" godot --audio-driver Dummy --fixed-fps 24 --main-pack "$PWD/build/0.30.0.zip" --script "$PWD/tools/profile_landscape.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/after" godot --audio-driver Dummy --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/profile_landscape.gd" -- exercise 0 touch
+CAPTURE_DIR="$out/clouds" godot --audio-driver Dummy --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/weather_take.gd" -- exercise 0 touch
+python3 tools/landscape_report.py "$out/before" "$out/after" "$out/Atmosphere.csv" "$out/Ciels.html" --weather "$out/clouds"
+node tools/check_landscape_report.cjs "$out/Ciels.html"
+CAPTURE_DIR="$out/wind" godot --write-movie "$out/wind/play.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/wind_film.gd" -- exercise 0 touch
+ffmpeg -i "$out/wind/play.avi" -t 15 -vf 'fade=out:st=14.6:d=0.4' -af 'afade=t=out:st=14.5:d=0.5' -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart "$out/Ciels.mp4"
+python3 tools/check_wind_film.py "$out/wind" "$out/Ciels.mp4"
+```
+
+Le curseur du comparateur sert à confronter les deux versions ou à observer 24 secondes de vent à caméra fixe. Les valeurs proviennent des images originales. Les aperçus intégrés au HTML sont compressés. Le film de 15 secondes accélère uniquement le vent par un facteur 12. Les prises de jeu classiques utilisent `tools/skyline_take.gd` et `tools/barrage_take.gd` à vitesse normale.
+
+La texture périodique de densité peut être reconstruite avec `python3 tools/cloud_field.py`. Si vous changez la direction du soleil dans `scenery.gd`, ajustez également les angles de `tools/relief.py` puis régénérez les panoramas de relief avant l’import.
+
 ### Comparer les terrains des versions 0.29.0 et 0.30.0
+
+Pour reproduire ce contrôle historique, utiliser les outils du commit `9dcf03a`.
 
 Extraire le contenu du répertoire `assets` de chaque APK à la racine de son propre ZIP, en conservant les chemins relatifs et les fichiers cachés. Les exemples supposent des archives `build/0.29.0.zip` et `build/0.30.0.zip`. Employer Godot 4.7.2 avec le même pilote graphique pour les deux prises. Le rapport utilise Python, NumPy et Pillow. Le test d’interface utilise Node.js.
 
@@ -1056,4 +1092,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.30.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.31.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

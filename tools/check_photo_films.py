@@ -19,6 +19,13 @@ def verify_picture(movie, folder, prefix, count, expected):
     assert video["codec_name"] == "h264" and video["avg_frame_rate"] == "24/1"
     assert (video["width"], video["height"]) == (1280, 720)
     assert (stereo["channels"], surround["channels"]) == (2, 6)
+    match_frames(movie, folder, prefix, count, expected)
+    log = [json.loads(row) for row in (folder / "sound.jsonl").read_text().splitlines()]
+    assert len(log) == count
+    return log
+
+
+def match_frames(movie, folder, prefix, count, expected):
     frames = np.frombuffer(decode(movie, "-filter_threads", "1", "-vf",
                                  "scale=320:180:flags=area,format=gray", "-f", "rawvideo"),
                            dtype=np.uint8).reshape(count, 180, 320)
@@ -35,9 +42,6 @@ def verify_picture(movie, folder, prefix, count, expected):
         errors.append(error)
     assert len(errors) == expected
     print(f"{movie.name} • {count} images • {len(errors)} témoins • écart maximal {max(errors):.2f}/255")
-    log = [json.loads(row) for row in (folder / "sound.jsonl").read_text().splitlines()]
-    assert len(log) == count
-    return log
 
 
 def verify(movie, folder, prefix, count, exposure, expected):

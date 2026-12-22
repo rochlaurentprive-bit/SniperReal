@@ -32,10 +32,10 @@ footer{border-top:1px solid #3c4d50;margin-top:14px}
 @media(max-width:880px){main{grid-template-columns:1fr;gap:8px}.controls button{margin:0}button,select{padding:7px 10px;font-size:15px}nav,.controls{gap:6px}aside{padding:14px}}
 </style>
 <header><div><small>LIGNE DE BRUME &nbsp; / &nbsp; ANDROID &nbsp; 0.30.0</small><h1>Les cinq vallées</h1></div>
-<div><small>50 VUES &nbsp; / &nbsp; DEUX VERSIONS</small><div class="numbers"><strong id="total"></strong> de primitives en moins</div></div></header>
+<div><small>50 VUES &nbsp; / &nbsp; DEUX VERSIONS</small><div class="numbers"><strong id="total"></strong> de variation des primitives</div></div></header>
 <nav aria-label="Région" id="regions"></nav>
 <div class="controls">
-<label for="pose">Vue</label><select id="pose"><option value="route">Route</option><option value="flanc">Flanc</option><option value="x6">Lunette ×6</option><option value="x10">Lunette ×10</option><option value="intro">Cinématique</option></select>
+<label for="pose">Vue</label><select id="pose"><option value="route">Route</option><option value="flanc">Flanc</option><option value="x6">Lunette ×6</option><option value="x10">Lunette ×10</option><option value="intro">Cinématique</option>WEATHER_OPTIONS</select>
 <label for="mode">Qualité</label><select id="mode"><option value="normal">Normale</option><option value="eco">Éco</option></select>
 <button id="map" aria-pressed="false">Afficher les écarts</button>
 </div>
@@ -48,15 +48,15 @@ footer{border-top:1px solid #3c4d50;margin-top:14px}
 <span class="badge left" id="left">0.29.0</span><span class="badge right" id="right">0.30.0</span>
 </div>
 <div class="range" id="handle"><span>Avant</span><input type="range" min="0" max="100" value="50" aria-label="Séparation des vues" id="split"><span>Après</span></div>
-<figcaption id="caption">Déplacez le curseur sur la scène. Les deux versions utilisent exactement la même caméra. Les aperçus sont compressés.</figcaption>
+<figcaption id="caption">Déplacez le curseur sur la scène. Les deux vues utilisent la même caméra. Les aperçus sont compressés.</figcaption>
 </figure>
 <aside aria-live="polite">
 <small id="where"></small>
-<div id="saving"></div>
+<div id="metrics"><div id="saving"></div>
 <h2 id="result">de primitives en moins</h2>
 <div class="bar"><span>0.29.0</span><b id="old"></b></div><div class="track"><div id="prior"></div></div>
 <div class="bar"><span>0.30.0</span><b id="now"></b></div><div class="track"><div id="current"></div></div>
-<hr><div class="bar"><span>Appels de dessin</span><b id="calls"></b></div><hr>
+<hr><div class="bar"><span>Appels de dessin</span><b id="calls"></b></div></div><div id="wind" hidden><h2>24 secondes de vent</h2><p id="motion"></p></div><hr>
 <h2>Écart entre les images</h2><p id="difference"></p>
 </aside></main>
 <footer><p>Godot 4.7.2 · Mesa llvmpipe · 1 280 × 720 · Ressources des APK signés sur ordinateur.</p>
@@ -68,8 +68,8 @@ const fmt=(v,d=0)=>v.toLocaleString('fr-FR',{maximumFractionDigits:d});
 let region=0,mapped=false,active=null;
 const tabs=[];
 const sums=[0,0];
-for(const row of Object.values(data))row.geo.forEach((v,k)=>sums[k]+=v);
-el('total').textContent=fmt(100*(1-sums[1]/sums[0]),2)+' %';
+for(const row of Object.values(data))if(row.geo)row.geo.forEach((v,k)=>sums[k]+=v);
+el('total').textContent=fmt(100*(sums[1]/sums[0]-1),2)+' %';
 for(let z=0;z<5;z++){
  const b=document.createElement('button');
  b.textContent=data[z+'-normal-route'].name;
@@ -84,21 +84,37 @@ function divide(){
  el('right').hidden=mapped||fraction>81;
 }
 function refresh(){
- const row=data[[region,el('mode').value,el('pose').value].join('-')];
+ const pose=el('pose').value;
+ const time=data[region+'-'+pose];
+ const row=time||data[[region,el('mode').value,pose].join('-')];
+ el('mode').disabled=!!time;
+ el('metrics').hidden=!!time;
+ el('wind').hidden=!time;
+ el('left').textContent=time?'Départ':'0.29.0';
+ el('right').textContent=time?'+ 24 s':'0.30.0';
+ el('before').alt=el('left').textContent;
+ el('after').alt=el('right').textContent;
  tabs.forEach((tab,k)=>tab.setAttribute('aria-pressed',String(k===region)));
  el('where').textContent=row.name.toUpperCase()+'   /   '+el('pose').selectedOptions[0].text;
  el('after').src=row.after;el('before').src=row.before;
- const [x,y]=row.geo;
- el('old').textContent=fmt(x);el('now').textContent=fmt(y);
- el('current').style.width=(100*y/x)+'%';
- el('saving').textContent=fmt(100*(x-y)/x,2)+' %';
- el('result').textContent=x===y?'Même nombre de primitives':'de primitives en moins';
- el('calls').textContent=row.draw.join(' → ');
+ if(time){
+  const sample=pose==='soil'?'au centre du terrain':'dans le haut du ciel';
+  const detail=pose==='eco'?'Le vent est arrêté en mode Éco.'+(region===3?' La neige continue de tomber.':''):'La caméra reste immobile pendant le passage des nuages.';
+  el('motion').textContent=detail+' Écart moyen '+sample+' entre le départ et 12 s puis entre 12 et 24 s, sur une échelle de 255 niveaux. '+time.samples.slice(0,2).map(v=>fmt(v,3)).join(' puis ')+'.';
+ }else{
+  const [x,y]=row.geo;
+  el('old').textContent=fmt(x);el('now').textContent=fmt(y);
+  el('prior').style.width=(100*x/Math.max(x,y))+'%';
+  el('current').style.width=(100*y/Math.max(x,y))+'%';
+  el('saving').textContent=fmt(Math.abs(100*(x-y)/x),2)+' %';
+  el('result').textContent=x===y?'Même nombre de primitives':(x>y?'de primitives en moins':'de primitives en plus');
+  el('calls').textContent=row.draw.join(' → ');
+ }
  el('difference').textContent='Écart moyen de '+fmt(row.mean,4)+' sur 255. Pour '+fmt(row.changed,4)+' % des pixels, au moins un canal varie de plus de 32 niveaux.';
  el('map').setAttribute('aria-pressed',String(mapped));
  el('map').textContent=mapped?'Comparer les vues':'Afficher les écarts';
  el('heat').hidden=!mapped;el('handle').hidden=el('divider').hidden=el('before').hidden=mapped;
- el('caption').textContent=mapped?'Chaque carré couvre 40 × 40 pixels de la capture originale. L’orange indique un écart absolu moyen supérieur à 0,5 sur 255. Il atteint sa pleine intensité à 8 sur 255.':'Faites glisser la séparation sur la scène. Les deux versions utilisent exactement la même caméra. Les aperçus sont compressés.';
+ el('caption').textContent=mapped?'Chaque carré couvre 40 × 40 pixels de la capture originale. L’orange indique un écart absolu moyen supérieur à 0,5 sur 255. Il atteint sa pleine intensité à 8 sur 255.':'Faites glisser la séparation sur la scène. Les deux vues utilisent la même caméra. Les aperçus sont compressés.';
  if(mapped){
   const c=el('heat').getContext('2d');
   c.clearRect(0,0,960,540);c.fillStyle='rgba(5,12,14,.6)';c.fillRect(0,0,960,540);

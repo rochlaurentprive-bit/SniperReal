@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://cloud_layer.gdshaderinc"
 
 // Both tiling layers use the same world coordinates as the road furniture.
 uniform sampler2D earth : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -61,6 +62,10 @@ void fragment() {
 	vec3 path = mud*mix(vec3(1.),wheel_colour,tyre*.85);
 	// Light occlusion baked from the actual foundations and tree footprints.
 	float exposure = texture(contact, wp.xz/512.+.5).r;
+	if (!economy) {
+		float density = texture(cloud_map, intercept(wp, solar)).r;
+		exposure *= 1.-deck.w*coverage(density);
+	}
 	ALBEDO = mix(vegetation,path,road) * exposure * (1.-.23*moisture);
 	ROUGHNESS = mix(.94,.45,moisture);
 	SPECULAR = .2 + moisture*.13;

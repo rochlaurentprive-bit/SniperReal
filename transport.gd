@@ -17,8 +17,8 @@ func prepare(world):
 	for level in 2:
 		var shader = CLOSE.surface_get_material(0).duplicate()
 		shader.set_shader_parameter("simple", level == 1)
-		shader.set_shader_parameter("sky_map", world.sky.sky_material.panorama)
-		shader.set_shader_parameter("sky_angle", world.atmosphere.sky_rotation.y)
+		shader.set_shader_parameter("sky_map", world.weather.panorama)
+		shader.set_shader_parameter("alignment", world.weather.alignment)
 		shader.set_shader_parameter(
 			"paint",
 			[

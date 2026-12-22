@@ -5,7 +5,7 @@ shader_type spatial;
 uniform sampler2D sky_map : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform sampler2D steel : filter_linear_mipmap, repeat_enable;
-uniform float sky_angle;
+#include "res://panorama.gdshaderinc"
 uniform vec4 flex = vec4(0.);
 uniform bool simple = false;
 varying vec3 pos;
@@ -45,7 +45,7 @@ void vertex() {
 }
 
 vec3 panorama(vec3 r,float blur) {
-	vec2 uv=vec2(.5+(atan(r.x,-r.z)-sky_angle)/6.283185,acos(clamp(r.y,-1.,1.))/3.141593);
+	vec2 uv=panorama_uv(r);
 	return textureLod(sky_map,uv,blur).rgb;
 }
 

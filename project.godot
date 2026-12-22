@@ -26,3 +26,12 @@ lights_and_shadows/directional_shadow/size.mobile=2048
 environment/defaults/default_clear_color=Color(0.09,0.13,0.14,1)
 [audio]
 driver/mix_rate=44100
+[shader_globals]
+front_motion={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+front_height={
+"type": "float",
+"value": 0.0
+}

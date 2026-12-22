@@ -3,7 +3,7 @@ shader_type spatial;
 uniform sampler2D boards : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D stucco : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D sky_map : source_color, repeat_enable, filter_linear_mipmap;
-uniform float sky_angle;
+#include "res://panorama.gdshaderinc"
 uniform vec4 paint : source_color;
 uniform float region;
 uniform vec2 lit;
@@ -93,7 +93,7 @@ void fragment(){
 		if (!simple){
 			interior = room(UV,ray,warmth,variation);
 			vec3 r = reflect(-look,n);
-			vec2 sphere=vec2(.5+(atan(r.x,-r.z)-sky_angle)/6.283185,acos(clamp(r.y,-1.,1.))/3.141593);
+			vec2 sphere=panorama_uv(r);
 			reflected = textureLod(sky_map,sphere,2.38).rgb;
 		}
 		float fresnel = pow(1.-clamp(dot(look,n),0.,1.),3.);

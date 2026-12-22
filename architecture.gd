@@ -18,8 +18,8 @@ func material(w, lamps, simple):
 		paint.shader = FINISH
 		paint.set_shader_parameter("boards", WOOD)
 		paint.set_shader_parameter("stucco", STUCCO)
-		paint.set_shader_parameter("sky_map", w.sky.sky_material.panorama)
-		paint.set_shader_parameter("sky_angle", w.atmosphere.sky_rotation.y)
+		paint.set_shader_parameter("sky_map", w.weather.panorama)
+		paint.set_shader_parameter("alignment", w.weather.alignment)
 		paint.set_shader_parameter("region", float(w.zone))
 		paint.set_shader_parameter("lit", Vector2(lamps & 1, (lamps >> 1) & 1))
 		paint.set_shader_parameter("simple", simple)

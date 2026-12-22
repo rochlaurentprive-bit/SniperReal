@@ -45,6 +45,7 @@ var stone
 var dark
 var foliage = []
 var sky
+var weather = preload("res://weather.gd").new()
 var mills = []
 var sun
 
@@ -539,9 +540,6 @@ func make(id):
 	var we = WorldEnvironment.new()
 	env.background_mode = Environment.BG_SKY
 	sky = Sky.new()
-	var sk = PanoramaSkyMaterial.new()
-	sk.panorama = load("res://art/" + SKIES[id] + "_puresky.jpg")
-	sky.sky_material = sk
 	env.sky = sky
 	we.environment = env
 	add_child(we)
@@ -550,10 +548,12 @@ func make(id):
 	atmosphere = env
 	base_fog = env.fog_density
 	add_child(sun)
+	weather.configure(self)
 	relief = preload("res://relief.gd").new()
 	relief.build(id, scenery.LIGHTS[id], sun)
 	add_child(relief)
 	ground()
+	weather.apply(surface)
 	plank = mat("937151", "wood_table_worn", .55)
 	roof = mat(
 		["727881", "ed7745", "82695f", "ffffff", "583b36"][id],

@@ -3,7 +3,7 @@ shader_type spatial;
 // Baked vertex exposure and material IDs allow all finishes in one draw.
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform sampler2D sky_map : source_color, filter_linear_mipmap, repeat_enable;
-uniform float sky_angle;
+#include "res://panorama.gdshaderinc"
 uniform vec3 paint;
 uniform vec3 dust;
 uniform float snow;
@@ -47,7 +47,7 @@ void fragment() {
 		// The windscreen reflects the panorama of this map. Opaque glass
 		// avoids a second transparency pass and shows no empty cabin.
 		vec3 r = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
-		vec2 sphere = vec2(.5+(atan(r.x,-r.z)-sky_angle)/6.283185,acos(clamp(r.y,-1.,1.))/3.141593);
+		vec2 sphere = panorama_uv(r);
 		vec3 sky = textureLod(sky_map,sphere,2.2).rgb;
 		float grazing = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
 		float edge = smoothstep(1.94,2.29,local_pos.y);

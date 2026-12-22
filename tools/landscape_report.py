@@ -34,7 +34,41 @@ def pixels(folder, key):
         return np.asarray(source.convert("RGB"), dtype=np.int16)
 
 
-def compare(before, after, csv_path, html_path):
+def weather_samples(folder, series, names):
+    """Pair two moments at one pose and check the third independent sample."""
+    for zone, region in enumerate(names):
+        for view in ("sun", "soil", "eco"):
+            keys = [f"{view}-{zone}-{i}" for i in range(3)]
+            start, middle, end = (pixels(folder, k) for k in keys)
+            delta = np.abs(end - start)
+            cells = delta.reshape(18, 40, 32, 40, 3).mean(axis=(1, 3, 4))
+            # Ignore the horizon, which can include smoke, snow or moving silhouettes.
+            roi = np.s_[:225] if view != "soil" else np.s_[180:540, 320:960]
+            values = [float(np.abs(b[roi]-a[roi]).mean())
+                      for a, b in ((start, middle), (middle, end), (start, end))]
+            print(region, view, " / ".join(f"{x:.4f}" for x in values))
+            if view == "eco":
+                if zone == 3:
+                    # Camera-attached flakes keep falling even with the weather clock
+                    # stopped. Count exact RGB matches rather than averaging white flakes.
+                    moving = [float((a[roi] != b[roi]).any(axis=2).mean())
+                              for a, b in ((start, middle), (middle, end), (start, end))]
+                    print("Flocons Éco • pixels mobiles au maximum %.4f %%" % (100 * max(moving)))
+                    assert max(moving) < .001, (region, moving)
+                else:
+                    assert max(values) < .05, (region, view, values)
+            else:
+                assert values[2] > .05, (region, view, values)
+            series[f"{zone}-{view}"] = {
+                "name": region, "before": image(folder, keys[0]), "after": image(folder, keys[2]),
+                "delta": cells.round(3).ravel().tolist(), "mean": round(float(delta.mean()), 4),
+                "changed": round(float((delta.max(axis=2) > 32).mean()) * 100, 4),
+                "samples": values,
+            }
+    print("45 captures météo vérifiées")
+
+
+def compare(before, after, csv_path, html_path, weather=None):
     a, b = read(before), read(after)
     series = {}
     table = [["Vue", "Région", "Appels avant", "Appels après", "Primitives avant",
@@ -62,6 +96,16 @@ def compare(before, after, csv_path, html_path):
     with csv_path.open("w", encoding="utf8", newline="") as file:
         csv.writer(file, lineterminator="\n").writerows(table)
     template = Path(__file__).with_name("landscape_report.html").read_text(encoding="utf8")
+    if weather:
+        names = [a[f"{i}-normal-route"][0] for i in range(5)]
+        weather_samples(weather, series, names)
+        template = (template.replace("0.30.0", "0.31.0").replace("0.29.0", "0.30.0")
+                    .replace("Les cinq vallées", "Le vent des cinq fronts")
+                    .replace("WEATHER_OPTIONS", '<option value="sun">Ciel sur 24 s</option>'
+                             '<option value="soil">Sol sur 24 s</option>'
+                             '<option value="eco">Ciel Éco sur 24 s</option>'))
+    else:
+        template = template.replace("WEATHER_OPTIONS", "")
     html_path.write_text(template.replace("MEASUREMENTS", json.dumps(series, separators=(",", ":"))),
                          encoding="utf8")
     for group in ("", "normal", "eco", "intro", "route", "flanc", "x6", "x10"):
@@ -72,6 +116,10 @@ def compare(before, after, csv_path, html_path):
     for k in (7, 8):
         worst = max(table[1:], key=lambda row: float(row[k]))
         print(table[0][k], worst[0], worst[k])
+    if weather:
+        assert abs(sum(r[5] for r in table[1:]) / sum(r[4] for r in table[1:]) - 1) < .05
+        print("50 paires vérifiées")
+        return
     assert all(r[5] <= r[4] and r[3] <= r[2] for r in table[1:])
     assert max(float(r[7]) for r in table[1:]) < 2.
     assert max(float(r[8]) for r in table[1:]) < 1.
@@ -83,5 +131,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for label in ("before", "after", "csv", "html"):
         parser.add_argument(label, type=Path)
+    parser.add_argument("--weather", type=Path, help="0.31.0 fixed camera sequence")
     args = parser.parse_args()
-    compare(args.before, args.after, args.csv, args.html)
+    compare(args.before, args.after, args.csv, args.html, args.weather)

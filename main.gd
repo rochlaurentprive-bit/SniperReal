@@ -296,6 +296,7 @@ func change(next):
 
 func quality():
 	world.sun.shadow_enabled = not economy
+	world.weather.quality(economy)
 	world.fleet.economy = economy
 	world.architecture.economy = economy
 	if is_instance_valid(gun):
@@ -436,6 +437,7 @@ func deploy():
 	if state != "menu":
 		setup()
 	hp = 100
+	world.weather.reset()
 	world.impacts.reset()
 	world.architecture.reset(world)
 	record.begin()
@@ -1033,6 +1035,9 @@ func _process(dt):
 		return
 	tick(dt)
 	barrage.detail(self)
+	world.weather.update(
+		dt if state in ["play", "intro"] and not chart.active else 0., cam.position
+	)
 	if state == "play" and not economy:
 		world.relief.material.set_shader_parameter("travel", elapsed)
 	model.actors.detail(cam)

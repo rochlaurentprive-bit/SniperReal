@@ -128,7 +128,7 @@ func run():
 			var lite = inspect_mesh(g.gun.LIGHT)
 			check(lite < full * .4, "budget")
 		check(
-			g.gun.paint.get_shader_parameter("sky_map") == g.world.sky.sky_material.panorama, "sky"
+			g.gun.paint.get_shader_parameter("sky_map") == g.world.weather.panorama, "sky"
 		)
 		for simple in [true, false]:
 			g.gun.pose(.5, 0., 0., g.gun.CYCLE - .5, 0., 0., 0.)

@@ -3,12 +3,12 @@ extends RefCounted
 ## patrols and houses. Distances and dimensions are in metres.
 
 const LIGHTS = [
-	# Solar elevation, azimuth, colour, intensity, ambient, fill, haze, density, sky yaw, sun scatter
-	[14., -125., "ffcf90", 1.96, "a3b6c9", .47, "cbbb9e", .0048, -.75, .17],
-	[52., 58., "ffe3b9", 1.46, "bad4f4", .48, "c3d3d3", .0028, -1.7, .06],
-	[18., 139., "f9d1a1", 1.35, "93acc6", .5, "afbec2", .0085, -2.5, .07],
-	[9., -77., "fcb38b", 1.18, "a5b8dc", .53, "8c9fb9", .0068, .37, .02],
-	[7., 153., "ff985e", 2.05, "979ebe", .35, "b0917b", .0062, -2.25, .21]
+	# Solar elevation, azimuth, colour, intensity, ambient, fill, haze, density, panorama sun (degrees), sun scatter
+	[14., -161., "ffcf90", 1.96, "a3b6c9", .47, "cbbb9e", .0048, Vector2(60, 3), .17],
+	[52., 58., "ffe3b9", 1.46, "bad4f4", .48, "c3d3d3", .0028, Vector2(36, 54), .06],
+	[18., 139., "f9d1a1", 1.35, "93acc6", .5, "afbec2", .0085, Vector2(36, 4), .07],
+	[9., -77., "fcb38b", 1.18, "a5b8dc", .53, "8c9fb9", .0068, Vector2(42, 17), .02],
+	[12., 153., "ff985e", 2.05, "979ebe", .35, "b0917b", .0062, Vector2(36, 19), .21]
 ]
 var random = RandomNumberGenerator.new()
 var bulbs
@@ -24,7 +24,6 @@ var sleeper
 
 func light(env, sun, zone):
 	var profile = LIGHTS[zone]
-	env.sky_rotation.y = profile[8]
 	env.background_energy_multiplier = [1.06, 1.01, .86, .51, .79][zone]
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(profile[4])

@@ -138,12 +138,14 @@ def run(apk, previous, pack=None):
         require({"assets/art/liaison_mid.res", "assets/art/liaison_far.res",
                  "assets/wing_wake.gdshader"} <= files, "niveaux de détail du survol")
         require({"assets/relief.gdc", "assets/relief.gdshader"} <= files, "relief")
-        for name in ["haze"] + [f"front_{zone}" for zone in range(5)]:
+        require({"assets/weather.gdc", "assets/vault.gdshader",
+                 "assets/panorama.gdshaderinc", "assets/cloud_layer.gdshaderinc"} <= files, "ciel dynamique")
+        for name in ["haze", "stratus"] + [f"front_{zone}" for zone in range(5)]:
             path = f"assets/art/relief/{name}.png.import"
             require(path in files, path)
             images = re.findall(rb'path[^=]*="res://([^"]+\.ctex)"', z.read(path))
             require(any("assets/" + item.decode() in files for item in images), name)
-        print("Cinq reliefs régionaux et texture de brume présents")
+        print("Cinq reliefs régionaux, brume et ciel dynamique présents")
         print("Trois maillages d’avion et rendu des tourbillons présents")
         for zone in range(5):
             path = f"assets/art/charts/{zone}.jpg.import"

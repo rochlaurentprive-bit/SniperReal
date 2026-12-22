@@ -1,5 +1,44 @@
 # Journal de production
 
+## 0.31.0 • 22 décembre 2026
+
+### Le vent des cinq fronts
+
+![Deux avions au-dessus de la route du clocher](docs/ciel-normandie.jpg)
+
+En Normandie, le soleil bas éclaire maintenant la chaussée dans l’axe du village. Un voile gagne la route pendant le survol. Le départ de Provence se dégage plus vite. Dans les Vosges et les Ardennes, la lumière revient entre les arbres. En Rhénanie, une nappe plus sombre traverse la zone industrielle.
+
+Pour chaque région, `weather.gd` définit une altitude, une vitesse de vent, un seuil de condensation, une opacité et une position initiale. Le ciel et le terrain lisent la même texture périodique de densité de 1 024 × 1 024 pixels. Le premier projette le regard sur le plan des nuages, le second y projette la direction du soleil depuis chaque point au sol. Le ciel ajoute un détail plus fin et un liseré clair côté soleil. Les deux couches partagent la même horloge. Les directions de lumière des reliefs lointains de Normandie et de Rhénanie ont été recalculées.
+
+La carte et la pause suspendent le vent. Une nouvelle tentative recommence dans les mêmes conditions. Le mode Éco maintient le panorama et une couche fixe, sans détail fin ni ombre nuageuse au sol. Les flocons conservent leur animation. Les reflets sur l’arme, les façades et les véhicules utilisent le panorama réorienté sans reproduire le déplacement des nuages. Le changement de lumière ne modifie ni la visibilité calculée par les gardes, ni la trajectoire des tirs.
+
+### Contrôles du ciel et du terrain
+
+![Même direction dans les Vosges au départ et 24 secondes plus tard](docs/ciel-vosges.jpg)
+
+Dans les Vosges, deux vues à 24 secondes d’intervalle. Seule l’horloge du vent a été avancée entre les prises du ciel.
+
+- 525 vérifications par exécution sur les sources puis sur les ressources Android, avec 25 missions et quatre cadences de simulation de 24 à 120 Hz. Elles couvrent la direction du soleil, la projection, le passage d’une période à la suivante, la remise à zéro et les interruptions.
+- 45 images de contrôle à 0, 12 et 24 secondes, avec deux angles fixes en qualité normale et un en mode Éco. En qualité normale, entre le départ et la fin, l’écart absolu moyen des canaux RVB dans le haut du ciel va de 1,59 à 14,61 sur 255 selon la région. Au centre du terrain, il va de 0,97 à 9,98. En Éco, les 225 premières lignes restent identiques sur quatre fronts. Avec les flocons des Ardennes, au plus 0,057 % des pixels de cette zone changent.
+- [50 paires de vues](docs/atmosphere-0.31.0.csv) avec les mêmes caméras que la 0.30.0, sur cinq régions, cinq cadrages et deux qualités. Leur total passe de 9 242 à 9 231 appels de dessin et de 6 607 792 à 6 582 108 primitives. Le changement d’orientation du soleil modifie aussi les ombres visibles. Ces totaux ne mesurent ni les calculs par pixel ni la fluidité sur un appareil.
+- 596 338 contrôles du relief dont 8 120 comparaisons de raccords par exécution. 15 357 contrôles du fusil et 6 790 contrôles de l’optique sur le paquet Android. 25 missions terminées automatiquement, 50 distinctions et 120 trajets vérifiés sur les sources puis sur les ressources exportées.
+
+### Version de test
+
+APK ARM64 de 86 933 813 octets, code 31, minimum Android 7, cible API 36. Certificat de test conservé, signatures v2 et v3 et alignement ZIP et ELF vérifiés. Le paquet d’essai contient les 336 fichiers de ressources Android, vérifiés octet par octet et reliés par 143 renvois Godot. SHA-256 de l’APK `fd51f0738dd8dbb40768bdbd1342a11cd24a71382cbd6113406006c9f0d897ef`.
+
+La capture utilise Godot 4.7.2 sur ordinateur avec Mesa llvmpipe. Les prises à vitesse normale rejouent des commandes tactiles. La visée est pilotée par un script externe au jeu distribué. Le tir de la mission 16 détruit la radio à l’image 76 pendant le grondement. Le personnage parcourt ensuite 8,50 m. Les 36 configurations tactiles, 72 gestes à la lunette et 15 changements de périphérique simulés passent. Le carnet hors ligne présente un exemple photographique pour chacune des 25 missions.
+
+**Ciels** réunit cinq travellings de trois secondes. Le vent y est accéléré douze fois, avec la musique et l’ambiance du jeu à vitesse normale en stéréo. Les 14 images témoins avant le fondu final correspondent aux captures du moteur, avec un écart moyen maximal de 0,52 sur 255 en luminance. Le comparateur autonome présente 50 paires de vues de jeu et 15 paires à caméra fixe. Le rapport de la 0.30.0 peut toujours être régénéré avec le même CSV.
+
+Dans les Ardennes, les 288 images de la séquence ont aussi été rendues en continu avec OpenGL ES 3.0. Sur 22 paires d’images témoins, l’écart absolu moyen entre OpenGL et OpenGL ES est de 0,056 sur 255, avec un maximum de 0,128 par image. Les 31 vues de l’oculaire passent sous OpenGL ES. Les deux pilotes partagent le même moteur logiciel Mesa sur ordinateur.
+
+Les essais de navigation couvrent 50 trajets de patrouille et 15 000 pas de simulation. La reconnaissance compte 416 contrôles par exécution, dont 33 passages et 8 doubles. La manette simulée a permis un premier relevé dans les 25 missions. La suite inclut aussi 1 202 vérifications de détente, 6 450 contrôles sonores et 3 900 poses d’ouverture par exécution.
+
+**Vallées** montre les cinq départs en 20 secondes, avec un déplacement de 7,05 à 7,35 m selon la région. **Ardennes** suit la mission 16 pendant 12 secondes. Les 62 images témoins des deux films correspondent aux captures du moteur. Les cinq thèmes, 12 détonations, 12 échos et le tir contre la radio sont vérifiés. Les deux films proposent la stéréo du jeu et un mixage 5.1 reconstruit hors ligne. **Traversée mobile** réunit ces prises en 32 secondes, 960 × 540, 24 images/s et stéréo.
+
+Le jeu reste un prototype stylisé. Aucun appareil Android n’était connecté pour confirmer l’installation, la fluidité, l’autonomie, les commandes physiques ou le son multicanal sur matériel.
+
 ## 0.30.0 • 22 décembre 2026
 
 ### Les cinq vallées
