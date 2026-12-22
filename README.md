@@ -1,6 +1,24 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.42.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.43.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Le bureau des dépêches
+
+Une victoire avec un message envoyé donne lieu à un nouveau plan. Après le survol ou le signal de l’agent secouru, la caméra s’approche de la carte. L’épingle indique la position du départ que vous venez d’ouvrir. Sur le pli qui annonce la mission suivante, le tampon imprime le mot « Reçu ». Vous pouvez passer la scène sans perdre le message.
+
+| Réception après la mission 01 | Retour à la mission 16 depuis les archives |
+| --- | --- |
+| ![Le courrier de Bayeux sur la carte de Normandie](docs/depeche-bayeux.jpg) | ![Dépêche 20 dans les Ardennes, commandes tactiles](docs/depeche-ardennes.jpg) |
+
+Après la première livraison, ouvrez **Dépêches** dans la campagne. Vous pouvez consulter un autre front sans quitter la mission sélectionnée. Le jeu charge le nouveau terrain quand vous confirmez **Départ bis**. Les plis de la version 0.42.0 restent consultables.
+
+| Action | Manette | Tactile | Clavier |
+| --- | --- | --- | --- |
+| Ouvrir les dépêches | L3 | Dépêches | R |
+| Feuilleter | Croix gauche ou droite | ‹ ou › | ← ou → |
+| Revoir le tampon | Y | Revoir | R |
+| Entrer en mission | A | Départ bis | Entrée |
+| Fermer | B | Retour | Échap |
 
 ## Les ailes du réseau
 
@@ -578,7 +596,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.42.0.apk --previous build/0.41.0.apk
+python3 tools/check_apk.py build/0.43.0.apk --previous build/0.42.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -592,22 +610,22 @@ godot --headless --script tools/check_routes.gd -- check 0
 
 Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
 
-Utiliser un APK signé de la 0.42.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+Utiliser un APK signé de la 0.43.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
 
 ```sh
 set -eu
-out="$PWD/build/0.42.0"
-pack="$PWD/build/0.42.0.zip"
+out="$PWD/build/0.43.0"
+pack="$PWD/build/0.43.0.zip"
 mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
 python3 - "$pack" <<'PYTHON'
 from zipfile import ZipFile
 import sys
-with ZipFile('build/0.42.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+with ZipFile('build/0.43.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
     for key in apk.namelist():
         if key.startswith('assets/') and not key.endswith('/'):
             pack.writestr(key[7:], apk.read(key))
 PYTHON
-python3 tools/check_apk.py build/0.42.0.apk --previous build/0.41.0.apk --pack "$pack"
+python3 tools/check_apk.py build/0.43.0.apk --previous build/0.42.0.apk --pack "$pack"
 for test in beacon epilogue flights courier coda barrage
 do
   godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
@@ -635,6 +653,56 @@ node tools/check_signal_gallery.cjs "$out/Comparatif.html"
 ```
 
 Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et douze chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
+
+### Vérifier le bureau des dépêches
+
+Reprendre les variables `pack` et `out` du bloc d’extraction. Les fac-similés et le son du cachet sont fournis. Pour les régénérer, installer DejaVu Sans Mono, puis exécuter `python3 tools/make_postroom.py` et réimporter le projet. Les coordonnées doivent rester identiques aux départs du jeu.
+
+```sh
+export CAPTURE_DIR="$out/bureau"
+mkdir -p "$CAPTURE_DIR"
+for test in postroom beacon
+do
+  godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
+done
+godot --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/post_stills.gd" -- exercise 0 touch all
+for pair in 01-Normandie 06-Provence 11-Vosges 16-Ardennes 21-Rhenanie
+do
+  cp "$CAPTURE_DIR/pli-${pair%-*}-323.png" "$out/${pair#*-}.png"
+done
+python3 tools/handbook.py "$out/Carnet.html" --fronts "$out" --post "$CAPTURE_DIR"
+node tools/check_handbook.cjs "$out/Carnet.html" --fronts --post
+
+export CAPTURE_DIR="$out/tactile"
+mkdir -p "$CAPTURE_DIR"
+godot --fixed-fps 24 --write-movie "$CAPTURE_DIR/play.avi" --main-pack "$pack" --script "$PWD/tools/mail_take.gd" -- exercise 0 touch trace
+python3 tools/cut_window.py "$CAPTURE_DIR" "$out/Archives-tactiles.mp4" --mail
+python3 tools/check_post_films.py "$CAPTURE_DIR" "$out/Archives-tactiles.mp4" --mail
+```
+
+Les 25 images du carnet utilisent des fins de mission mises en place par le pilote. Le film tactile part de trois plis déjà reçus. Pour suivre un envoi de bout en bout, utiliser la prise `full` décrite dans la section suivante, puis exécuter `python3 tools/check_post_films.py "$out/full" "$out/full.mp4"`. Le pilote joue depuis le départ normal en Normandie avec une manette simulée. Les deux films ont une piste stéréo et une piste 5.1 reconstruites hors ligne à partir des événements sonores.
+
+Pour réunir les deux prises en un film stéréo de 52 secondes, lancer la commande suivante après le rendu des deux fichiers. Le script contrôle les 1 248 images, les dix chapitres et les seize sous-titres français désactivables.
+
+```sh
+python3 tools/post_mobile.py "$out/full.mp4" "$out/Archives-tactiles.mp4" "$out/Les-depeches-mobile.mp4"
+```
+
+Pour vérifier les dépêches d’une sauvegarde antérieure, extraire aussi `build/0.42.0.zip` de l’APK correspondant. Les trois démarrages utilisent le même profil Linux temporaire.
+
+```sh
+(
+export MAIL_TEST_DATA="$(mktemp -d "$out/mail-test-XXXXXX")"
+export XDG_DATA_HOME="$MAIL_TEST_DATA"
+for MAIL_PHASE in legacy browse reopen
+do
+  export MAIL_PHASE
+  current="$pack"
+  if test "$MAIL_PHASE" = legacy; then current="$PWD/build/0.42.0.zip"; fi
+  godot --headless --fixed-fps 24 --main-pack "$current" --script "$PWD/tools/check_mail_save.gd"
+done
+)
+```
 
 ### Vérifier les postes et filmer l’enchaînement des missions 01 et 02
 
@@ -1642,4 +1710,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.42.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.43.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

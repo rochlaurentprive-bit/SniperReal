@@ -110,6 +110,48 @@ func inspect(region, rate, cheap):
 		g.action("back")
 
 
+## A rescue and a posted letter share one cut. Test release of the camera
+## and audio, plus the rewards when the transition is replayed or skipped.
+func paired(region, cheap):
+	g.economy = cheap
+	var index = region * 5 + 1
+	var courier = start(index)
+	var mask = g.cam.cull_mask
+	g.dispatch.sent = true
+	win_here(courier, Vector3(0., 0., 3.), true)
+	var ending = g.ending
+	var earned = g.record.letters.duplicate()
+	expect(earned.count(index) == 1 and courier.solved, "both rewards")
+	for skip in [false, true]:
+		if skip:
+			g.action("rewatch")
+		var flare = ending.signal_shot
+		var room = ending.postroom
+		expect(flare != null and room != null, "paired scenes")
+		if not flare or not room:
+			return
+		var desk = room.set_piece
+		g.phase = ending.CUT - .01
+		ending.advance(g)
+		expect(flare.fired and not desk.visible and not courier.body.visible, "flare first")
+		g.phase = ending.CUT
+		ending.advance(g)
+		expect(not flare.established and courier.body.visible and desk.visible, "desk second")
+		expect(not is_instance_valid(flare.hiss) and g.cam.cull_mask == room.LAYER, "transfer")
+		g.phase = ending.CUT + room.HIT + .02
+		ending.advance(g)
+		expect(room.ink and is_instance_valid(room.voice), "receipt")
+		if skip:
+			g.action("back")
+		else:
+			g.phase = ending.DURATION
+			ending.advance(g)
+		expect(
+			not ending.active and not is_instance_valid(desk) and g.cam.cull_mask == mask, "cleanup"
+		)
+		expect(g.record.letters == earned and courier.body.visible, "paired replay")
+
+
 func run():
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
@@ -122,7 +164,11 @@ func run():
 			for cheap in [false, true]:
 				inspect(region, rate, cheap)
 				await process_frame
+		for cheap in [false, true]:
+			paired(region, cheap)
+			await process_frame
 	g.change("menu")
+	print("PAIRED 10 rescues with mail, 10 replays")
 	print(
 		"BEACON ",
 		checks,

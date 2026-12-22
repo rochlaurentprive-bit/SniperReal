@@ -98,6 +98,9 @@ func _draw():
 	if g.chart.active:
 		g.chart.draw(self)
 		return
+	if g.mail.room:
+		g.mail.draw(self)
+		return
 	if g.ending.active:
 		flypast()
 		return
@@ -196,18 +199,21 @@ func menu():
 			WHITE,
 			1
 		)
-	draw_rect(Rect2(w - 435, h - 433, 376, 36), PANEL)
-	flight.icon(self, Vector2(w - 413, h - 415))
-	label(
-		(
-			("MESSAGE REÇU" if g.mission in g.record.letters else "PIGEON À LIBÉRER")
-			+ "    •    %02d / 25" % g.record.letters.size()
-		),
-		w - 389,
-		h - 409,
-		17,
-		flight.INK
-	)
+	if not g.record.letters.is_empty():
+		var key = "" if g.touch else ("L3   " if g.pad >= 0 else "R   ")
+		var state = "REÇU" if g.mission in g.record.letters else "À FAIRE"
+		button(
+			"letters",
+			key + "DÉPÊCHES   %02d / 25    •    " % g.record.letters.size() + state,
+			w - 435,
+			h - 436,
+			376,
+			43
+		)
+	else:
+		draw_rect(Rect2(w - 435, h - 433, 376, 36), PANEL)
+		flight.icon(self, Vector2(w - 413, h - 415))
+		label("PIGEON À LIBÉRER    •    00 / 25", w - 389, h - 409, 17, flight.INK)
 	button("controls", "COMMANDES" if g.touch else "X   COMMANDES", w - 256, 222, 197, 56)
 	button(
 		"album",
@@ -1108,6 +1114,10 @@ func flypast():
 		alpha *= 1. - smoothstep(end.CUT - .26, end.CUT, t)
 	elif end.signal_shot:
 		alpha = smoothstep(end.CUT, end.CUT + .32, t)
+	if end.postroom and t >= end.CUT:
+		var dest = end.postroom.next
+		text = "Message reçu   •   Passage %02d   /   %s" % [dest + 1, Campaign.NAMES[dest]]
+		alpha = smoothstep(end.CUT + .2, end.CUT + .65, t)
 	label(text, 56, h - bar * .5 + 9., 22, Color(WHITE, alpha), 0, plain)
 	label("PASSER    ›" if g.touch else "A    PASSER    ›", w - 58, h - bar * .5 + 9., 20, GOLD, 2)
 	var fade = maxf(1. - smoothstep(0., .32, t), smoothstep(end.DURATION - .49, end.DURATION, t))

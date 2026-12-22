@@ -9,6 +9,7 @@ var model
 var gun
 const Cinema = preload("res://cinema.gd")
 var cinema = Cinema.new()
+var mail = preload("res://post_album.gd").new()
 var ending = preload("res://epilogue.gd").new()
 const Rifle = preload("res://rifle.gd")
 var ads = 0.
@@ -130,6 +131,7 @@ func _ready():
 	hud.g = self
 	add_child(hud)
 	for n in [
+		"cachet",
 		"plumes",
 		"beacon",
 		"pouls",
@@ -265,6 +267,7 @@ func save():
 
 
 func change(next):
+	mail.close(self)
 	dispatch.transition(next)
 	chart.close(self)
 	recon.release()
@@ -823,6 +826,9 @@ func shoot():
 
 
 func action(a):
+	if mail.room:
+		mail.command(self, a)
+		return
 	if chart.active:
 		chart.command(self, a)
 		return
@@ -860,6 +866,8 @@ func action(a):
 			save()
 		return
 	match a:
+		"letters":
+			mail.open(self, record.letters.find(mission))
 		"passage":
 			if state == "menu":
 				dispatch.toggle(self)
@@ -1012,7 +1020,8 @@ func _input(e):
 			KEY_RIGHT: "next",
 			KEY_UP: "west",
 			KEY_DOWN: "east",
-			KEY_M: "music"
+			KEY_M: "music",
+			KEY_R: "rewatch" if mail.room else "letters"
 		}
 		if state != "menu":
 			binding = {KEY_ESCAPE: "back", KEY_SPACE: "accept", KEY_ENTER: "accept"}
@@ -1086,6 +1095,9 @@ func _input(e):
 				JOY_BUTTON_Y: "restart"
 			}
 		elif state == "menu":
+			binding[JOY_BUTTON_LEFT_STICK] = "letters"
+			if mail.room:
+				binding[JOY_BUTTON_Y] = "rewatch"
 			binding[JOY_BUTTON_X] = "controls"
 			binding[JOY_BUTTON_LEFT_SHOULDER] = "eco"
 			binding[JOY_BUTTON_RIGHT_SHOULDER] = "sens"
@@ -1147,6 +1159,9 @@ func tick(dt):
 	hud.queue_redraw()
 	if chart.active:
 		chart.tick(self, dt)
+		return
+	if mail.room:
+		mail.tick(self, dt)
 		return
 	if ending.active:
 		ending.advance(self)

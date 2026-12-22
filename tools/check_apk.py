@@ -163,6 +163,15 @@ def run(apk, previous, pack=None):
         print("Six sons d’impact et leurs ressources importées présents")
         require({"assets/grove.gdc", "assets/leaves.gdshader", "assets/bark.gdshader"} <= files, "arbres et vent")
         print("Gestion des troncs et matériaux du vent et de l’écorce présents")
+        require({"assets/" + n for n in ("postroom.gdc","post_album.gdc","post_points.gdc",
+                                         "postroom.gdshader","postdial.gdshader")} <= files,
+                "bureau de réception")
+        for prop in ["stamp.png", "dial.jpg"] + [f"{i:02}.jpg" for i in range(1,26)]:
+            path = f"assets/art/post/{prop}.import"
+            require(path in files, path)
+            refs = re.findall(rb'path(?:\.[a-z0-9_]+)?="res://([^"]+)"', z.read(path))
+            require(any("assets/"+ref.decode() in files for ref in refs), prop)
+        print("Bureau, boussole, tampon et 25 dépêches présents")
         require({"assets/dispatch.gdc", "assets/pigeon.gdc"} <= files, "postes de liaison")
         print("Postes de liaison et pigeons présents")
         require({"assets/reeds.gdc", "assets/reeds.gdshader"} <= files, "hautes herbes")
@@ -170,7 +179,7 @@ def run(apk, previous, pack=None):
         require({"assets/stores.gdc", "assets/stores.gdshader"} <= files, "dépôts et ferrures")
         require("assets/beacon.gdshader" in files, "feu de signalisation")
         # Include the seven new recordings in the import-path integrity check.
-        for name in ["plumes", "ailier", "coda_estuaire", "coda_lavande", "coda_sapins", "coda_givre", "coda_acier", "coda_courrier", "beacon", "pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
+        for name in ["cachet", "plumes", "ailier", "coda_estuaire", "coda_lavande", "coda_sapins", "coda_givre", "coda_acier", "coda_courrier", "beacon", "pouls", "reprise", "facade", "suspens", "whistle", "swing", "gravel", "clack", "shutter", "passage", "estuaire", "lavande", "sapins", "givre", "acier", "salve", "revers"]:
             path = f"assets/sound/{name}.ogg.import"
             require(path in files, path)
             clip = re.search(rb'path="res://([^"]+)"', z.read(path))

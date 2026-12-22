@@ -77,3 +77,25 @@ for (const [z, tab] of tabs.entries()) {
 assert.equal(headings.size,25)
 assert.equal(views.size, process.argv.includes('--fronts') ? 5 : 0)
 console.log('Carnet vérifié · 25 missions · 5 régions · '+views.size+' vues embarquées')
+if (process.argv.includes('--post')) {
+  const letters = new Set()
+  for (const [z,tab] of tabs.entries()) {
+    tab.onclick()
+    for (const [i,mission] of elements.aside.children.entries()) {
+      mission.onclick()
+      assert.equal(elements['#mailbag'].hidden,false)
+      const url=elements['#letter'].src
+      const buf=Buffer.from(url.split(',')[1],'base64')
+      assert.equal(buf.readUInt16BE(),0xffd8)
+      assert.equal(buf.readUInt16BE(buf.length-2),0xffd9)
+      letters.add(url)
+      elements['#follow'].onclick()
+      assert.equal(tab['aria-pressed'],'true')
+      assert.equal(elements.aside.children[(i+1)%5]['aria-pressed'],'true')
+      assert.equal(elements['#postal'].open,true)
+      assert.equal(elements['#flank']['aria-pressed'],'true')
+    }
+  }
+  assert.equal(letters.size,25)
+  console.log('25 dépêches distinctes et liens vers les départs bis vérifiés')
+}

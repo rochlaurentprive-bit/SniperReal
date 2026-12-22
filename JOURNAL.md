@@ -1,4 +1,26 @@
 # Journal de production
+## 0.43.0 • 22 décembre 2026
+
+### Le bureau des dépêches
+
+Le pilote de la mission 01 s’accroupit près de la clôture. Le pigeon s’envole à l’image 101. L’observateur est neutralisé d’un seul tir, puis le joueur rejoint son point de repli. À la victoire, la caméra survole la Normandie avant de descendre sur une carte et une dépêche. À l’image 526, le tampon marque le pli qui ouvre le passage vers Bayeux. Une pression sur R3 à l’image 633 lance la seconde opération. Le joueur reprend la main à l’image 824. Les 864 images de cette prise ont été rendues à pas fixe avec une manette simulée. Les positions et les événements correspondent aux traces du même trajet sans affichage.
+
+![Image 544 de la prise de Normandie](docs/depeche-bayeux.jpg)
+
+**Les archives sont jouables.** Dans la campagne, Dépêches, L3 ou R ouvre les plis acquis. Les flèches changent de front sans charger le terrain. Revoir relance la réception. Départ bis envoie le joueur sur la position indiquée par l’épingle. La seconde prise, de 16 secondes, utilise des gestes tactiles simulés et trois plis préparés. Elle montre le passage de la dépêche 20 à la mission 16, puis la visée depuis les Ardennes en mode Éco.
+
+Le bureau est une scène 3D indépendante. La boussole à aiguille mobile, la capsule, le crayon, l’épingle et le tampon entourent les 25 fac-similés datés. Le choc du tampon déclenche le bruitage original, l’empreinte et une vibration de la caméra. Les ombres dynamiques de la lampe sont désactivées en mode Éco. Un repli sans envoi conserve le montage précédent. Le signal de l’agent sauvé garde son plan avant la réception du message.
+
+**Contrôles de cette version**
+
+- La campagne automatisée a validé les 25 victoires, 50 distinctions et 120 trajets sur les sources et sur les ressources extraites de l’APK. Le test du bureau a vérifié 4 280 positions de caméra, 75 interruptions et 25 départs bis. Les 25 fins illustrant le carnet ont été rendues depuis des états de victoire préparés, sous OpenGL ES 3.0 logiciel.
+- Les dix essais associant une escorte et un envoi ont contrôlé la transition entre les scènes, la restitution de la caméra et les récompenses après relecture. Les profils isolés de la version 0.42.0 ont conservé leurs plis après consultation et redémarrage.
+- Les tests tactiles ont couvert 36 dispositions. Les 25 boutons de destination du carnet hors ligne mènent au départ bis attendu, y compris le retour au début de chaque région.
+- Les deux films en 720p correspondent à 123 images témoins. Les sons du loquet, du tir et du cachet sont synchronisés avec les actions sur les deux pistes. La version mobile en 480p réunit les prises sans coupure interne. Elle comporte dix chapitres et seize sous-titres français facultatifs. Les 123 images de référence y restent alignées après conversion.
+- APK ARM64 de test de 91 461 204 octets, code 43, API minimale 24, API cible 36, signatures v2 et v3, même certificat de test que la 0.42.0. Les 445 ressources du paquet de validation correspondent octet pour octet à celles de l’APK. SHA-256 `4fd3bd49b0f3ecf5245ff9825acdb9dc92a00c4b6186ed4824f3a1d7d21828e0`.
+
+Les deux prises utilisent Godot 4.7.2 sur Linux avec rendu logiciel à 24 images par seconde de simulation. La stéréo des films est dérivée du mixage 5.1 calculé hors ligne. Aucun appareil Android connecté pour contrôler l’installation, les performances, les manettes physiques ou la restitution multicanale. Le jeu reste un prototype.
+
 ## 0.42.0 • 22 décembre 2026
 
 ### Les ailes du réseau

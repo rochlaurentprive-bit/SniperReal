@@ -40,6 +40,7 @@ var coda = []
 var center
 var axis
 var mirror
+var postroom
 var signal_shot
 var wake
 
@@ -65,6 +66,9 @@ func begin(g):
 		var insert = preload("res://beacon.gd").new()
 		if insert.begin(g, center):
 			signal_shot = insert
+	if g.dispatch.sent:
+		postroom = preload("res://postroom.gd").new()
+		postroom.build(g, g.mission)
 	if g.music_on and not g.testing:
 		coda.append(g.sound("coda_" + g.audio.solo, -8.))
 		if g.courier.solved:
@@ -79,6 +83,9 @@ func begin(g):
 
 func clear():
 	active = false
+	if postroom:
+		postroom.clear()
+		postroom = null
 	if signal_shot:
 		signal_shot.close()
 		signal_shot = null
@@ -136,6 +143,12 @@ func sample(g, t):
 				g.flakes.position = g.cam.position + Vector3.UP * 8
 			return
 		signal_shot.close()
+	if postroom and t >= CUT:
+		for motor in motors:
+			if is_instance_valid(motor):
+				motor.volume_db -= 27. * smoothstep(CUT, CUT + .42, t)
+		postroom.sample(g, t - CUT)
+		return
 	var eye
 	var focus
 	if t < CUT:
@@ -157,7 +170,8 @@ func sample(g, t):
 
 func advance(g):
 	if g.phase >= DURATION:
-		sample(g, DURATION)
+		if not postroom:
+			sample(g, DURATION)
 		clear()
 		g.hud.buttons.clear()
 	else:

@@ -9,6 +9,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("output", nargs="?", type=Path, default=Path("build/Carnet.html"))
 parser.add_argument("--prints", type=Path, help="Output directory from check_album.gd")
 parser.add_argument("--fronts", type=Path, help="Directory containing the five regional PNGs")
+parser.add_argument("--post", type=Path, help="Directory containing all 25 post_stills captures")
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 source = (root / "campaign.gd").read_text() + (root / "service_record.gd").read_text()
@@ -37,6 +38,17 @@ if args.fronts:
             buf = BytesIO()
             image.convert("RGB").save(buf, format="JPEG", quality=87)
             data["FRONTS"].append(base64.b64encode(buf.getvalue()).decode())
+data["POSTS"] = []
+if args.post:
+    from io import BytesIO
+    from PIL import Image
+
+    for n in range(1, 26):
+        with Image.open(args.post / f"pli-{n:02}-323.png") as image:
+            assert image.size == (1280, 720)
+            buf = BytesIO()
+            image.convert("RGB").save(buf, format="JPEG", quality=86)
+            data["POSTS"].append(base64.b64encode(buf.getvalue()).decode())
 data["PRINTS"] = []
 if args.prints:
     for index in range(1, 26):
@@ -145,6 +157,11 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <p id="lab">Un essai par allure dans le moteur, à la manette simulée, sans tir. La course s’arrête à 4 m du panier pour finir en marchant. La durée inclut l’envoi ou s’arrête à l’échec. Les déplacements des gardes peuvent changer le résultat.</p>
 <p>Près du panier, baissez la lunette, accroupissez-vous et regardez le pigeon sans bouger pendant 1,25 s. Terminez la mission pour transmettre le message.</p>
 <p id="access"></p></details>
+<details id="mailbag" hidden><summary id="folded">Consulter la dépêche</summary>
+<section><img width="1280" height="720" id="letter" alt=""></section>
+<p>Après une victoire avec un envoi, ouvrez <b>Dépêches</b> dans la campagne avec le bouton tactile, L3 ou R. Feuilletez les plis avec les flèches. Choisissez <b>Départ bis</b> pour entrer directement en mission.</p>
+<p>Le carnet présente les 25 dépêches capturées en fin de mission dans une partie de test. En jeu, seuls les plis reçus sont disponibles.</p>
+<button id="follow"></button></details>
 <details id="play"><summary>Jouer sur Android · manette et tactile</summary>
 <p>Associez la manette dans Android avant le lancement. La croix directionnelle choisit la mission et A confirme. En sélection, X ouvre les réglages des commandes.</p>
 <p><b>Se déplacer</b><br>Utilisez les deux sticks ou glissez un doigt de chaque côté de l’écran. B ou Bas permet de s’accroupir. Pour vous pencher, appuyez sur ← ou → ou touchez une silhouette près du joystick.</p>
@@ -161,9 +178,9 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <details id="return"><summary>Révéler le message de fin de mission</summary><p id="news"></p>
 <section id="ending"><img loading="lazy" id="beacon" width="1280" height="720" alt="">
 <p>Si vous ramenez l’agent, son signal précède le survol. Au bilan, touchez Revoir ou appuyez sur Y à la manette pour revoir la scène. La progression reste enregistrée.</p></section></details></article></main>
-<footer>25 missions · 25 pigeons · 5 agents · 50 distinctions · 25 relevés · 25 clichés · Version 0.42.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+<footer>25 missions · 25 pigeons · 5 agents · 50 distinctions · 25 relevés · 25 clichés · Version 0.43.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
-const {MAPS,TRAILS,WALKS,FRONTS,SIGNALS,AGENTS,REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
+const {POSTS,MAPS,TRAILS,WALKS,FRONTS,SIGNALS,AGENTS,REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');
 const hint={A:"Attendre l’atterrissage puis s’approcher de la caisse pour porter la réserve à 35.",H:"Rester 3,4 secondes près du récepteur à bande jaune, sans obstacle entre lui et vous.",X:"Rester 4 secondes au point de repli sans soupçon ni contact visuel.",V:"Maintenir le poste dans la lunette pendant 1,3 seconde."};
 let selected=0;
@@ -204,6 +221,18 @@ one('#regular').onclick=()=>showPath(0);
 one('#flank').onclick=()=>showPath(1);
 function render(i){
  const z=Math.floor(i/5);selected=i;showPath(0);
+ if(POSTS.length){
+  const dest=z*5+(i+1)%5;
+  one('#mailbag').hidden=false;
+  one('#folded').textContent='Dépêche '+pad(i+1)+' · '+REGIONS[z];
+  one('#letter').src='data:image/jpeg;base64,'+POSTS[i];
+  one('#letter').alt='Passage ouvert vers '+NAMES[dest];
+  one('#follow').textContent='Voir le départ bis de la mission '+pad(dest+1)+' · '+NAMES[dest];
+  one('#follow').onclick=()=>{
+   render(dest);showPath(1);
+   one('#postal').open=true;one('#postal').scrollIntoView?.();
+  };
+ }
  if(FRONTS.length){
   const url='data:image/jpeg;base64,'+FRONTS[z];
   one('header').style.setProperty('--cover','url('+url+')');
