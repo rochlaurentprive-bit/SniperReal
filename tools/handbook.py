@@ -110,7 +110,7 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <p>Associez la manette dans Android avant le lancement. La croix directionnelle choisit la mission et A confirme. En sélection, X ouvre les réglages des commandes.</p>
 <p><b>Se déplacer</b><br>Utilisez les deux sticks ou glissez un doigt de chaque côté de l’écran. B ou Bas permet de s’accroupir. Pour vous pencher, appuyez sur ← ou → ou touchez une silhouette près du joystick.</p>
 <p><b>Observer</b><br>Maintenez LT ou touchez Visée. Y change le grossissement. A ou Photo déclenche l’obturateur. Pour ouvrir la carte, appuyez sur ↑ ou touchez Carte.</p>
-<p><b>Tirer</b><br>Maintenez LB ou Souffle pour stabiliser la vue. Pressez RT ou Tir, puis relâchez. X ou Recharger remplit le chargeur.</p>
+<p><b>Tirer</b><br>Maintenez LB ou Souffle pour stabiliser la vue. Pressez RT ou Tir, puis relâchez. X ou Recharger lance la recharge. Appuyez de nouveau pour fermer la culasse après la cartouche en cours.</p>
 <p>Les arbres servent de repères visuels. Cherchez un mur ou une caisse pour vous mettre à couvert.</p>
 <section id="panorama" hidden><b id="place"></b><img id="sector" width="1280" height="720" alt=""></section></details>
 <details id="escort"><summary id="person"></summary>
@@ -120,7 +120,7 @@ footer{font-size:14px;color:#bbc8c2;margin-top:24px}
 <details id="return"><summary>Révéler le message de fin de mission</summary><p id="news"></p>
 <section id="ending"><img loading="lazy" id="beacon" width="1280" height="720" alt="">
 <p>Si vous ramenez l’agent, son signal précède le survol. Au bilan, touchez Revoir ou appuyez sur Y à la manette pour revoir la scène. La progression reste enregistrée.</p></section></details></article></main>
-<footer>25 missions · 5 agents · 50 distinctions · 25 relevés · 25 clichés · Version 0.39.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
+<footer>25 missions · 5 agents · 50 distinctions · 25 relevés · 25 clichés · Version 0.40.0<br>Ce carnet hors ligne présente les objectifs du jeu. Les records et distinctions de chaque joueur restent sur son appareil.</footer>
 <script>
 const {FRONTS,SIGNALS,AGENTS,REGIONS,DATES,NAMES,ORDERS,ROUTES,BRIEF,TASKS,FRAMES,HINTS,TITLES,PRINTS,NEWS}=DATASET;
 const one=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');

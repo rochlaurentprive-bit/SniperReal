@@ -15,6 +15,7 @@ var ads = 0.
 var turn_delta = Vector2.ZERO
 var reload_pending = false
 var reload_total = 0.
+var feed_count = 0
 var inserted = 0
 var cam = Camera3D.new()
 var album = preload("res://archive.gd").new()
@@ -471,6 +472,8 @@ func deploy():
 	reload_time = 0
 	reload_pending = false
 	reload_total = 0.
+	feed_count = 0
+	inserted = 0
 	gun.reset()
 	cool = 0
 	shots = 0
@@ -632,6 +635,31 @@ func move_player(dir, amount):
 			pos = world.floor_at(p)
 
 
+# Only an explicit second press shortens a reload. Empty-trigger reloads and
+# repeated internal requests cannot queue a shot or cancel the next feed.
+func current_feed():
+	var elapsed_ = reload_total - reload_time
+	return clampi(1 + floori((elapsed_ - Rifle.READY) / Rifle.FEED), 1, maxi(1, feed_count))
+
+
+func reload_button():
+	if state != "play":
+		return
+	if reload_pending:
+		reload_pending = false
+	elif reload_time > 0.:
+		var last = current_feed()
+		if last < feed_count:
+			# Keep the current hand phase, including the interval after seating
+			# a round and before the next reach starts. Only drop future loops.
+			var elapsed_ = reload_total - reload_time
+			feed_count = last
+			reload_total = Rifle.READY + Rifle.FEED * last + Rifle.SHUT
+			reload_time = reload_total - elapsed_
+	else:
+		reload_gun()
+
+
 func reload_gun():
 	if mag >= 5 or reload_time > 0 or lure.busy():
 		return
@@ -646,7 +674,8 @@ func reload_gun():
 	if reload_pending:
 		return
 	inserted = 0
-	reload_total = Rifle.READY + Rifle.FEED * mini(5 - mag, reserve) + Rifle.SHUT
+	feed_count = mini(5 - mag, reserve)
+	reload_total = Rifle.READY + Rifle.FEED * feed_count + Rifle.SHUT
 	reload_time = reload_total
 
 
@@ -666,7 +695,7 @@ func advance_weapon(dt):
 		var t = reload_total - reload_time
 		if reload_total - before < .32 and t >= .32:
 			sound("lift", -8)
-		if t >= Rifle.READY + inserted * Rifle.FEED + Rifle.SEAT and reload_time > Rifle.SHUT:
+		while inserted < feed_count and t >= Rifle.READY + inserted * Rifle.FEED + Rifle.SEAT:
 			inserted += 1
 			mag += 1
 			reserve -= 1
@@ -675,6 +704,7 @@ func advance_weapon(dt):
 			sound("latch", -6)
 		if reload_time == 0.:
 			reload_total = 0.
+			feed_count = 0
 
 
 func present_weapon(dt, speed):
@@ -871,7 +901,7 @@ func action(a):
 		"zoom":
 			zoom = 10 if zoom == 6 else 6
 		"reload":
-			reload_gun()
+			reload_button()
 		"fire":
 			shoot()
 		"scope":

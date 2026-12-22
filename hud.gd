@@ -572,10 +572,10 @@ func play():
 		label(g.notify, c.x, h - 127, 23, GOLD, 1)
 	label("%02d" % g.mag, w - 145, h - 49, 42, WHITE, 2)
 	label("/    %02d" % g.reserve, w - 132, h - 51, 25, GOLD)
-	if g.reload_time > 0.:
-		draw_rect(Rect2(w - 165, h - 85, 100, 3), Color("202121"))
-		draw_rect(Rect2(w - 165, h - 85, 100 * (1. - g.reload_time / g.reload_total), 3), GOLD)
-	label("RECHARGE" if g.reload_time > 0 else "M1903   •   A4", w - 67, h - 96, 17, WHITE, 2)
+	if g.reload_time > 0. or g.reload_pending:
+		feed_meter()
+	else:
+		label("M1903   •   A4", w - 67, h - 96, 17, WHITE, 2)
 	draw_rect(Rect2(64, h - 64, 153, 6), Color("101819bb"))
 	draw_rect(Rect2(64, h - 64, 1.53 * g.hp, 6), WHITE)
 	label("ACCROUPI" if g.crouch else "VITALITÉ", 64, h - 79, 16)
@@ -718,6 +718,46 @@ func awareness():
 	)
 
 
+func feed_prompt():
+	if g.reload_pending:
+		return "ANNULER"
+	if g.reload_time <= 0.:
+		return "RECHARGER"
+	if g.reload_time <= g.Rifle.SHUT:
+		return "FERMETURE"
+	return "FERMER" if g.current_feed() < g.feed_count else "DERNIÈRE"
+
+
+func feed_meter():
+	var prompt = feed_prompt()
+	var can_stop = prompt in ["FERMER", "ANNULER"]
+	var text = prompt
+	if can_stop:
+		if g.touch:
+			text = "EN ATTENTE" if g.reload_pending else "RECHARGE"
+		else:
+			text = ("X" if g.pad >= 0 else "R") + "  ·  " + prompt
+	var x = w - 65.
+	var y = h - 88.
+	draw_rect(Rect2(x - 197, y - 32, 205, 39), Color("0c1419c4"))
+	label(text, x, y - 7, 16, GOLD if can_stop else WHITE, 2)
+	# Solid brass for seated rounds, an ivory outline for the next one.
+	var plan = g.mag + g.feed_count - g.inserted if not g.reload_pending else g.mag
+	for i in 5:
+		var p = Vector2(x - 185. + 16. * i, y - 7.)
+		var full = i < g.mag
+		var colour = GOLD if full else (WHITE if i < plan else Color("88969a"))
+		if full:
+			draw_rect(Rect2(p + Vector2(-4, -11), Vector2(8, 11)), colour)
+		else:
+			draw_rect(Rect2(p + Vector2(-3, -10), Vector2(6, 9)), colour, false, 1.3)
+		line(p + Vector2(-3, -11), p + Vector2(0, -17), colour, 1.6)
+		line(p + Vector2(3, -11), p + Vector2(0, -17), colour, 1.6)
+		line(p + Vector2(-4, 2), p + Vector2(4, 2), colour, 1.6)
+	if g.reload_time > 0.:
+		draw_rect(Rect2(x - 197, y + 5, 205 * (1. - g.reload_time / g.reload_total), 2), GOLD)
+
+
 func mobile():
 	var scale_ = g.controls.option(5)
 	var left = g.controls.option(4)
@@ -751,8 +791,8 @@ func mobile():
 		"reload",
 		Vector2(edge + side * (w - 110), h - 397),
 		40. * scale_,
-		"RECHARGER",
-		g.reload_time > 0.
+		feed_prompt(),
+		g.reload_time > 0. or g.reload_pending
 	)
 	control_disc(
 		"crouch",

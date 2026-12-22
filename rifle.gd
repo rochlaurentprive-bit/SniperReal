@@ -26,13 +26,14 @@ const SHUT = .64
 const ALIGN = .74 * .74 * (3. - 2. * .74)
 const REST = Vector3(0., .001, -.132)
 const PRESSED = Vector3(.0015, -.003, -.132)
-const PINCH = Vector3(-.004, -.018, -.020)
+const PINCH = Vector3(-.002, -.026, -.025)
 const LEVER = Vector3(.087, -.019, 0)
 var action
 var glove
 var sleeve
 var round_in
 var spent
+var extracted
 var direction = Vector2.ZERO
 var carry = preload("res://carry.gd").new()
 var stride = 0.
@@ -128,6 +129,7 @@ func _init(model):
 	sleeve = attach("cuff")
 	round_in = attach("round")
 	chamber = attach("round")
+	extracted = attach("spent")
 	spent = attach("spent")
 	spent.top_level = true
 	make_plume()
@@ -171,8 +173,8 @@ func pose(clock, kick, ads, cool, loading, remaining, total):
 	var turn = Vector3(.064 + .095 * kick, .081, -.107 + offset.x * 2. + .039 * kick)
 	base = base.lerp(Vector3(-.052, -.131, -.416) + bob, cycle)
 	turn = turn.lerp(Vector3(.052, -.136, .23), cycle)
-	base = base.lerp(Vector3(-.094, -.122, -.493) + bob, load_pose)
-	turn = turn.lerp(Vector3(.026, -.63, .48), load_pose)
+	base = base.lerp(Vector3(-.118, -.107, -.442) + bob, load_pose)
+	turn = turn.lerp(Vector3(.018, -.745, .539), load_pose)
 	# The lever torques the stock and hits the rear stop. Each push into
 	# the magazine lowers the fore-end, then the supporting hand recovers.
 	var loop = fmod(maxf(f - READY, 0.), FEED) if total > 0. and tail > SHUT else 0.
@@ -203,29 +205,45 @@ func pose(clock, kick, ads, cool, loading, remaining, total):
 	var thumb = spread
 	round_in.visible = false
 	if total > 0.:
-		var lift = smoothstep(.57, READY + .05, f) * smoothstep(.46, SHUT + .02, tail)
+		var lift = smoothstep(.57, READY + .05, f) * smoothstep(.46, SHUT, tail)
 		var place = smoothstep(.055, .36, loop) * (1. - smoothstep(SEAT, .66, loop))
-		var high = Vector3(.222, -.247, .075)
+		var high = Vector3(.179, -.269, -.054)
 		var release = smoothstep(.398, .49, loop) * (1. - smoothstep(.505, .626, loop))
 		pinch = lift * (1. - release)
 		spread = maxf(spread, lift * release * .92 + sin(PI * lift) * .81)
 		thumb = maxf(thumb, spread)
 		var port = Vector3(.015, .022, -.135).lerp(PRESSED, seat)
-		var feed = high.lerp(port, place) + Vector3(.041, .082, 0) * sin(PI * place)
-		var angle = (
-			Vector3(.403 + .08 * push, 1.49, -.045) + Vector3(.14, -.35, -.19) * (1. - place)
-		)
+		var feed = high.lerp(port, place) + Vector3(.062, .096, .0) * sin(PI * place)
+		var angle = Vector3(.31 + .14 * push, 1.45, -.05) + Vector3(.38, -.52, -.24) * (1. - place)
 		var grasp = Basis.from_euler(angle) * PINCH
 		palm = palm.lerp(feed - grasp, lift) + Vector3(.065, .045, .032) * sin(PI * lift)
 		rot = rot.lerp(angle, lift)
 		round_in.visible = f >= READY + .06 and tail > SHUT and loop > .06 and loop < SEAT
 		round_in.position = feed
-		round_in.rotation = Vector3(.15, .38, -.15) * (1. - place)
+		round_in.rotation = Vector3(.25, .61, -.19) * (1. - place)
 	gesture = Vector4(spread, pinch, thumb, 1. - reach)
 	paint.set_shader_parameter("flex", gesture)
+	# The extractor carries the empty case backward until the ejector
+	# pivots it out. Match the free case at release, including its tangent.
+	extracted.visible = t > .42 and t < .52
+	if extracted.visible:
+		var phase = (t - .42) / .10
+		var release = Vector3(.028, .02, -.127)
+		var tangent = Vector3(1.43, 1.02, .26) * .10
+		extracted.position = (
+			Vector3(0, 0, -.203).lerp(release, smoothstep(0., 1., phase))
+			+ tangent * (phase - 1.) * phase * phase
+		)
+		extracted.basis = Basis(
+			Vector3(.45, .86, .21).normalized(), (t - .52) * 23. * phase * phase
+		)
 	# The next cartridge is visible only through the open receiver.
 	chamber.visible = ammo > 0 and pull > .31
-	chamber.position = REST + Vector3(0., -.01, -.097) * (1. - pull)
+	if tail > .50:
+		# The spring lifts the next cartridge as the bolt clears the port.
+		chamber.position = REST - Vector3.UP * .016 * (1. - smoothstep(.47, .57, f))
+	else:
+		chamber.position = REST + Vector3(0., -.01, -.097) * (1. - pull)
 	# Before the seat event this mesh shows the previous top round.
 	# At that instant it takes over the incoming round at the same pose.
 	if loop < SEAT:

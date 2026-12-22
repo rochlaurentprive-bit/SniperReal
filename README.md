@@ -1,6 +1,18 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.39.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.40.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Le temps du geste
+
+**Appuyez une première fois sur X pour recharger, puis une seconde fois pour fermer la culasse après la cartouche en cours.** Au tactile, le bouton Recharger devient Fermer. Au clavier, utilisez R. Si le fusil est encore dans son cycle de recul, la deuxième pression annule la recharge en attente.
+
+| Le laiton entre les doigts dans les Ardennes | Dernière cartouche avant la fermeture |
+| --- | --- |
+| ![Cartouche au-dessus du magasin](docs/geste-neige.jpg) | ![Fin de la recharge choisie à la manette](docs/geste-fermer.jpg) |
+
+Le témoin au-dessus du compteur contient cinq silhouettes. Les dorées indiquent les cartouches en magasin. Les contours blancs annoncent les insertions prévues. Les emplacements gris resteront libres. Le compteur ne change que lorsque la main appuie sur la cartouche. Le tir et la visée restent bloqués jusqu’au retour de la culasse.
+
+Après deux tirs, une recharge complète prend 2,67 secondes. Demander la fermeture pendant la première insertion ramène cette durée à 1,99 seconde. Les quatre cartouches du magasin sont utilisables et la cinquième reste en réserve. Aucune pression de tir effectuée pendant la recharge ne programme un départ de coup.
 
 ## Sous les branches
 
@@ -465,7 +477,7 @@ Associez la manette Bluetooth à Android avant de lancer le jeu. La croix direct
 | Changer de grossissement | Y | ×6 / ×10 | F |
 | Lancer un galet hors lunette | Maintenir RB et relâcher | Maintenir Galet, glisser et relâcher | Maintenir G et relâcher |
 | Retenir son souffle | Maintenir LB | Souffle | Maj |
-| Recharger | X | Recharger | R |
+| Recharger puis fermer après la cartouche en cours | X puis X | Recharger puis Fermer | R puis R |
 | S’accroupir | B | Bas | C |
 | Courir | Maintenir L3 | Courir | Ctrl |
 | Pause | Start | II | Échap |
@@ -538,7 +550,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.39.0.apk --previous build/0.38.0.apk
+python3 tools/check_apk.py build/0.40.0.apk --previous build/0.39.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -552,22 +564,22 @@ godot --headless --script tools/check_routes.gd -- check 0
 
 Godot 4.7.2, Python avec NumPy, SciPy et Pillow, Node.js et FFmpeg permettent de contrôler les scènes et les films. Les outils Android servent au contrôle de l’APK. Les prises utilisent un affichage OpenGL sous Linux. L’enregistrement du feu de signalisation est un son original synthétisé par `python3 tools/beacon_sound.py`. Le fichier Ogg est déjà fourni.
 
-Utiliser un APK signé de la 0.39.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
+Utiliser un APK signé de la 0.40.0 et extraire ses ressources sans modifier les chemins ni ignorer les fichiers cachés. Les pilotes de test restent extérieurs à l’application Android.
 
 ```sh
 set -eu
-out="$PWD/build/0.39.0"
-pack="$PWD/build/0.39.0.zip"
+out="$PWD/build/0.40.0"
+pack="$PWD/build/0.40.0.zip"
 mkdir -p "$out/finale" "$out/dry" "$out/signaux" "$out/es" "$out/rapports"
 python3 - "$pack" <<'PYTHON'
 from zipfile import ZipFile
 import sys
-with ZipFile('build/0.39.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
+with ZipFile('build/0.40.0.apk') as apk, ZipFile(sys.argv[1], 'w') as pack:
     for key in apk.namelist():
         if key.startswith('assets/') and not key.endswith('/'):
             pack.writestr(key[7:], apk.read(key))
 PYTHON
-python3 tools/check_apk.py build/0.39.0.apk --previous build/0.38.0.apk --pack "$pack"
+python3 tools/check_apk.py build/0.40.0.apk --previous build/0.39.0.apk --pack "$pack"
 for test in beacon epilogue flights courier coda barrage
 do
   godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
@@ -596,6 +608,40 @@ node tools/check_signal_gallery.cjs "$out/Comparatif.html"
 
 Le mixage 5.1 des deux films est reconstruit hors ligne à partir des événements et positions des sources sonores du jeu. La stéréo en est dérivée. Le lecteur de Bayeux intègre la version mobile et douze chapitres. Il peut aussi présenter 48 arrêts sur image. Les deux lecteurs HTML sont autonomes après génération. Les commandes des versions antérieures ci-dessous correspondent aux sources de leur version.
 
+### Vérifier la recharge partielle
+
+Conserver les variables `out` et `pack` du bloc d’extraction ci-dessus. Les deux prises commencent au point de déploiement de la mission 01. Le pilote connaît le trajet et les positions visées. Il envoie les valeurs des sticks et des gâchettes ou les événements tactiles au véritable jeu. À la manette simulée, il presse X aux images 96 et 118. Au tactile en mode Éco, il laisse le magasin se remplir.
+
+```sh
+for test in partial rig carry trigger
+do
+  godot --headless --main-pack "$pack" --script "$PWD/tools/check_$test.gd" -- exercise 0 touch
+done
+mkdir -p "$out/layout"
+CAPTURE_DIR="$out/layout" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/check_layout.gd" -- exercise 10 touch
+for mode in pad eco
+do
+  mkdir -p "$out/$mode"
+  CAPTURE_DIR="$out/$mode" godot --fixed-fps 24 --write-movie "$out/$mode/play.avi" --main-pack "$pack" --script "$PWD/tools/partial_take.gd" -- exercise 0 touch trace "$mode"
+  python3 tools/cut_window.py "$out/$mode" "$out/$mode.mp4" --bolt
+  python3 tools/check_partial_films.py "$out/$mode" "$out/$mode.mp4"
+done
+```
+
+Pour comparer [les 60 poses](docs/geste-0.40.0.csv), extraire également les ressources du précédent APK dans `build/0.39.0.zip`. Le comparateur montre une recharge complète dans les deux versions. Il vérifie que l’orientation et la position de la caméra ainsi que le contenu du magasin sont identiques pour chaque paire.
+
+```sh
+for version in 0.39.0 0.40.0
+do
+  mkdir -p "$out/$version"
+  CAPTURE_DIR="$out/$version" godot --fixed-fps 24 --audio-driver Dummy --main-pack "$PWD/build/$version.zip" --script "$PWD/tools/profile_reload.gd" -- exercise 0 touch
+done
+mkdir -p "$out/es-geste"
+CAPTURE_DIR="$out/es-geste" MESA_GLES_VERSION_OVERRIDE=3.0 godot --rendering-driver opengl3_es --fixed-fps 24 --audio-driver Dummy --main-pack "$pack" --script "$PWD/tools/profile_reload.gd" -- exercise 0 touch
+python3 tools/reload_report.py "$out/0.39.0" "$out/0.40.0" "$out/es-geste" "$out/Geste.html" "$out/Mesures.csv"
+node tools/check_reload_report.cjs "$out/Geste.html"
+```
+
 ### Reproduire les traversées sous les arbres
 
 Les cinq points de départ sont choisis à l’avance. Le pilote simule les deux sticks, sans déplacer artificiellement la caméra au cours de chaque trajet. La prise réunit trois secondes de jeu de chacune des missions 01, 06, 11, 16 et 21. Son stéréo enregistré par Godot et mixage 5.1 reconstruit après la prise. Conserver les variables `out` et `pack` du bloc d’extraction ci-dessus.
@@ -614,7 +660,7 @@ CAPTURE_DIR="$out/es-vent" MESA_GLES_VERSION_OVERRIDE=3.0 godot --rendering-driv
 python3 tools/check_gust.py "$out/gl" "$out/es-vent" "$out/Vent.csv"
 ```
 
-Pour reproduire les [70 comparaisons](docs/arbres-0.39.0.csv), extraire aussi les ressources de la 0.38.0 dans `build/0.38.0.zip`. La scène de contrôle du vent utilise un éclairage unique et trois arbres sur fond uni. Les vues du comparatif montrent le jeu avec le ciel, les ombres et l’interface.
+Pour reproduire les [70 comparaisons](docs/arbres-0.39.0.csv), extraire les ressources des versions 0.38.0 et 0.39.0 dans les archives correspondantes. La scène de contrôle du vent utilise un éclairage unique et trois arbres sur fond uni. Les vues du comparatif montrent le jeu avec le ciel, les ombres et l’interface.
 
 ```sh
 for version in 0.38.0 0.39.0
@@ -694,7 +740,7 @@ Les deux prises de dix secondes démarrent à des angles de maison opposés de l
 
 Les sons sont fournis dans le dépôt. Pour les régénérer depuis la racine, utiliser `python3 tools/coda.py` et `python3 tools/flypast.py`, puis relancer l’import dans Godot. Les sons sont synthétisés avec NumPy et SciPy et compressés avec FFmpeg. Les timbres sont des approximations instrumentales.
 
-Après les deux prises de la section précédente, conserver les images originales et les fichiers AVI. Depuis le même terminal, utiliser les variables `out` et `pack` qui pointent vers la 0.39.0.
+Après les deux prises de la section précédente, conserver les images originales et les fichiers AVI. Depuis le même terminal, utiliser les variables `out` et `pack` qui pointent vers la 0.40.0.
 
 ```sh
 godot --resolution 128x72 --write-movie "$out/departs.avi" --fixed-fps 24 --main-pack "$pack" --script "$PWD/tools/departures.gd" -- exercise 0
@@ -1487,4 +1533,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.39.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.40.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).

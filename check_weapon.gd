@@ -42,7 +42,7 @@ static func run(g):
 					if g.reload_time > 0.:
 						g.action("fire")
 						g.action("scope")
-						g.action("reload")
+						g.reload_gun()  # Automatic requests stay idempotent.
 						if g.scope or g.cool > 0.:
 							errors.append(["interlock", steps])
 							break

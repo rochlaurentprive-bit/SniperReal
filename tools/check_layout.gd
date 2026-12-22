@@ -6,6 +6,7 @@ var layouts = 0
 var markers = 0
 var gestures = 0
 var leans = 0
+var closures = 0
 var output
 
 
@@ -97,6 +98,39 @@ func check_lean():
 		leans += 2
 
 
+func try_reload():
+	var original = g.hud.buttons["reload"]
+	g.mag = 2
+	g.reserve = 30
+	tap("reload")
+	g.advance_weapon(.96)
+	g.present_weapon(.04, 0.)
+	await redraw()
+	if g.hud.feed_prompt() != "FERMER" or g.hud.buttons["reload"] != original:
+		problems.append(["reload", layouts])
+	var meter = Rect2(g.hud.w - 262., g.hud.h - 120., 205., 39.)
+	for key in g.hud.buttons:
+		if meter.intersects(g.hud.buttons[key]):
+			problems.append(["meter overlap", layouts, key])
+	var before = g.gun.glove.transform
+	tap("reload")
+	g.present_weapon(0., 0.)
+	if g.feed_count != 1 or not g.gun.glove.transform.is_equal_approx(before):
+		problems.append(["catch", layouts])
+	g.advance_weapon(.54)
+	g.present_weapon(.04, 0.)
+	await redraw()
+	if g.hud.feed_prompt() != "FERMETURE" or g.hud.buttons["reload"] != original:
+		problems.append(["closing", layouts])
+	g.advance_weapon(.6)
+	g.present_weapon(.04, 0.)
+	if g.reload_time > 0. or g.mag != 3 or g.reserve != 29 or g.controls.pressed:
+		problems.append(["release", layouts])
+	g.mag = 5
+	g.reserve = 30
+	closures += 1
+
+
 func check():
 	output = OS.get_environment("CAPTURE_DIR")
 	g = load("res://main.tscn").instantiate()
@@ -148,6 +182,7 @@ func check():
 					if scope:
 						try_trigger()
 					if not scope:
+						await try_reload()
 						var hud = g.hud
 						var excluded = hud.marker_exclusions()
 						for col in 21:
@@ -176,6 +211,7 @@ func check():
 	tap("controls")
 	if g.state != "pause" or g.controls.editing:
 		problems.append("pause")
+	print("TOUCH CLOSURES ", closures)
 	print("TRIGGER GESTURES ", gestures)
 	print("LEAN GESTURES ", leans)
 	print("TOUCH LAYOUTS ", layouts, " problems ", problems)

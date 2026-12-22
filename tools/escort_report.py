@@ -65,7 +65,7 @@ output{font-variant-numeric:tabular-nums}strong{color:#eabb73}b{color:#99e3ca}p{
 <p><strong>● Joueur</strong>　 <b>● Marcel</b>　 <span id="gap"></span></p>
 <small>Nord en haut. Le cercle indique les sept mètres autour du repli.</small>
 </aside></main>
-<footer>0.39.0 · 48 vues Godot tirées du film à 24 i/s. Commandes de manette simulées, cadrage et trajet assistés par le pilote de test. Le chronomètre du film inclut la cinématique et le rapport.</footer>
+<footer>0.40.0 · 48 vues Godot tirées du film à 24 i/s. Commandes de manette simulées, cadrage et trajet assistés par le pilote de test. Le chronomètre du film inclut la cinématique et le rapport.</footer>
 <script>
 const frames=FRAMES_DATA,track=TRACK_DATA;
 const chapters=[

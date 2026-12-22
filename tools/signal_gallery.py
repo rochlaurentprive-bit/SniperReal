@@ -56,7 +56,7 @@ section{margin:10px 0}b{color:#99dfbe}small{color:#c1c4b8}
 #action{font-variant-numeric:tabular-nums}p{margin:14px 0}footer{font-size:14px;color:#c1c4b8;margin-top:22px;border-top:1px solid #5a625c;padding-top:12px}
 @media(max-width:650px){body{font-size:14px;padding:14px 0}header{letter-spacing:.08em}button{padding:9px}#action{width:100%}h1{margin:12px 0}}
 </style>
-<header><span>Ligne de brume　/　0.39.0</span><span>Les feux du repli</span></header>
+<header><span>Ligne de brume　/　0.40.0</span><span>Les feux du repli</span></header>
 <h1 id="title"></h1>
 <nav id="regions" aria-label="Choisir le front"></nav>
 <section><b id="name"></b><small id="date"></small></section>

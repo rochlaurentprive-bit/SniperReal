@@ -1,4 +1,24 @@
 # Journal de production
+## 0.40.0 • 22 décembre 2026
+
+### Le temps du geste
+
+Après deux tirs, le joueur peut choisir de repartir avec quatre cartouches au lieu de cinq. Une seconde pression sur X, R ou le bouton tactile Fermer termine l’insertion en cours, puis referme la culasse. Le fusil redevient disponible en 1,99 s au lieu de 2,67 s. Tant que le recul retarde le début de la recharge, la seconde pression annule la demande sans prélever de munition.
+
+![Insertion dans les Ardennes](docs/geste-neige.jpg)
+
+La douille accompagne maintenant le recul de la culasse avant de partir en vol libre. La cartouche suivante remonte dans le magasin. Le fusil s’incline pour laisser voir le geste de la main. Les cinq silhouettes au-dessus du compteur distinguent les cartouches en place, les insertions prévues et les emplacements qui resteront libres. La réserve ne diminue qu’à chaque insertion effective.
+
+### Essais sur les cinq fronts
+
+- Sur les sources puis sur les ressources de l’APK, 325 scénarios et 34 248 contrôles de recharge par série, de 10 à 120 Hz. La campagne automatisée valide les 25 missions, les 50 distinctions et 120 itinéraires dans les deux cas.
+- Les essais d’interface couvrent 36 configurations tactiles, dont 18 fermetures anticipées, en modes droitier et gaucher. La simulation ne remplace pas une prise en main physique.
+- Les [60 paires de vues](docs/geste-0.40.0.csv) comparent une recharge complète en 0.39 et en 0.40 aux mêmes positions, orientations, focales et comptes de munitions. En 0.40, la plus grande différence moyenne entre les rendus OpenGL et OpenGL ES 3.0 atteint 0,3263 sur 255 après arrondi supérieur. Les deux pilotes utilisent Mesa sur CPU.
+- Deux prises continues de dix secondes en Normandie à 24 images/s montrent la fermeture anticipée à la manette simulée et la recharge complète au tactile simulé en mode Éco. La première prise reprend la visée et valide le premier objectif. Chaque encodage est comparé à 41 images du moteur. Sur les deux pistes, les tirs, insertions et fermetures contrôlés présentent au plus 6,25 ms d’écart avec leurs événements. Le seuil de fermeture est vérifié sur deux relevés consécutifs pour tenir compte de l’arrondi des temps.
+- APK ARM64 de test, code 40, Android 7 minimum, cible 36, signé avec le même certificat que la 0.39. Les 372 ressources relues correspondent au paquet exécuté sous Godot 4.7.2 sur Linux. SHA-256 `a42e6579a87ad4edff0410bf23fb79325cd8c933b872cc12601bb26f457f72d1`.
+
+La prise de cartouche reste une animation procédurale. Les doigts ne simulent pas des contacts physiques. Le mixage 5.1 des films est reconstruit hors ligne. Installation, performances, son multicanal et manette Bluetooth sur téléphone restent à valider.
+
 ## 0.39.0 • 22 décembre 2026
 
 ### Sous les branches

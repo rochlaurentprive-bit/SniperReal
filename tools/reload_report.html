@@ -1,0 +1,74 @@
+<!doctype html><html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le temps du geste · Ligne de brume</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#10191b;color:#faf4e5;max-width:1270px;padding:clamp(12px,3vw,35px);font:16px/1.5 system-ui}
+header,nav,footer,.row,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{margin-bottom:18px}small,.key,b,output{font:600 13px/1.4 monospace;color:#f2bf78;letter-spacing:1px}
+h1{font:normal clamp(30px,4vw,55px)/1.2 Georgia,serif;margin:4px 0}p{margin:10px 0;color:#c0cdcc}
+button,select{cursor:pointer;color:inherit;background:#192a2e;border:1px solid #415559;min-height:44px;padding:8px 14px;border-radius:4px;font:600 15px system-ui}
+button:hover,button:focus-visible,select:focus-visible{outline:2px solid #e6b370}button[aria-pressed=true]{background:#f1be78;color:#111d20;border-color:#f1be78}
+nav button{flex:1}main{display:grid;grid-template-columns:1fr minmax(240px,23%);gap:22px;margin:15px 0}
+#view{position:relative;overflow:hidden;aspect-ratio:16/9;cursor:ew-resize;touch-action:pan-y;background:#223236}
+img,.layer{position:absolute;inset:0;width:100%;height:100%}#view.zoom img{transform:scale(1.75);transform-origin:53% 72%}
+.layer{overflow:hidden}#divider{position:absolute;top:0;bottom:0;width:2px;background:#fce9c8;pointer-events:none}
+#divider:after{content:'↔';position:absolute;top:50%;transform:translate(-50%,-50%);background:#fce9c8;color:#1a2629;text-align:center;width:35px;line-height:35px;border-radius:50%}
+.bar{padding:10px 0}.bar input{min-height:38px;flex:1;min-width:76px;accent-color:#f1be78}.bar span{font-size:14px}
+aside{display:flex;flex-direction:column;gap:7px}aside button{text-align:left}aside small{padding-bottom:4px}
+section{min-width:0}.row{border-top:1px solid #384849;padding-top:12px}footer{border-top:1px solid #384849;font-size:14px}
+@media(max-width:860px){main{display:flex;flex-direction:column;gap:4px}aside{display:grid;grid-template-columns:repeat(3,1fr);order:-1;margin-bottom:8px}aside small{display:none}aside button{text-align:center;font-size:14px;padding:5px}button{padding:6px 9px}nav{gap:5px}nav button{font-size:14px}header{margin-bottom:10px}.bar{padding:0}}
+</style>
+<header><div><small>LIGNE DE BRUME　 /　 M1903 A4</small><h1>Le temps du geste</h1></div>
+<label>Qualité　<select id="quality"><option value="normal">Normale</option><option value="eco">Éco</option></select></label></header>
+<nav id="regions" aria-label="Régions"></nav>
+<main><section>
+<div id="view"><img id="after" alt="Version 0.40.0"><div id="mask" class="layer"><img id="before" alt="Version 0.39.0"></div><div id="divider"></div></div>
+<div class="bar"><span>0.39.0</span><input type="range" id="split" min="0" max="100" value="45" aria-label="Part de la version précédente"><span>0.40.0</span></div>
+<div class="row"><output id="status"></output><button id="zoom" aria-pressed="false">Agrandir le geste</button></div>
+<p id="caption"></p>
+</section><aside id="steps"><small>LES SIX INSTANTS</small></aside></main>
+<footer><p>Les 60 paires d’images montrent une recharge complète au départ de chaque front. Faites glisser la séparation pour comparer.</p>
+<p>Pour interrompre une recharge en jeu, appuyez de nouveau sur X ou touchez Fermer. La main finit son geste, puis referme la culasse.</p>
+<p>Godot 4.7.2 · Ressources Android exécutées sur Linux · Images JPEG tirées des captures originales · <span id="es"></span></p></footer>
+<script>
+const data=DATASET;
+const get=id=>document.getElementById(id);
+const frames=['027','029','074','076','079','109'];
+const phases=['Extraction','Éjection','Approche','Insertion','Appui','Verrouillage'];
+const notes=['La douille accompagne le recul de la culasse. Le gant et le levier peuvent encore la masquer.',
+'La douille est libre. Sa trajectoire reste indépendante des mouvements de la caméra.',
+'Le poignet remonte vers le boîtier. Le fusil pivote pour dégager la vue.',
+'La main présente la cartouche au-dessus du magasin. Le compteur attend encore le contact.',
+'La cartouche vient de quitter les doigts. Le magasin gagne une unité et la réserve en perd une.',
+'Le levier redescend. Attendez que le fusil revienne à l’épaule pour viser.'];
+let zone=0,step=3,zoom=false;
+const tabs=[],keys=[];
+function button(parent,label,action){
+ const b=document.createElement('button');b.textContent=label;b.onclick=action;get(parent).append(b);return b
+}
+for(let z=0;z<5;z++)tabs.push(button('regions',data[z+'-normal-076'][0],()=>{zone=z;refresh()}));
+phases.forEach((label,i)=>keys.push(button('steps',label,()=>{step=i;refresh()})));
+function refresh(){
+ const row=data[zone+'-'+get('quality').value+'-'+frames[step]];
+ get('before').src=row[1];get('after').src=row[2];
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===zone)));
+ keys.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===step)));
+ get('status').textContent=row[0]+'　·　'+row[3]+' / '+row[4]+'　·　'+phases[step];
+ get('caption').textContent=notes[step];
+ get('es').textContent='Écart moyen GL/ES sur cette vue, '+row[5].toLocaleString('fr-FR',{maximumFractionDigits:5})+' sur 255';
+}
+function divide(){
+ const p=Number(get('split').value);
+ get('mask').style.clipPath='inset(0 '+(100-p)+'% 0 0)';get('divider').style.left=p+'%';
+}
+const view=get('view');
+function drag(e){
+ const box=view.getBoundingClientRect();
+ get('split').value=Math.round(100*Math.min(1,Math.max(0,(e.clientX-box.left)/box.width)));divide();
+}
+view.onpointerdown=e=>{if(e.button===0){view.setPointerCapture(e.pointerId);drag(e)}};
+view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId))drag(e)};
+get('split').oninput=divide;get('quality').onchange=refresh;
+get('zoom').onclick=()=>{zoom=!zoom;view.classList.toggle('zoom',zoom);get('zoom').setAttribute('aria-pressed',String(zoom));get('zoom').textContent=zoom?'Vue entière':'Agrandir le geste'};
+refresh();divide();
+</script></html>
