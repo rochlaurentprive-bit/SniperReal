@@ -65,7 +65,7 @@ output{font-variant-numeric:tabular-nums}strong{color:#eabb73}b{color:#99e3ca}p{
 <p><strong>● Joueur</strong>　 <b>● Marcel</b>　 <span id="gap"></span></p>
 <small>Nord en haut. Le cercle indique les sept mètres autour du repli.</small>
 </aside></main>
-<footer>0.36.0 · 48 vues Godot tirées du film à 24 i/s. Commandes de manette simulées, cadrage et trajet assistés par le pilote de test. Le chronomètre du film inclut la cinématique et le rapport.</footer>
+<footer>0.37.0 · 48 vues Godot tirées du film à 24 i/s. Commandes de manette simulées, cadrage et trajet assistés par le pilote de test. Le chronomètre du film inclut la cinématique et le rapport.</footer>
 <script>
 const frames=FRAMES_DATA,track=TRACK_DATA;
 const chapters=[
@@ -138,6 +138,12 @@ def build(folder, output, film=None):
     assert len(frames) == 48
     chart = Path(__file__).resolve().parents[1] / "art/charts/0.jpg"
     page = PAGE.replace("MAP_IMAGE", base64.b64encode(chart.read_bytes()).decode())
+    log = folder / "run.log"
+    if log.is_file() and "SWITCH 490 touch true" in log.read_text():
+        page = page.replace("Commandes de manette simulées", "Manette et gestes tactiles simulés")
+        page = page.replace(" [533,'Attente'", """ [468,'Croix gauche','Le joueur se penche avec la manette. Le point sur la carte ne bouge pas.'],
+ [502,'Écran tactile','Un appui a recentré la caméra. Le bouton droit permet de se pencher de l’autre côté.'],
+ [533,'Attente'""")
     attr = 'src="data:video/mp4;base64,' + base64.b64encode(film.read_bytes()).decode() + '"' if film else ""
     page = page.replace("MOVIE_ATTR", attr)
     output.write_text(page.replace("TRACK_DATA", json.dumps(track)).replace("FRAMES_DATA", json.dumps(frames)),

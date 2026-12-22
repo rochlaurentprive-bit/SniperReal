@@ -581,11 +581,13 @@ func play():
 	label("ACCROUPI" if g.crouch else "VITALITÉ", 64, h - 79, 16)
 	if g.touch:
 		mobile()
-	elif not g.replay and g.tips and g.elapsed < 9 and not g.scope:
+	elif g.controls.lean.active() or (g.pad >= 0 and g.tips and g.elapsed < 9.):
+		lean_meter()
+	if not g.touch and not g.replay and g.tips and g.elapsed < 9 and not g.scope:
 		label(
 			(
 				"LT  Viser      RT  Tirer      X  Recharger      B  S’accroupir      Y  Zoom      LB  Souffle      RB  Galet"
-				if not Input.get_connected_joypads().is_empty()
+				if g.pad >= 0
 				else "Clic droit  Viser      Clic gauche  Tirer      R  Recharger      C  S’accroupir      F  Zoom      Maj  Souffle      G  Galet"
 			),
 			c.x,
@@ -760,6 +762,7 @@ func mobile():
 		g.crouch
 	)
 	var aux = Vector2(edge + side * 150, h - 393)
+	lean_buttons(left, scale_)
 	if g.scope:
 		if not g.album.prints.has(g.mission):
 			control_disc(
@@ -1235,3 +1238,48 @@ func album_view():
 		if index == idx:
 			draw_rect(slot.grow(2), GOLD, false, 3)
 		buttons["print_%d" % j] = slot
+
+
+func lean_meter():
+	var lean = g.controls.lean
+	var p = Vector2(139, h - 166)
+	var col = Color("ff9775") if lean.limited else GOLD
+	var title = "←   SE PENCHER   →"
+	if lean.active():
+		title = "←   GAUCHE" if lean.side < 0 else ("DROITE   →" if lean.side > 0 else "RETOUR")
+	if lean.limited:
+		title = "MOUVEMENT LIMITÉ"
+	draw_rect(Rect2(p - Vector2(104, 29), Vector2(208, 61)), PANEL)
+	label(title, p.x, p.y, 19, col, 1)
+	line(p + Vector2(-80, 16), p + Vector2(80, 16), Color("748183"), 2.)
+	line(p + Vector2(0, 10), p + Vector2(0, 22), WHITE, 2.)
+	draw_circle(p + Vector2(78. * lean.amount, 16), 5., col)
+
+
+func lean_buttons(left, scale_):
+	var lean = g.controls.lean
+	var mid = Vector2(w - 350. if left else 350., h - 219.)
+	var size = Vector2(82., 69.) * scale_
+	var col = Color("ff9775") if lean.limited else GOLD
+	for dir in [-1, 1]:
+		var p = mid + Vector2(dir * (size.x * .5 + 4.), 0.)
+		var rect = Rect2(p - size * .5, size)
+		var picked = dir == lean.side
+		var ink = INK if picked else WHITE
+		buttons["lean_left" if dir < 0 else "lean_right"] = rect
+		draw_rect(rect, col if picked else Color("101920ae"))
+		draw_rect(rect, col if picked else Color("eae4cf99"), false, 1.5)
+		draw_set_transform(p, 0., Vector2(dir * scale_, scale_))
+		line(Vector2(-22, 17), Vector2(-22, -19), ink, 3.)
+		line(Vector2(-11, 17), Vector2(1, -2), ink, 5.)
+		line(Vector2(-15, 4), Vector2(6, 12), ink, 4.)
+		draw_circle(Vector2(5, -11), 6.4, ink)
+		line(Vector2(16, -8), Vector2(24, 0), ink, 2.6)
+		line(Vector2(24, 0), Vector2(16, 8), ink, 2.6)
+		draw_set_transform(Vector2.ZERO)
+	var caption = "SE PENCHER"
+	if lean.side != 0:
+		caption = "SE REDRESSER"
+	if lean.limited:
+		caption = "MOUVEMENT LIMITÉ"
+	label(caption, mid.x, mid.y + size.y * .5 + 22, 16, col if lean.active() else WHITE, 1)

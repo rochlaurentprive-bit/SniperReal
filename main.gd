@@ -820,6 +820,8 @@ func action(a):
 			save()
 		return
 	match a:
+		"lean_left", "lean_right":
+			controls.lean.toggle(self, -1 if a == "lean_left" else 1)
 		"escort":
 			courier.command(self)
 		"map":
@@ -970,6 +972,8 @@ func _input(e):
 				KEY_C: "crouch",
 				KEY_F: "zoom",
 				KEY_TAB: "tips",
+				KEY_LEFT: "lean_left",
+				KEY_RIGHT: "lean_right",
 				KEY_E: "escort"
 			}
 		if state == "win":
@@ -1015,6 +1019,8 @@ func _input(e):
 				JOY_BUTTON_A: "photo",
 				JOY_BUTTON_X: "reload",
 				JOY_BUTTON_B: "crouch",
+				JOY_BUTTON_DPAD_LEFT: "lean_left",
+				JOY_BUTTON_DPAD_RIGHT: "lean_right",
 				JOY_BUTTON_DPAD_DOWN: "escort",
 				JOY_BUTTON_Y: "zoom",
 				JOY_BUTTON_BACK: "tips"
@@ -1128,7 +1134,7 @@ func tick(dt):
 		elif not touch and pad < 0:
 			steady = Input.is_key_pressed(KEY_SHIFT)
 			sprint = Input.is_key_pressed(KEY_CTRL)
-	var speed = 1.6 if crouch or scope else (6.6 if sprint else 3.65)
+	var speed = 1.6 if crouch or scope or controls.lean.side != 0 else (6.6 if sprint else 3.65)
 	v = v.limit_length()
 	var moving = v.length()
 	var old_pos = pos
@@ -1149,6 +1155,7 @@ func tick(dt):
 	cam.rotation = Vector3(
 		pitch + kick * kick * .054 + sin(clock * 2.5) * sway, yaw + sin(clock * 1.4) * sway, 0
 	)
+	controls.lean.advance(self, dt)
 	controls.trigger.commit(self)
 	var local_velocity = (pos - old_pos).rotated(Vector3.UP, -yaw) / maxf(dt, .0001)
 	var busy = cool > 0. or reload_time > 0. or lure.busy()

@@ -5,6 +5,7 @@ var problems = []
 var layouts = 0
 var markers = 0
 var gestures = 0
+var leans = 0
 var output
 
 
@@ -67,6 +68,35 @@ func try_trigger():
 	ctrl.values[8] = 0
 
 
+func check_lean():
+	var ctrl = g.controls
+	var buttons = g.hud.buttons
+	var stick = g.hud.joystick_position()
+	var width = 75. * ctrl.option(5) + 6.
+	var joystick = Rect2(stick - Vector2.ONE * width, Vector2.ONE * width * 2.)
+	var previous = 0.
+	for side in [-1, 1]:
+		var key = "lean_left" if side < 0 else "lean_right"
+		if not buttons.has(key):
+			problems.append(["absent", layouts, key])
+			continue
+		var rect = buttons[key]
+		var x = rect.get_center().x
+		if x <= previous or (x > g.hud.w * .5) != ctrl.option(4):
+			problems.append(["direction", layouts, key])
+		if rect.intersects(joystick) or minf(rect.size.x, rect.size.y) < 60.:
+			problems.append(["thumb reach", layouts, key])
+		previous = x
+		var before = g.scope
+		tap(key)
+		if ctrl.lean.side != side or g.scope != before:
+			problems.append(["press", layouts, key])
+		tap(key)
+		if ctrl.lean.side or g.shots > 0 or not ctrl.pressed.is_empty():
+			problems.append(["release", layouts, key])
+		leans += 2
+
+
 func check():
 	output = OS.get_environment("CAPTURE_DIR")
 	g = load("res://main.tscn").instantiate()
@@ -112,6 +142,7 @@ func check():
 					if size == 1 and format.x == 1280 and format.y == 720:
 						name = "jeu-%d-%d" % [left, scope]
 					await redraw(name)
+					check_lean()
 					if g.hud.w != format.x or g.hud.h != format.y:
 						problems.append(["viewport", format, g.hud.w, g.hud.h])
 					if scope:
@@ -146,6 +177,7 @@ func check():
 	if g.state != "pause" or g.controls.editing:
 		problems.append("pause")
 	print("TRIGGER GESTURES ", gestures)
+	print("LEAN GESTURES ", leans)
 	print("TOUCH LAYOUTS ", layouts, " problems ", problems)
 	if problems.is_empty():
 		g.finish_recording()

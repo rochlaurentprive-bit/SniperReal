@@ -29,6 +29,14 @@ def mobile(folder, delivery):
         (652, 731, "Les deux avions survolent la vallée."),
         (748, 791, "Normandie · Un galet de plus au départ.")
     ]
+    log = folder / "run.log"
+    if log.is_file() and "SWITCH 490 touch true" in log.read_text():
+        entries[6:8] = [
+            (432, 458, "Repli sans alerte."),
+            (458, 490, "Manette · Penché à gauche."),
+            (490, 532, "Tactile · Retour au centre, puis à droite."),
+            (532, 582, "Manette · Retour au centre. Attendre Marcel."),
+        ]
     srt = delivery / "Bayeux-fr.srt"
     srt.write_text("".join(f"{j}\n{timestamp(a)} --> {timestamp(b)}\n{label}\n\n"
                            for j, (a, b, label) in enumerate(entries, 1)), encoding="utf8")
@@ -58,7 +66,7 @@ def mobile(folder, delivery):
             assert aac == original
     subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", out, "-map", "0:v", "-map", "0:a",
                     "-f", "null", "-"], check=True)
-    print("Mobile · 792 images, 11 sous-titres français, stéréo AAC identique")
+    print(f"Mobile · 792 images, {len(entries)} sous-titres français, stéréo AAC identique")
 
 
 if __name__ == "__main__":

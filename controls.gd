@@ -37,6 +37,7 @@ const LABELS = [
 	["Oui", "Non"],
 	["Directe", "Fine 50 %", "Fine 25 %"]
 ]
+var lean = preload("res://lean.gd").new()
 var trigger = preload("res://trigger.gd").new()
 var values = DEFAULTS.duplicate()
 var editing = false
@@ -86,6 +87,7 @@ func adjust(g, index, step):
 
 
 func reset_input(g):
+	lean.reset(g)
 	trigger.reset()
 	g.lure.cancel()
 	g.walk = Vector2.ZERO
@@ -165,6 +167,8 @@ func sample(g, dt):
 
 func finger(g, e):
 	if not e.pressed or e.canceled:
+		if e.canceled and pressed.get(e.index, "") in ["lean_left", "lean_right"]:
+			lean.side = 0
 		trigger.release(g, e)
 		g.lure.release(g, e.index, e.canceled)
 		pressed.erase(e.index)

@@ -31,10 +31,9 @@ func reset():
 	vicinity.clear()
 
 
-func proximity(camera, blocks):
+func nearby(eye, blocks):
 	# World solids are static. Include the longest possible probe, its
 	# offset from the eye, and the distance we can move before refreshing.
-	var eye = camera.origin
 	if count != blocks.size() or eye.distance_squared_to(anchor) > REFRESH * REFRESH:
 		anchor = eye
 		count = blocks.size()
@@ -47,6 +46,11 @@ func proximity(camera, blocks):
 		for box in bonnets:
 			if region.intersects(box):
 				vicinity.append(box.grow(.04))
+	return vicinity
+
+
+func proximity(camera, blocks):
+	nearby(camera.origin, blocks)
 	var near = REACH
 	var start = camera * Vector3(.055, -.19, 0.)
 	var end = start - camera.basis.z * REACH

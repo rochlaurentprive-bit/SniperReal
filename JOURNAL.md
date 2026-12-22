@@ -1,4 +1,26 @@
 # Journal de production
+## 0.37.0 • 22 décembre 2026
+
+### Au coin du mur
+
+En mission, les flèches horizontales de la croix directionnelle et les deux silhouettes près du joystick permettent de se pencher. Un second appui du même côté redresse le joueur. Le mode gaucher conserve la correspondance entre le côté choisi et le sens du mouvement. Au clavier, les flèches gauche et droite ont la même fonction.
+
+Le regard se décale progressivement de 43 cm debout ou 32 cm accroupi. La tête descend de 7,6 cm en bout de course. Le roulis passe de 8,31° à 4,98° à la lunette. Le fusil et les gardes utilisent le nouveau point de vue. Un balayage du trajet de la caméra vérifie les obstacles du secteur, y compris pendant un demi-tour. Le témoin orange signale une amplitude réduite. Une reprise en main au tactile ou à la manette recentre la vue et annule la détente en attente.
+
+### Essais reproductibles
+
+- Les sources et les ressources extraites de l’APK passent chacune 14 942 contrôles du mouvement. Le test couvre 11 888 poses, 206 essais contre une paroi, deux lignes de vue réciproques avec un garde et cinq cadences réparties sur les 25 missions. La suite de campagne valide 25 victoires préparées, 50 récompenses et 120 chemins.
+- Le test tactile vérifie 36 configurations sur trois formats d’écran, dont 144 gestes de déport et 72 gestes de détente. Les neuf préférences de la version 0.36.0 sont relues. Un profil antérieur reprend la mission 03 avec quatre galets après avoir ramené Marcel.
+- Vingt vues des mêmes façades sous OpenGL et OpenGL ES 3.0 avec Mesa. Sur ces prises, le plus grand écart moyen absolu entre les composantes RVB des deux rendus est inférieur à 0,04 sur 255. La galerie Fronts permet de changer de posture dans les cinq régions.
+- Deux prises de 10 secondes en mission 01 avec départ placé et visée assistée. Dans chaque prise, la ligne de vue se dégage, le joueur tire à 4 s et revient à couvert. Les pieds restent fixes pendant les 159 premières images. Le lecteur Angles relie 42 captures aux mesures des caméras.
+- Bayeux se déroule du déploiement au rapport, avec trois tirs et un changement de manette vers le tactile puis retour pendant l’attente. Les 792 lignes du trajet sont identiques à la référence de la 0.34.0. Le lecteur associe 12 chapitres, 48 vues et la version mobile avec 13 sous-titres. Les essais de patrouille couvrent 50 trajets et 15 000 pas.
+
+### Android et limites
+
+APK de test ARM64 code 37, 88 066 845 octets, certificat inchangé depuis la 0.36.0, signatures v2 et v3 et alignements contrôlés. Le paquet utilisé dans Godot reprend à l’identique les 365 ressources de l’APK. SHA-256 `e6c51d5653383482c306e0fa3db5138c2040541d9244f4c795a69800de9fb66f`.
+
+Les films sont rendus à 24 images par seconde simulées sous Linux. Le pilote connaît les objectifs et les positions des gardes. Le 5.1 est reconstruit après la prise. La collision du corps reste simplifiée et les décors stylisés. Installation, fluidité, sensations tactiles et connexion Bluetooth restent à vérifier sur téléphone physique.
+
 ## 0.36.0 • 22 décembre 2026
 
 ### Les voix du retour

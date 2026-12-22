@@ -11,7 +11,15 @@ const document={
  querySelector:k=>{assert.equal(k,'nav');return {append:b=>chapters.push(b)}}
 }
 vm.runInNewContext(html.split('<script>')[1].split('</script>')[0],{document})
-assert.equal(chapters.length,10)
+const handoff=html.includes("Manette et gestes tactiles simulés")
+assert.equal(chapters.length,handoff?12:10)
+if(handoff){
+ for(const [index,n] of [[5,468],[6,502]]){
+  chapters[index].onclick()
+  assert(els.still.alt.endsWith("image "+n))
+ }
+ chapters[0].onclick()
+}
 els.prev.onclick()
 const views=new Set()
 for (let i=0;i<48;i++){
@@ -43,7 +51,7 @@ els.bar.value='0'
 els.bar.oninput()
 assert.equal(els.me.cx,-166)
 assert.equal(els.him.cx,-160.49)
-console.log('Bayeux · 10 chapitres, 48 vues et 96 positions vérifiées')
+console.log('Bayeux · '+chapters.length+' chapitres, 48 vues et 96 positions vérifiées')
 
 assert.equal(els.toggle.hidden,!clip)
 if(clip){

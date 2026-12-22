@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>À l’angle du mur · Ligne de brume</title>
+<style>
+:root{color-scheme:dark;--bg:#10191b;--white:#f5eedf;--gold:#f0bf7b;--mint:#99d9c9;--rule:#37474a}
+*{box-sizing:border-box}
+body{margin:auto;color:var(--white);background:var(--bg);max-width:1500px;padding:clamp(12px,3vw,44px);font:16px/1.45 system-ui}
+header,footer,.top,.timeline,figcaption,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer{border-block:1px solid var(--rule);padding:14px 0}
+header,small,output{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--gold)}
+h1,h2{font:normal clamp(32px,4.3vw,68px)/1.1 Georgia,serif;letter-spacing:-.035em;margin:.42em 0 .16em}
+h2{font-size:clamp(22px,2.3vw,36px);margin:0}
+p{color:#c6d2cf;max-width:80ch;margin:0 0 20px}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+figure{margin:0}
+.top,figcaption{padding:12px 0;gap:4px;flex-wrap:wrap}
+.top strong{color:var(--mint);font-size:14px}
+img{display:block;aspect-ratio:16/9;width:100%;background:#0b0f11}
+figcaption{font-size:14px;color:#c4d4d0}
+figcaption b{font-size:18px;color:var(--white);font-variant-numeric:tabular-nums}
+.gauge{position:relative;background:var(--rule);height:4px;margin:14px 9px 0}
+.gauge:before,.gauge i{position:absolute;top:-5px;left:50%;background:var(--white);width:2px;height:14px;content:""}
+.gauge i{background:var(--gold);border-radius:50%;width:14px;margin-left:-7px}
+.timeline{margin:10px 0;gap:18px}
+button{min-height:46px;font:inherit;background:#1d2a2c;color:inherit;border:1px solid #4c5d61;border-radius:3px;padding:6px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button[aria-pressed=true]{background:var(--gold);color:#0c1518;border-color:var(--gold)}
+button:disabled{opacity:.45}
+nav{flex-wrap:wrap;gap:6px}
+nav button{flex:1;white-space:nowrap}
+input{flex:1;min-width:0;accent-color:var(--gold);height:38px}
+#note{min-height:3em;margin:12px 0 18px;border-left:3px solid var(--gold);padding-left:14px}
+footer{font-size:14px;color:#abbab9}
+@media(max-width:850px){main{display:block}nav{gap:4px}button,figcaption{font-size:13px}figcaption b{font-size:15px}nav button{padding:4px 7px}.timeline{gap:6px}header{flex-wrap:wrap}figure+figure{margin-top:5px}footer{display:block}}
+</style>
+<header><span>Ligne de brume　 /　 0.37.0</span><span>Normandie　 ·　 Mission 01</span></header>
+<h1>À l’angle du mur</h1>
+<p>Deux maisons du même village, deux côtés du corps. Déplacez le curseur pour voir comment la ligne de vue s’ouvre avant que les pieds ne bougent.</p>
+<nav aria-label="Moments de la prise"></nav>
+<div class="timeline">
+<button id="prev" aria-label="Image précédente">‹</button>
+<input id="bar" type="range" min="0" max="20" value="2" aria-label="Arrêt sur image">
+<output id="time"></output>
+<button id="next" aria-label="Image suivante">›</button>
+</div>
+<main>
+<figure>
+<div class="top"><h2>Écran tactile</h2><strong id="state0"></strong></div>
+<img id="img0" alt="">
+<div class="gauge"><i id="dot0"></i></div>
+<figcaption><span>Décalage <b id="shift0"></b></span><span>Roulis <b id="roll0"></b></span><span>Pieds <b id="move0"></b></span></figcaption>
+</figure>
+<figure>
+<div class="top"><h2>Manette</h2><strong id="state1"></strong></div>
+<img id="img1" alt="">
+<div class="gauge"><i id="dot1"></i></div>
+<figcaption><span>Décalage <b id="shift1"></b></span><span>Roulis <b id="roll1"></b></span><span>Pieds <b id="move1"></b></span></figcaption>
+</figure>
+</main>
+<p id="note" aria-live="polite"></p>
+<footer>Chaque prise dure dix secondes. Le pilote de test place le joueur au départ et utilise une visée assistée. Les 42 images viennent du moteur. La ligne de vue est mesurée vers la position initiale de l’observateur.</footer>
+<script>
+const data=__TAKES__
+const chapters=[
+ [5,"À couvert","Le mur masque le point observé. Le choix du côté dépend de la maison. Les commandes de gauche et de droite gardent leur sens en mode gaucher."],
+ [22,"Inclinaison","Touchez la silhouette gauche ou droite près du joystick. Sur manette, appuyez sur la direction correspondante de la croix. Le déplacement maximal est de 43 cm debout et de 32 cm accroupi."],
+ [53,"Lunette","La lunette réduit le roulis de la caméra. Les pieds restent immobiles. Dès que la vue se dégage, le garde peut aussi vous voir s’il regarde dans votre direction."],
+ [96,"Tir","Le tir suit la visée décalée. Se pencher ne rend pas invisible. Sur ces deux prises, l’alerte et les blessures diffèrent."],
+ [122,"Retour","Un second appui du même côté ramène la vue au centre. La caméra rejoint sa position initiale en ralentissant."],
+ [166,"Recul","Le joueur recule, puis s’accroupit. La mesure des pieds indique la distance au point de départ."]]
+const el=k=>document.getElementById(k),bar=el("bar"),buttons=[]
+const fmt=n=>String(n).replace(".",",")
+function show(i){
+ i=Math.min(20,Math.max(0,i))
+ bar.value=i
+ const n=data[0][i][0]
+ el("prev").disabled=i===0
+ el("next").disabled=i===20
+ el("time").textContent=(n/24).toFixed(2).replace(".",",")+" s · "+(i+1)+"/21"
+ const chapter=chapters.filter(c=>c[0]<=n).length-1
+ buttons.forEach((b,k)=>b.setAttribute("aria-pressed",String(k===chapter)))
+ el("note").textContent=chapters[chapter][2]
+ for(let j=0;j<2;j++){
+  const [frame,pic,dx,angle,open,distance,life]=data[j][i]
+  const img=el("img"+j)
+  img.src=pic
+  img.alt=(j?"Manette":"Tactile")+" · "+chapters[chapter][1]+" · image "+frame
+  el("state"+j).textContent=(open?"Vue libre":"Vue bloquée")+" · "+life+" % de vie"
+  el("shift"+j).textContent=fmt(dx)+" cm"
+  el("roll"+j).textContent=fmt(angle)+"°"
+  el("move"+j).textContent=fmt(distance)+" m"
+  el("dot"+j).style.left=(50+dx*50/43)+"%"
+ }
+}
+chapters.forEach(([frame,title])=>{
+ const b=document.createElement("button")
+ b.textContent=title
+ b.onclick=()=>show(data[0].findIndex(row=>row[0]===frame))
+ document.querySelector("nav").append(b)
+ buttons.push(b)
+})
+bar.oninput=()=>show(+bar.value)
+el("prev").onclick=()=>show(+bar.value-1)
+el("next").onclick=()=>show(+bar.value+1)
+show(2)
+</script>
+</html>
