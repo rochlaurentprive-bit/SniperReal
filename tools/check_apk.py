@@ -91,9 +91,12 @@ def run(apk, previous):
                  "assets/sound/guet.ogg.import", "assets/sound/urgence.ogg.import",
                  "assets/art/parcels.png.import", "assets/art/liaison.res", "assets/alloy.gdshader", "assets/propeller.gdshader", "assets/terrain.gdshader", "assets/uniform.gdshader", "assets/contact.gdshader"} <= files, "ressources principales")
         for script in ["main", "campaign", "assemblies", "models", "scenery", "world",
-                       "controls", "chart", "patrol", "satchel", "archive", "diversion", "barrage", "epilogue", "cinema", "soundscape", "armory", "sentry", "impacts",
+                       "controls", "chart", "patrol", "satchel", "archive", "diversion", "barrage", "wing_wake", "epilogue", "cinema", "soundscape", "armory", "sentry", "impacts",
                        "field_radio", "short_circuit", "gait", "contact", "transport", "fracture"]:
             require(f"assets/{script}.gdc" in files, script)
+        require({"assets/art/liaison_mid.res", "assets/art/liaison_far.res",
+                 "assets/wing_wake.gdshader"} <= files, "niveaux de détail du survol")
+        print("Trois maillages d’avion et rendu des tourbillons présents")
         for zone in range(5):
             path = f"assets/art/charts/{zone}.jpg.import"
             require(path in files, path)

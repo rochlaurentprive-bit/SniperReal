@@ -1,5 +1,6 @@
 extends SceneTree
 ## Original single-engine liaison aircraft. All dimensions in metres. Nose toward -Z.
+var level = 0
 var vertices = PackedVector3Array()
 var normals = PackedVector3Array()
 var paint = PackedColorArray()
@@ -31,8 +32,18 @@ func join(n):
 	face(a, a - 1, a - n - 1)
 
 
-func loft(stations, color, tag = 0, origin = Vector3.ZERO, n = 32):
+# Retain nose, fuselage and airfoil stations at both lower levels. Reduce
+# curvature samples before omitting the tiny struts and exhaust stacks.
+func loft(stations, color, tag = 0, origin = Vector3.ZERO, n = 32, coarse = []):
 	# Longitudinal stations (position, centre height, horizontal and vertical radius).
+	n = mini(n, [32, 12, 8][level])
+	# Preserve the vertical radius at a distance. Spend the saved rings
+	# on an eight-sided cross-section and the two underwing fairings.
+	if level == 2:
+		var chosen = []
+		for i in coarse:
+			chosen.append(stations[i])
+		stations = chosen
 	for i in stations.size():
 		var s = stations[i]
 		var f = stations[maxi(0, i - 1)]
@@ -50,7 +61,7 @@ func loft(stations, color, tag = 0, origin = Vector3.ZERO, n = 32):
 
 
 func foil(side, stations, tag):
-	var n = 32
+	var n = [32, 10, 4][level]
 	for i in stations.size():
 		var s = stations[i]
 		for j in n + 1:
@@ -82,6 +93,21 @@ func rod(a, b, r, color, n = 8):
 
 
 func _initialize():
+	for index in 3:
+		level = index
+		vertices.clear()
+		normals.clear()
+		paint.clear()
+		tags.clear()
+		indices.clear()
+		var result = bake(["liaison", "liaison_mid", "liaison_far"][index])
+		if result != OK:
+			quit(1)
+			return
+	quit()
+
+
+func bake(label):
 	loft(
 		[
 			[-4.28, 0, .41, .41],
@@ -99,7 +125,11 @@ func _initialize():
 			[5.21, .28, .04, .08],
 			[5.26, .28, .002, .002]
 		],
-		GREEN
+		GREEN,
+		0,
+		Vector3.ZERO,
+		32,
+		[0, 2, 4, 6, 8, 10, 11, 13]
 	)
 	loft(
 		[
@@ -111,7 +141,10 @@ func _initialize():
 			[-4.27, 0, .415, .415]
 		],
 		Color("bd5236"),
-		3
+		3,
+		Vector3.ZERO,
+		32,
+		[0, 2, 4, 5]
 	)
 	loft(
 		[
@@ -125,25 +158,33 @@ func _initialize():
 			[1.64, .56, .13, .12]
 		],
 		SKY,
-		4
+		4,
+		Vector3.ZERO,
+		32,
+		[0, 2, 4, 6, 7]
 	)
-	for data in [
-		[-1.28, .36, .292],
-		[-.87, .475, .615],
-		[.23, .47, .664],
-		[.61, .423, .55],
-		[1.29, .293, .309]
-	]:
+	for data in (
+		[]
+		if level > 0
+		else [
+			[-1.28, .36, .292],
+			[-.87, .475, .615],
+			[.23, .47, .664],
+			[.61, .423, .55],
+			[1.29, .293, .309]
+		]
+	):
 		var last = Vector3(data[1], .65, data[0])
 		for j in range(1, 17):
 			var angle = PI * j / 16
 			var p = Vector3(data[1] * cos(angle), .65 + data[2] * sin(angle), data[0])
 			rod(last, p, .028, GREEN)
 			last = p
-	rod(Vector3(0, 1.256, -.92), Vector3(0, 1.34, -.6), .029, GREEN)
-	rod(Vector3(0, 1.34, -.6), Vector3(0, 1.34, .11), .028, GREEN)
-	rod(Vector3(0, .74, 1.54), Vector3(0, 1.61, 1.74), .035, NIGHT)
-	rod(Vector3(0, 1.6, 1.74), Vector3(0, 1.86, 4.65), .008, NIGHT, 4)
+	if level == 0:
+		rod(Vector3(0, 1.256, -.92), Vector3(0, 1.34, -.6), .029, GREEN)
+		rod(Vector3(0, 1.34, -.6), Vector3(0, 1.34, .11), .028, GREEN)
+		rod(Vector3(0, .74, 1.54), Vector3(0, 1.61, 1.74), .035, NIGHT)
+		rod(Vector3(0, 1.6, 1.74), Vector3(0, 1.86, 4.65), .008, NIGHT, 4)
 	for side in [-1., 1.]:
 		foil(
 			side,
@@ -174,7 +215,7 @@ func _initialize():
 			],
 			5
 		)
-		for k in 6:
+		for k in 6 if level == 0 else 0:
 			var a = Vector3((.56 + k * .012) * side, .12, -3.72 + .19 * k)
 			rod(a, a + Vector3(side * .097, .058, .178), .073, Color("55443a"))
 			rod(
@@ -194,10 +235,12 @@ func _initialize():
 			METAL,
 			3,
 			Vector3(side * 1.95, -.466, 0),
-			12
+			6 if level == 2 else 12,
+			[0, 2, 3, 4]
 		)
-		rod(Vector3(side * 5.49, .054, -1.31), Vector3(side * 5.49, .054, -2.2), .021, METAL)
-		rod(Vector3(.46 * side, .725, -.79), Vector3(.4 * side, .756, .68), .032, GREEN)
+		if level == 0:
+			rod(Vector3(side * 5.49, .054, -1.31), Vector3(side * 5.49, .054, -2.2), .021, METAL)
+			rod(Vector3(.46 * side, .725, -.79), Vector3(.4 * side, .756, .68), .032, GREEN)
 	foil(
 		1.,
 		[
@@ -221,4 +264,4 @@ func _initialize():
 	var mesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
 	print("AIRFRAME ", vertices.size(), " vertices, ", indices.size() / 3, " triangles")
-	quit(ResourceSaver.save(mesh, "res://art/liaison.res", ResourceSaver.FLAG_COMPRESS))
+	return ResourceSaver.save(mesh, "res://art/%s.res" % label, ResourceSaver.FLAG_COMPRESS)

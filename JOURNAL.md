@@ -1,5 +1,34 @@
 # Journal de production
 
+## 0.22.0 • 22 décembre 2026
+
+### Le passage des deux avions
+
+![Les avions virent au-dessus du village des Ardennes pendant la salve](docs/sillage.jpg)
+
+Les quatre extrémités d’aile laissent de courts filets de condensation. Le point de départ suit l’inclinaison de chaque aile. Les 800 dernières millisecondes de trajectoire forment un sillage qui descend, dérive et s’efface. Les quatre traînées se dessinent ensemble en un seul appel. L’effet est plus marqué dans les Ardennes qu’en Provence. C’est une approximation visuelle avec une intensité réglée par région. Le mode Éco le désactive.
+
+En Normandie, le second appareil remplit presque toute la lunette au grossissement ×6. Le jeu choisit désormais le maillage à partir de l’envergure apparente après le déplacement de la caméra. À distance, le modèle de 584 triangles conserve le profil du nez et les carénages sous les ailes. Le modèle intermédiaire en compte 1 512. La lunette restitue les montants de la verrière, l’antenne et les échappements du modèle de 5 880 triangles. Les plans de fin conservent ce modèle détaillé.
+
+![Suivi du second appareil à la lunette en Normandie](docs/aile.jpg)
+
+### Mesures sur les cinq fronts
+
+- Sur les [32 comparaisons de silhouettes](docs/contours-0.22.0.csv), le rapport entre l’intersection et l’union des surfaces opaques atteint au minimum 93,91 %. Il vaut en moyenne 96,95 % entre les deux modèles légers et 98,33 % entre le modèle intermédiaire et le plus détaillé. La première variante perdait trop de hauteur de face. Le nouveau maillage répartit les sommets sur des sections à huit côtés.
+- Les tests des cinq régions à six cadences simulées de 10 à 120 images par seconde vérifient les attaches, la continuité et la pause sur 8 550 images de sillage. À deux secondes, l’écart maximal des 68 points avec la simulation à 120 Hz vaut 5,73 mm. Les tests vérifient aussi le maintien du modèle près des seuils et la libération des ressources à la sortie.
+- Les [30 comparaisons avec la 0.21.0](docs/comparaison-survol-0.22.0.csv) conservent les mêmes compteurs lorsque le survol est masqué. En qualité normale, le survol passe de sept à six appels de dessin. La baisse du nombre de primitives est de 84,61 % pour le survol et de 4,05 % pour la scène entière. En mode Éco, le survol passe de sept à cinq appels, avec des baisses respectives de 88,24 % et 7,60 %.
+- Les compteurs proviennent de Godot 4.7.2 avec Mesa sur ordinateur. Les vues sont prises au départ de chaque zone, sans lunette. Les gains dépendent de la taille apparente des avions. Le coût des pixels translucides, la cadence, la consommation et la chauffe sur téléphone restent à mesurer.
+
+### Contrôles du jeu et des prises
+
+Les 293 fichiers de ressources du paquet utilisé pour les essais correspondent octet par octet à ceux de l’APK ARM64 de code 22. Signatures v2 et v3, certificat de mise à jour, alignement ZIP et segments ELF vérifiés. Les sources et les ressources exportées passent les tests des 25 missions par points de contrôle, de 120 chemins, de 50 distinctions et de 96 rechargements. Les contrôles de la propagation sonore échantillonnent 40 500 images simulées et 800 arrivées du son.
+
+Les 36 configurations tactiles et les 5 670 positions de marqueur passent les contrôles. La carte conserve ses repères sur trois lancements. Les tests de navigation couvrent 150 trajets dont 91 avec virage. Le test audio d’un pas isolé confirme une différence de 10 dB entre les canaux gauche et droit. Derrière un obstacle, le niveau du côté droit baisse de 7,2 dB.
+
+Les deux prises à 24 images par seconde emploient les commandes tactiles simulées du jeu. En Normandie, 163 événements amènent le personnage à 7,92 m du départ. Le second avion reste à moins de 90 pixels du centre sur les 43 images contrôlées à la lunette ×6 puis ×10. Dans les Ardennes, 181 événements pilotent un tir couvert par une salve, la destruction de la radio, le rechargement et un déplacement de 8,50 m. Le tireur termine la prise avec cinq cartouches dans le magasin. Les films comportent le son stéréo du jeu et un mixage 5.1 reconstruit hors ligne à partir des événements de chaque partie.
+
+Les 40 images témoins ont été comparées aux films et aux rendus des pilotes OpenGL ES [3.0](docs/es30-0.22.0.csv) et [3.2](docs/es32-0.22.0.csv) sous Mesa. Le mode de contrôle saute des rendus entre les images témoins. Des différences de particules et de temps d’animation sont donc possibles. Le premier écran virtuel a signalé des échecs de partage mémoire X11 pendant la prise ES 3.2. Les lectures des 40 images ont réussi. La prise ES 3.0 a utilisé un écran virtuel sans cette extension. Ces essais sur ordinateur laissent à vérifier l’installation sur Android, le rendu sur GPU mobile et la prise en main avec une manette réelle.
+
 ## 0.21.0 • 22 décembre 2026
 
 ### Préparer le trajet au doigt ou à la manette

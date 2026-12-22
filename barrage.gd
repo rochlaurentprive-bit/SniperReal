@@ -2,6 +2,10 @@ extends RefCounted
 ## A pair of anti-aircraft bursts fixed to the current sector. Light travels
 ## immediately. Sound meets the moving listener later, even after turning away.
 const FX = preload("res://short_circuit.gd")
+const MID = preload("res://art/liaison_mid.res")
+const FAR = preload("res://art/liaison_far.res")
+const Wake = preload("res://wing_wake.gd")
+var wake
 const SPEED = 343.
 const GAP = .63
 const WINDOW = .84
@@ -31,6 +35,7 @@ func stop():
 	if is_instance_valid(root):
 		root.free()
 	root = null
+	wake = null
 	aircraft.clear()
 	rotors.clear()
 	engine = null
@@ -93,6 +98,9 @@ func begin(g):
 	g.ending.spawn_pair(root, aircraft, rotors)
 	for body in aircraft:
 		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not g.economy:
+		wake = Wake.new()
+		root.add_child(wake)
 	engine = g.sound("passage", -56., origin)
 	if engine:
 		engine.unit_size = 63.
@@ -185,7 +193,10 @@ func fly(g, age):
 				)
 			)
 		)
-		rotors[i].material_override.set_shader_parameter("spin", t * (53. + i * 3.))
+		if rotors[i].visible:
+			rotors[i].material_override.set_shader_parameter("spin", t * (53. + i * 3.))
+	if wake:
+		wake.update_tips(aircraft, age, g.zone)
 	if is_instance_valid(engine):
 		engine.position = aircraft[0].position
 		var away = -heading.z.dot((engine.position - g.cam.position).normalized())
@@ -193,6 +204,26 @@ func fly(g, age):
 		engine.volume_db = (
 			-11. - 40. * (1. - smoothstep(-1.84, -1.09, age)) - 48. * smoothstep(3.1, 4.9, age)
 		)
+
+
+# Equivalent projected span at 720p. Separate entry and exit thresholds
+# prevent oscillation at the boundary. Called after the camera and scope move.
+func detail(g):
+	if aircraft.is_empty():
+		return
+	var focal = 360. / tan(deg_to_rad(g.cam.fov) * .5)
+	for i in 2:
+		var body = aircraft[i]
+		var px = 12.4 * focal / maxf(1., g.cam.position.distance_to(body.position))
+		var close_limit = 280. if body.mesh == g.ending.FRAME else 315.
+		var far_limit = 125. if body.mesh == FAR else 108.
+		if g.economy:
+			close_limit *= 1.28
+			far_limit *= 1.25
+		var desired = g.ending.FRAME if px >= close_limit else (MID if px >= far_limit else FAR)
+		if body.mesh != desired:
+			body.mesh = desired
+		rotors[i].visible = desired != FAR
 
 
 func step(g, dt):

@@ -1,6 +1,18 @@
 # Ligne de brume • SniperReal
 
-Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.21.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+Jeu de précision en vue subjective sur Android, développé avec Godot 4.7.2. Les opérations sont fictives et se déroulent entre juin 1944 et mars 1945. La version 0.22.0 vise les appareils ARM64 en mode paysage, avec OpenGL ES 3 et Android 7 ou plus récent.
+
+## Suivre la formation
+
+![Les deux avions passent dans les Ardennes au-dessus du village](docs/sillage.jpg)
+
+Au départ de **Sur le fil** dans les Ardennes, levez légèrement les yeux au-dessus du clocher. Les deux avions débouchent à droite de la route. En qualité normale, les filets blancs à l’extrémité de leurs ailes s’incurvent quand ils virent. Le vent les décale et ils se dissipent en moins d’une seconde. La condensation est plus discrète en Provence. Les explosions lointaines couvrent brièvement le bruit du tir quand le témoin turquoise apparaît.
+
+Pour distinguer les marquages, essayez **Le clocher muet** en Normandie. Décalez-vous vers la droite pour dégager la vue sur le ciel. Suivez le second avion, passez à la lunette ×6 puis appuyez sur Y ou sur **Zoom** pour passer au ×10. Vous pouvez suivre l’appareil sans tirer. Il ne fait pas partie des objectifs.
+
+![Un appareil suivi depuis la route à travers la lunette](docs/aile.jpg)
+
+Le jeu choisit le modèle de chaque avion d’après sa taille apparente. Quand vous le suivez à la lunette, les montants de la verrière et les échappements redeviennent visibles. La paire d’avions en fin de mission conserve en permanence son modèle détaillé. Le mode Éco retire la condensation et garde les modèles légers plus longtemps.
 
 ## Préparer une approche
 
@@ -318,7 +330,7 @@ Pour la distribution, utiliser un certificat de production distinct et garder se
 Pour un APK signé exporté en mode release, installer les Android Build Tools et placer `aapt`, `apksigner` et `zipalign` dans le PATH. La commande suivante vérifie la version du projet, les permissions, les ressources, les signatures et l’alignement ZIP et ELF. L’option `--previous` contrôle aussi la continuité du certificat et la progression du code Android.
 
 ```sh
-python3 tools/check_apk.py build/0.21.0.apk --previous build/0.20.0.apk
+python3 tools/check_apk.py build/0.22.0.apk --previous build/0.21.0.apk
 godot --headless --script tools/check_diversion.gd -- exercise 0 touch
 godot --headless --script tools/check_rig.gd -- exercise 0 touch
 godot --headless --script tools/check_houses.gd -- exercise 0 touch
@@ -327,6 +339,45 @@ godot --headless --script tools/check_detail.gd -- exercise 0 touch
 godot --headless --script tools/check_gait.gd -- exercise 0 touch
 godot --headless --script tools/check_routes.gd -- check 0
 ```
+
+### Vérifier le survol et reproduire les prises de la 0.22.0
+
+Les trois maillages sont fournis dans le projet. Pour les reconstruire, exécuter `godot --headless --script tools/forge_plane.gd`. Le script produit 5 880, 1 512 et 584 triangles par appareil. Les seuils utilisent la taille projetée d’une envergure de 12,4 m à une hauteur de référence de 720 pixels. La montée en détail se fait à 125 puis 315 pixels. La descente se fait à 280 puis 108 pixels. Cette différence évite de changer sans cesse de modèle près d’un seuil. Le mode Éco relève ces seuils de 25 % pour le modèle lointain et de 28 % pour le modèle proche.
+
+Les 32 [comparaisons de contours](docs/contours-0.22.0.csv) isolent le fuselage et les ailes sur fond noir dans huit directions, à quatre tailles. La dernière colonne donne la fraction de la surface commune aux deux silhouettes par rapport à leur union. Le test exclut les effets transparents, l’hélice et les variations d’éclairage.
+
+```sh
+out="$PWD/build/0.22.0"
+mkdir -p "$out/film" "$out/watch" "$out/after"
+godot --headless --script tools/check_wake.gd -- exercise 0 touch
+godot --headless --script tools/check_barrage.gd -- exercise 0 touch
+CAPTURE_DIR="$out" godot --fixed-fps 24 --audio-driver Dummy --script tools/air_outline.gd
+CAPTURE_DIR="$out/after" godot --fixed-fps 24 --audio-driver Dummy --script tools/profile_barrage.gd -- exercise 0 touch
+python3 tools/compare_flyover.py docs/salve-0.21.0.csv "$out/after/Barrage.csv" "$out/Comparaison.csv"
+```
+
+Pour une comparaison sur une autre machine, refaire aussi le relevé de référence avec les ressources de la 0.21.0 et le même moteur. Le script vérifie que la scène sans survol a une charge identique dans les deux relevés. Voir les [mesures de la 0.22.0](docs/salve-0.22.0.csv) et la [comparaison des 30 vues](docs/comparaison-survol-0.22.0.csv). Les compteurs portent sur les primitives et appels de dessin soumis au moteur. Ils ne mesurent ni le temps processeur, ni le coût des pixels transparents, ni la cadence sur téléphone.
+
+Les deux pilotes emploient des événements tactiles à partir du point de départ de la mission. Le premier détruit la radio puis recharge et avance. Le second court vers la droite puis suit un avion à la lunette. Le calcul qui pilote le suivi est limité aux outils de test, exclus de l’APK.
+
+```sh
+CAPTURE_DIR="$out/film" godot --write-movie "$out/film/play.avi" --fixed-fps 24 --script tools/barrage_take.gd -- exercise 15 touch trace
+CAPTURE_DIR="$out/watch" godot --write-movie "$out/watch/play.avi" --fixed-fps 24 --script tools/air_watch.gd -- exercise 0 touch trace
+python3 tools/cut_window.py "$out/film" "$out/Entre-les-salves.mp4" --barrage
+python3 tools/cut_window.py "$out/watch" "$out/Les-ailes-du-matin.mp4" --watch
+python3 tools/check_air_films.py "$out/film" "$out/watch" "$out/Entre-les-salves.mp4" "$out/Les-ailes-du-matin.mp4"
+```
+
+Pour contrôler les mêmes plans avec le pilote OpenGL ES de Godot, garder les deux prises ci-dessus et rejouer les gestes en mode de contrôle. Les commandes suivantes visent Linux avec Mesa. Enlever la variable `MESA_GLES_VERSION_OVERRIDE` pour utiliser la version ES proposée par le pilote. Vérifier la version effectivement annoncée par Godot.
+
+```sh
+mkdir -p "$out/es-air_watch" "$out/es-barrage_take"
+CAPTURE_DIR="$out/es-air_watch" MESA_GLES_VERSION_OVERRIDE=3.0 godot --rendering-driver opengl3_es --fixed-fps 24 --audio-driver Dummy --script tools/air_watch.gd -- exercise 0 touch proof
+CAPTURE_DIR="$out/es-barrage_take" MESA_GLES_VERSION_OVERRIDE=3.0 godot --rendering-driver opengl3_es --fixed-fps 24 --audio-driver Dummy --script tools/barrage_take.gd -- exercise 15 touch proof
+python3 tools/compare_air_drivers.py "$out" "$out/Rendu-ES.csv"
+```
+
+Les deux pilotes rejouent chaque étape de la simulation et limitent le rendu à certains instants en mode `proof`. Les effets liés au temps du moteur peuvent donc différer. Pour chacune des 40 paires, le contrôle tolère un écart absolu moyen de cinq unités par canal sur 255 et au maximum 5 % de pixels présentant un écart supérieur à 32 dans un canal. Cette vérification permet de repérer un défaut majeur de rendu sur le banc logiciel. Des essais sur GPU de téléphone restent nécessaires.
 
 ### Vérifier la carte et les deux prises de la 0.21.0
 
@@ -685,4 +736,4 @@ Le thème original et les bruitages sont générés par `tools/score.py`. Les so
 
 ## État et crédits
 
-Prototype 0.21.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
+Prototype 0.22.0. Les visages restent stylisés, les collisions simplifiées et les patrouilles relient des points prédéfinis et recalculent leurs chemins de recherche sur une grille. Le tir emploie une intersection instantanée. Les doigts du gant droit suivent une animation procédurale. La douille et la fumée sont des effets visuels sans collision avec le décor. Une validation sur appareils physiques reste nécessaire. Voir [le journal de production](JOURNAL.md), [les crédits](NOTICE.txt) et [la licence](LICENSE).
